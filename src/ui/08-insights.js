@@ -58,18 +58,10 @@ function riderTerrains(r) {
     L.unshift('classement général des courses par étapes');
   return L;
 }
-// Projection des flux réguliers (sponsor, équipementiers, salaires, académie, staff) jusqu'à la fin de saison :
-// exactement les versements hebdomadaires du jeu, sans les primes, frais de course ni transferts (variables).
+// Projection des flux réguliers jusqu'à la fin de saison (prévision du moteur : cashForecast, 19-economy.js).
 function budgetProjection() {
-  const wk = Math.max(0, LAST_WEEK - S.week);
-  const P0 = S.teams[0];
-  const weekly =
-    sponsorWeekly() +
-    sum(Object.values(S.eqDeal || {}).map(d => d.pay)) / LAST_WEEK -
-    sum(P0.riders.map(id => S.riders[id].salary)) / LAST_WEEK -
-    sum(S.academy.map(id => S.riders[id].salary)) / LAST_WEEK -
-    staffWeekly();
-  return { wk, weekly, end: S.budget + weekly * wk };
+  const F = cashForecast();
+  return { wk: Math.max(0, LAST_WEEK - S.week), weekly: F.weekly, end: F.end, F };
 }
 
 // Icône d'un message selon son sujet (l'émoji du titre s'il y en a un).

@@ -2,6 +2,8 @@
 // l'adjoint (tous les domaines délégués) ou par un « joueur expert » automatisé (entraîneur en chef, tests d'effort
 // et académie, staff, stages avant les grands rendez-vous, ventes au bon prix, recrutement au rapport qualité/prix).
 // Sert à vérifier que l'habileté paie sans rendre le jeu trivial (ni filon d'argent).
+// L'adjoint gère vraiment tout (prolongations, recrutement, académie, et les courses : runDelegatedRace) ; l'expert
+// dépense avec prudence : il consulte la prévision de trésorerie (cashForecast) et garde une réserve.
 // Usage : node tests/expert.js <passif|adjoint|expert> [graine=41] [saisons=8]
 const fs = require('fs');
 require('vm').runInThisContext(fs.readFileSync(__dirname + '/../dist/engine.js', 'utf8').replace("'use strict';", ''));
@@ -10,6 +12,10 @@ const mode = process.argv[2] || 'expert',
   NS = +(process.argv[4] || 8);
 newGame('T', seed);
 const P = () => S.teams[0];
+const RESERVE = 300; // réserve de trésorerie que l'expert garde au point bas de la saison (k€)
+// marge d'une saison pleine avec la masse salariale actuelle (intersaison : flux réguliers sur 42 semaines, frais
+// de course d'une saison typique)
+const seasonMargin = () => S.budget + cashForecast().weekly * LAST_WEEK - 700;
 const out = [];
 for (let s = 0; s < NS; s++) {
   if (mode !== 'passif' && s === 0) for (const k of Object.keys(AUTO_LBL)) setAuto(k, true);
@@ -29,7 +35,12 @@ for (let s = 0; s < NS; s++) {
       .slice(0, 5);
     for (const y of ys) effortTest(y.id);
     for (const y of ys.sort((a, b) => b.ceil - a.ceil).slice(0, 2)) joinAcademy(y.id);
-    for (const k of ['coach', 'doctor', 'scout']) if (S.staff[k] < 4 && S.budget > 900) setStaff(k, S.staff[k] + 1);
+    // staff : un cran de plus seulement si la saison reste dans le vert avec une réserve (prévision de trésorerie)
+    for (const k of ['coach', 'doctor', 'scout'])
+      if (S.staff[k] < 4) {
+        const extra = (STAFF_COST[S.staff[k] + 1] - STAFF_COST[S.staff[k]]) * 1.5; // salaire + prime d'embauche
+        if (cashForecast().min - extra > RESERVE) setStaff(k, S.staff[k] + 1);
+      }
   }
   while (true) {
     const i = advanceToNextRace();
@@ -48,7 +59,7 @@ for (let s = 0; s < NS; s++) {
         const nx = S.cal.filter(
           c => !c.done && c.w - S.week >= 1 && c.w - S.week <= 3 && c.cat <= 1 && (!c.inv || c.inv.includes(0))
         );
-        if (nx.length && !(S.camp && S.week <= S.camp.until) && S.budget > 300)
+        if (nx.length && !(S.camp && S.week <= S.camp.until) && cashForecast().min > RESERVE + 250)
           campStart(nx.some(c => c.cat === 0) ? 'altitude' : 'cohesion');
       }
     }
@@ -58,6 +69,10 @@ for (let s = 0; s < NS; s++) {
       runWorlds(i);
       continue;
     }
+    if (mode === 'adjoint' && (!cal.inv || cal.inv.includes(0))) {
+      runDelegatedRace(i);
+      continue;
+    }
     const rc = startRace(i, aiSelect(P(), cal, prepareRaceSpecs(cal)), {});
     if (mode === 'expert') rc.autoDS = true;
     while (!rc.done) {
@@ -65,14 +80,15 @@ for (let s = 0; s < NS; s++) {
       runStageAuto(rc);
     }
   }
-  // intersaison : prolongations et recrutement
-  for (const id of P().riders) {
-    const r = S.riders[id];
-    if (r.contract <= 1 && !r.nextTeam && overall(r.s) >= 66) extendRider(id, 2);
-  }
+  // intersaison : prolongations et recrutement (l'adjoint s'en charge lui-même dans son mode)
+  if (mode !== 'adjoint')
+    for (const id of P().riders) {
+      const r = S.riders[id];
+      if (r.contract <= 1 && !r.nextTeam && overall(r.s) >= 66) extendRider(id, 2);
+    }
   const target = mode === 'expert' ? 16 : 12;
   let guard = 0;
-  while (P().riders.length < target && guard++ < 30) {
+  while (mode !== 'adjoint' && P().riders.length < target && guard++ < 30) {
     const fr = S.free
       .map(i => S.riders[i])
       .filter(r => r && !r.retired && r.nextTeam == null && !(r.negoBlock > S.week + S.season * 100))
@@ -83,11 +99,13 @@ for (let s = 0; s < NS; s++) {
       );
     const r = mode === 'expert' ? fr.find(r => overall(r.s) >= 68) || fr[0] : fr[0];
     if (!r) break;
+    // l'expert ne signe que si la saison prochaine reste dans le vert avec sa réserve
+    if (mode === 'expert' && seasonMargin() - contractDemand(r) * 1.15 < RESERVE) break;
     negotiate(r.id, Math.round(contractDemand(r) * 1.15), 2, false);
   }
   for (const id of S.academy.slice()) {
     const r = S.riders[id];
-    if (r.age >= 19 && P().riders.length < 16) promoteRider(id);
+    if (mode !== 'adjoint' && r.age >= 19 && P().riders.length < 16) promoteRider(id);
   }
   const objs = S.obj.map(o => (objStatus(o).ok ? 1 : 0)).join('');
   endSeason();

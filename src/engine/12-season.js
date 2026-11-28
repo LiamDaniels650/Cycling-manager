@@ -251,6 +251,7 @@ function weeklyUpdate() {
   finAdd('aca', -aca);
   finAdd('staff', -stf);
   debtWeekly();
+  cashWarnWeekly();
   pressWeekly();
   mercWeekly();
   dsBidWeekly();

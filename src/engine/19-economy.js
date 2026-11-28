@@ -134,6 +134,54 @@ function sponsorWeekly() {
   return (base + S.conf * R.sponsorConf + (S.teams[0].uci || 0) * R.sponsorUci) * diffOf().spons + (S.clubBonus || 0);
 }
 
+/* Prévision de trésorerie, semaine par semaine jusqu'à la fin de la saison : les versements réguliers du jeu
+   (sponsor, équipementiers, salaires des pros et de l'académie, staff, adjoint) et les frais des courses à venir
+   (jours de course des épreuves où l'équipe est engagée). Sans les primes de course, transferts, stages et primes
+   d'objectifs, qui ne se prévoient pas : c'est le scénario prudent. Lecture seule, aucun tirage au hasard. */
+function cashForecast() {
+  const P0 = S.teams[0];
+  const adj = S.crew && S.crew.adjoint ? ADJ_COST[crewLvl(S.crew.adjoint)] / LAST_WEEK : 0;
+  const weekly =
+    sponsorWeekly() +
+    sum(Object.values(S.eqDeal || {}).map(d => d.pay)) / LAST_WEEK -
+    sum(P0.riders.map(id => S.riders[id].salary)) / LAST_WEEK -
+    sum(S.academy.map(id => S.riders[id].salary)) / LAST_WEEK -
+    staffWeekly() -
+    adj;
+  const race = {};
+  for (const c of S.cal)
+    if (!c.done && !c.worlds && c.w >= S.week && !(c.inv && !c.inv.includes(0)))
+      race[c.w] = (race[c.w] || 0) + c.stagesSpec.length * raceDayCost();
+  let b = S.budget - (race[S.week] || 0),
+    min = b,
+    minW = S.week,
+    neg = b < 0 ? S.week : null;
+  const pts = [{ w: S.week, b }];
+  for (let w = S.week + 1; w <= LAST_WEEK; w++) {
+    b += weekly - (race[w] || 0);
+    pts.push({ w, b });
+    if (b < min) {
+      min = b;
+      minW = w;
+    }
+    if (neg == null && b < 0) neg = w;
+  }
+  return { weekly, pts, min, minW, neg, end: b, races: sum(Object.values(race)) };
+}
+// Alerte de trésorerie : si la prévision passe dans le rouge dans les six semaines, la direction prévient (au plus
+// une fois toutes les quatre semaines), avant que les intérêts et la confiance du sponsor n'en pâtissent.
+function cashWarnWeekly() {
+  if (S.car || S.budget < 0 || (S.cashWarnW != null && S.cashWarnS === S.season && S.week - S.cashWarnW < 4)) return;
+  const F = cashForecast();
+  if (F.neg == null || F.neg - S.week > 6) return;
+  S.cashWarnW = S.week;
+  S.cashWarnS = S.season;
+  msg(
+    '📉 Trésorerie',
+    `À ce rythme, le budget passera dans le rouge vers la semaine ${F.neg} (au plus bas ${fmtMoney(Math.round(F.min))} en semaine ${F.minW}), hors primes de course et transferts. Dans le rouge, chaque semaine coûte des intérêts et, toutes les deux semaines, un point de confiance du sponsor. Pour l'éviter : alléger la masse salariale (prêter, libérer ou vendre un coureur), reporter un stage ou une embauche au staff.`
+  );
+}
+
 /* Dette. Un budget dans le rouge coûte des intérêts (0,4 % de la dette par semaine) et entame la confiance du
    sponsor (1 point toutes les deux semaines), avec un rappel de la direction toutes les quatre semaines. En fin de
    saison dans le rouge : confiance -6 à -25 selon la dette ; au-delà de 400 k€ de dette, la direction vend le

@@ -1759,5 +1759,32 @@ check(
     `écarts en temps cohérents avec les distances (${n} étapes, ${bad} incohérences${worst ? ' ; ' + worst : ''})`
   );
 }
+// Trésorerie : la prévision annonce le passage dans le rouge, et la direction prévient avant qu'il arrive.
+{
+  newGame('T', 41);
+  for (const id of S.teams[0].riders) S.riders[id].salary *= 2.2; // masse salariale intenable
+  const F = cashForecast();
+  check(F.neg != null && F.neg > S.week, `prévision : dans le rouge annoncé en semaine ${F.neg}`);
+  let warnW = null,
+    redW = null;
+  // la saison jouée pour de vrai (semaines et courses), semaine par semaine
+  for (let g = 0; g < 60 && redW == null; g++) {
+    const i = nextRaceIdx();
+    const until = i < 0 ? LAST_WEEK : S.cal[i].w;
+    while (S.week < until && redW == null) {
+      weeklyUpdate();
+      if (warnW == null && S.inbox.some(m => m.title === '📉 Trésorerie')) warnW = S.week;
+      if (S.budget < 0) redW = S.week;
+    }
+    if (i < 0 || redW != null) break;
+    simulateRaceAuto(i);
+    if (S.budget < 0) redW = S.week;
+  }
+  check(
+    warnW != null && redW != null && warnW < redW && redW - warnW <= 7,
+    `alerte de trésorerie en semaine ${warnW}, avant le passage dans le rouge (semaine ${redW})`
+  );
+  check(Math.abs(redW - F.neg) <= 2, `prévision juste à deux semaines près (prévu ${F.neg}, réel ${redW})`);
+}
 console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

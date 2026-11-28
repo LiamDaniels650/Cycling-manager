@@ -95,16 +95,30 @@ export function Finances() {
         <span className={tot < 0 ? 'text-rose-300' : 'text-emerald-300'}>{fmtMoney(tot)}</span>
       </div>
       {pj.wk ? (
-        <div className="mt-2 rounded-xl bg-slate-800/70 px-2.5 py-2 text-sm text-slate-100 ring-1 ring-slate-700">
-          📈 Flux réguliers (sponsor, équipementiers, salaires, staff) :{' '}
+        <div
+          className={
+            'mt-2 rounded-xl px-2.5 py-2 text-sm text-slate-100 ring-1 ' +
+            (pj.F.neg != null ? 'bg-rose-500/10 ring-rose-400/50' : 'bg-slate-800/70 ring-slate-700')
+          }
+        >
+          📈 Prévision de trésorerie : flux réguliers{' '}
           <b>
             {pj.weekly >= 0 ? '+' : ''}
             {fmtMoney(Math.round(pj.weekly))}/sem.
-          </b>{' '}
-          → budget estimé en fin de saison : <b>{fmtMoney(Math.round(pj.end))}</b>{' '}
-          <span className="text-xs text-slate-400">
-            (hors primes de course, frais de course, transferts et primes d'objectifs)
-          </span>
+          </b>
+          , frais des courses à venir <b>{fmtMoney(Math.round(pj.F.races))}</b> → budget estimé en fin de saison :{' '}
+          <b>{fmtMoney(Math.round(pj.end))}</b>
+          {pj.F.neg != null ? (
+            <span className="block text-rose-200">
+              ⚠️ Dans le rouge vers la semaine {pj.F.neg} (au plus bas {fmtMoney(Math.round(pj.F.min))} en semaine{' '}
+              {pj.F.minW}) : intérêts chaque semaine, un point de confiance du sponsor toutes les deux semaines.
+            </span>
+          ) : (
+            <span className="block text-xs text-slate-400">
+              Au plus bas {fmtMoney(Math.round(pj.F.min))} en semaine {pj.F.minW}.
+            </span>
+          )}
+          <span className="text-xs text-slate-400">(hors primes de course, transferts et primes d'objectifs)</span>
         </div>
       ) : null}
       <p className="mt-2 text-xs text-slate-300">
