@@ -34,7 +34,10 @@ const RULES = {
   peloton_entier: ['étape de montagne finie avec plus de 60 % des coureurs dans le groupe du vainqueur', 2],
   mont_effondrement: ['un leader du top 5 du général perd plus de 8 min en montagne (sans chute ni fringale)', 3],
   clm_ecart: ['contre-la-montre de 40 km au plus gagné avec plus de 90 s d’avance', 2],
-  clm_vitesse: ['vitesse du vainqueur d’un contre-la-montre individuel hors de 40-57 km/h', 0],
+  clm_vitesse: [
+    'vitesse du vainqueur d’un contre-la-montre individuel hors de 40-57 km/h (58,5 sur 25 km ou moins)',
+    0,
+  ],
   abandons_massifs: ['plus de 8 coureurs quittent la course (abandons et délais) sur une étape', 1],
   gt_marge: ['un grand tour gagné avec plus de 12 min d’avance', 10],
   clm_dispersion: ['contre-la-montre : coureur médian à plus de 11 s/km du vainqueur (Tour : 6 à 9 s/km)', 5],
@@ -203,7 +206,8 @@ function checkExtra(seed, rc, cal, spec, out, gcBefore, gc0, out0) {
       s2 = st.res[1];
     const v = spec.dist / (w.time / 3600);
     N.clm_vitesse++;
-    if (v < 40 || v > 57) {
+    // (chrono court, plat, vent favorable : jusqu'à 58,5 km/h ; Ganna, prologue du Giro 2021, 8,6 km à 58,4 km/h)
+    if (v < 40 || v > (spec.dist <= 25 ? 58.5 : 57)) {
       const P = buildProfile(spec);
       let up = 0,
         dn = 0;

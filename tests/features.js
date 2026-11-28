@@ -337,22 +337,24 @@ check(
 const nats = new Set(rw.stageRes[0].res.map(e => S.riders[e.id].nat));
 check(nats.size >= 10, `Mondiaux : ${nats.size} nations au départ`);
 // demandes au sélectionneur : leader accordé au premier de sa sélection, refusé (carte libre) au-delà du 2e
+// (trois coureurs existants quelconques : les numéros ne sont pas fixes, l'effectif de départ peut être retiré)
+const [w1, w2, w3] = Object.keys(S.riders).slice(0, 3).map(Number);
 const rcW = {
-  natRank: { 1: 1, 2: 4 },
+  natRank: { [w1]: 1, [w2]: 4 },
   out: {},
-  wish: { 1: 'leader', 2: 'leader' },
-  sel: { 900: [1, 3], 901: [2] },
-  orders: { 3: { o: 'leader' } },
+  wish: { [w1]: 'leader', [w2]: 'leader' },
+  sel: { 900: [w1, w3], 901: [w2] },
+  orders: { [w3]: { o: 'leader' } },
 };
-const sv1 = S.riders[1].team,
-  sv2 = S.riders[2].team;
-S.riders[1].team = 900;
-S.riders[2].team = 901;
+const sv1 = S.riders[w1].team,
+  sv2 = S.riders[w2].team;
+S.riders[w1].team = 900;
+S.riders[w2].team = 901;
 applyWorldsWish(rcW);
-S.riders[1].team = sv1;
-S.riders[2].team = sv2;
+S.riders[w1].team = sv1;
+S.riders[w2].team = sv2;
 check(
-  rcW.orders[1].o === 'leader' && rcW.orders[3].o === 'protect' && rcW.orders[2].o === 'free',
+  rcW.orders[w1].o === 'leader' && rcW.orders[w3].o === 'protect' && rcW.orders[w2].o === 'free',
   'Mondiaux : rôle de leader accordé ou refusé selon le rang dans la sélection'
 );
 const iN = S.cal.findIndex(c => c.key === 'natio');

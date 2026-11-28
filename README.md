@@ -606,6 +606,9 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Parade : risque de chute divisé par sept tant que le peloton roule au pas (avant, un homme du podium chutait et
+    abandonnait le dernier jour dans une parade sur vingt) ; détecteur : un chrono de 25 km ou moins peut aller
+    jusqu'à 58,5 km/h (Ganna, prologue du Giro 2021 : 8,6 km à 58,4 km/h). Calibrage 45/45, aucune alerte.
   - Départ équitable (START_BANDS, 03-world.js) : à la création, l'effectif du joueur est retiré jusqu'à tomber
     dans la fourchette de son niveau (rang prévu et meilleur coureur parmi les premiers du peloton) ; au niveau
     moyen, rang prévu 10 à 13 au lieu de 6 à 16 ; sur 16 parties, écart type du rang obtenu 1,25 → 0,90.

@@ -431,7 +431,10 @@ function tickIncidents(sim, live) {
       (wet && x.eqf.tyres === 'larges' ? 0.8 : 1) * // pneus larges sous la pluie
       (wet ? x.eqf.wetK || 1 : 1) * // adhérence des pneus, pression
       (sim.P.wind >= 2 && x.eqf.wheels === 'hautes' ? 1.25 : 1) * // roues hautes par grand vent
-      (x.recon && (G.g < -3 || G.surf) ? 0.75 : 1); // descente ou secteurs pavés reconnus : on sait où frotter
+      (x.recon && (G.g < -3 || G.surf) ? 0.75 : 1) * // descente ou secteurs pavés reconnus : on sait où frotter
+      // parade : la première partie se roule au pas, photos et coupes de champagne ; on ne frotte pas (avant, un homme
+      // du podium chutait et abandonnait le dernier jour dans une parade sur vingt)
+      (sim.parade && sim.dist - G.pos > 40 ? 0.15 : 1);
     x.st.risk += pC; // exposition aux chutes (mesure du risque pris)
     if (rnd() < pP) {
       incident(sim, x, 'crevaison');
