@@ -606,6 +606,11 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Équilibre du jeu vérifié (docs/EQUILIBRE.md) : l'habileté paie sans rendre le jeu trivial (rang UCI moyen
+    9,2 pour le joueur expert, 12,0 pour le passif, sur 4 parties de 8 saisons) ; toutes les caractéristiques et
+    presque tous les choix ont un effet mesurable, dans le bon sens. « Garder au chaud » n'en avait presque pas
+    (+3 points d'énergie) : le coureur laisse désormais filer dès que ça monte fort et grimpe à son rythme, mieux
+    abrité en queue de groupe (+8). Calibrage 45/45 sur deux séries de 60 saisons.
   - Changement d'équipe (offre acceptée ou licenciement) : les contrats d'équipementiers étaient recréés pour le
     vélo et le chrono seulement (roues, pneus et nutrition, ajoutés plus tard, disparaissaient) ; la semaine
     suivante, la génération des offres plantait et la partie était bloquée. Toutes les catégories sont reprises
