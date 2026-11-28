@@ -121,8 +121,8 @@ export function LiveRace() {
         <RaceSteps step="live" />
         <RaceBar sim={sim} />
         <MomentPanel sim={sim} />
-        <Sky sim={sim} />
         <Situation sim={sim} />
+        <Sky sim={sim} />
         <Peloton sim={sim} />
         <Card>
           <RaceHeader sim={sim} rc={rc} />
@@ -229,7 +229,6 @@ function FinaleMobile({ sim, rc, frac }) {
   );
 }
 const LIVE_TABS = [
-  ['course', 'Course'],
   ['equipe', 'Mon équipe'],
   ['groupes', 'Groupes'],
   ['radio', 'Radio'],
@@ -238,7 +237,7 @@ const LIVE_TABS = [
 // Disposition téléphone : bandeau, moment décisif et vue du ciel en haut ; onglets collés en haut pendant le
 // défilement ; un seul panneau ouvert. Pastille : un de mes coureurs a faim ou une fringale, un message radio nouveau.
 function LiveMobile({ sim, rc, frac }) {
-  const tab = LIVE_TABS.some(t => t[0] === UI.liveTab) ? UI.liveTab : 'course';
+  const tab = LIVE_TABS.some(t => t[0] === UI.liveTab) ? UI.liveTab : 'equipe';
   const { team: alertTeam, radio: newRadio } = alerts(sim, tab);
   const go = k => ((UI.liveTab = k), renderLive());
   return (
@@ -249,6 +248,8 @@ function LiveMobile({ sim, rc, frac }) {
       </div>
       <RaceBar sim={sim} flat />
       <MomentPanel sim={sim} />
+      {/* d'abord comprendre : la situation et le conseil (avec son bouton), puis la retransmission */}
+      <Situation sim={sim} />
       <Sky sim={sim} lite />
       <TabBar
         tabs={LIVE_TABS}
@@ -256,7 +257,6 @@ function LiveMobile({ sim, rc, frac }) {
         go={go}
         dot={k => (k === 'equipe' && alertTeam) || (k === 'radio' && newRadio)}
       />
-      {tab === 'course' ? <Situation sim={sim} /> : null}
       {tab === 'equipe' ? <MyTeam sim={sim} compact /> : null}
       {tab === 'groupes' ? <Peloton sim={sim} /> : null}
       {tab === 'radio' ? <RadioFeed sim={sim} /> : null}

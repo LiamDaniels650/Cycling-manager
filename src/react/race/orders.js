@@ -70,5 +70,8 @@ export function doingNow(sim, x) {
 // Libellé de la consigne d'avant-course et son explication.
 export function orderInfo(x) {
   const o = ORDERS[x.order];
-  return o ? { lbl: o.lbl, d: o.d } : { lbl: x.order, d: '' };
+  if (o) return { lbl: o.lbl, d: o.d };
+  // (consigne de contre-la-montre : pas dans la liste des consignes d'étape en ligne)
+  if (x.order === 'itt') return { lbl: 'Contre-la-montre', d: 'Effort dosé, seul face au chrono.' };
+  return { lbl: x.order || '—', d: '' };
 }

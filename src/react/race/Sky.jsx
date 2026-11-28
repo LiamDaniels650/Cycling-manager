@@ -186,7 +186,40 @@ function draw(cv, sim, cam, st) {
   const G0 = focusGroup(sim, cam, st);
   if (!G0) return;
   st.G0 = G0;
-  const fKm = Math.min(sim.dist, ipos(G0, frac));
+  let fKm = Math.min(sim.dist, ipos(G0, frac));
+  // moment décisif ouvert (col, descente, secteur pavé, bordure) : on le rejoue ici, sur la route, coureur par
+  // coureur et mètre par mètre (les dix premiers et vos coureurs), au rythme du rejeu du panneau ; sinon la vue ne
+  // montrait qu'un groupe compact puis ses morceaux apparus d'un coup au sommet
+  let rep = null;
+  const RM = st.repM;
+  if (RM && RM.end != null && RM.tr && RM.tr.frames && RM.tr.frames.length > 1) {
+    const tr = RM.tr;
+    if (st.repKey !== st.repK) {
+      st.repKey = st.repK;
+      st.repT0 = performance.now();
+    }
+    const FROM = tr.from || 450,
+      SP = tr.speed || 3.5,
+      dt = tr.dt || 1;
+    const start = Math.max(
+      0,
+      tr.frames.findIndex(f => Math.min(...f) <= FROM)
+    );
+    const endI = tr.frames.length - 1;
+    const kk = Math.min(endI, start + (((performance.now() - st.repT0) / 1000) * SP) / dt);
+    const i = Math.floor(kk),
+      f = kk - i;
+    const d = tr.riders.map((_, j) => {
+      const a = tr.frames[i][j],
+        b = tr.frames[Math.min(endI, i + 1)][j];
+      return a + (b - a) * f;
+    });
+    // vitesse du premier (m/s entre deux images du rejeu → km/h)
+    const jL = d.indexOf(Math.min(...d));
+    const vL = i < endI ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / dt) * 3.6 : 0;
+    rep = { tr, km: d.map(v => RM.end - v / 1000), t: kk * dt, done: kk >= endI, name: RM.name, kind: RM.kind, v: vL };
+    fKm = Math.min(sim.dist, Math.max(...rep.km));
+  }
   // zoom : la caméra cadre le groupe suivi (sa longueur réelle, quelques rangs de coureurs) avec de la marge
   const nG = G0.riders.filter(x => !x.fin && !x.dnf).length;
   const hardG = G0.speed > 50 || G0.riders.some(y => y.work >= 0.92);
@@ -215,13 +248,25 @@ function draw(cv, sim, cam, st) {
     span = clamp(Math.max(span, (front - rear) * 1000 * 1.25 + 40), 40, 520);
     mid = (front + rear) / 2;
   }
-  st.near = near ? near[0] : null;
+  if (rep) {
+    // cadrage : de dernier au premier des coureurs montrés, avec de la marge
+    const lo = Math.min(...rep.km),
+      hi = Math.max(...rep.km);
+    span = clamp(((hi - lo) * 1000 * 1.3 + 50) / Math.min(zf, 1.6), 60, 420);
+    mid = (hi + lo) / 2;
+    st.lastG = G0;
+    st.off = mid - fKm;
+    st.span = span;
+  }
+  st.near = near && !rep ? near[0] : null;
   // (mouvement de caméra fluide ; saut direct si le groupe filmé change ou après une avance rapide)
   // la caméra est accrochée au groupe filmé (position exacte à chaque image) : seuls le zoom et le cadrage autour
   // de lui (plan élargi vers un groupe voisin) sont lissés. Avant, elle courait derrière le groupe avec un retard
   // qui grandissait avec la vitesse de lecture ; sur téléphone, le groupe sortait de l'image.
   const off = mid - fKm;
-  if (st.off == null || st.lastG !== G0) {
+  if (rep) {
+    // (cadrage déjà fixé par le rejeu)
+  } else if (st.off == null || st.lastG !== G0) {
     st.off = off;
     st.span = span;
   } else {
@@ -231,7 +276,7 @@ function draw(cv, sim, cam, st) {
   st.lastG = G0;
   st.mid = fKm + st.off;
   // (sur grand écran, le classement des écarts occupe la droite de l'image : on cadre dans la partie libre)
-  const padR = !st.compact && W >= 600 ? 200 : 0;
+  const padR = !st.compact && W >= 600 && !rep ? 200 : 0;
   const CX = (W - padR) / 2;
   const sc = (W - padR) / st.span; // pixels par mètre
   // (l'image est centrée sur le milieu du groupe, un peu en avant : on voit la route qui arrive)
@@ -405,7 +450,7 @@ function draw(cv, sim, cam, st) {
     st.rp = new Map();
     st.rpSim = sim;
   }
-  for (const G of live(sim)) {
+  for (const G of rep ? [] : live(sim)) {
     const gKm = ipos(G, frac);
     if (gKm < k0 - 0.3 || gKm > k1 + 0.3) continue;
     // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
@@ -491,10 +536,28 @@ function draw(cv, sim, cam, st) {
       groups.push({ front, rear, wid, n, kind, mine: xs.some(y => y.player), G, focus: G === G0 });
     }
   }
+  // rejeu : chaque coureur à sa place sur la route (couleur de son équipe, vos coureurs cerclés de rose), son nom
+  if (rep) {
+    const rr = (rpx * 1.15) / sc;
+    rep.tr.riders.forEach((r, j) => {
+      const [x0, y0, h] = at(R, rep.km[j]);
+      const lat = ((j % 3) - 1) * 0.9;
+      const px = x0 + Math.cos(h + 1.5708) * lat,
+        py = y0 + Math.sin(h + 1.5708) * lat;
+      c.beginPath();
+      c.arc(px, py, r.me ? rr * 1.25 : rr, 0, Math.PI * 2);
+      c.fillStyle = r.c || '#cbd5e1';
+      c.fill();
+      c.lineWidth = (r.me ? 2.2 : 1.2) / sc;
+      c.strokeStyle = r.me ? '#f472b6' : 'rgba(10,14,20,0.85)';
+      c.stroke();
+      labels.push([px, py, r.n, r.me ? '#fbcfe8' : '#e2e8f0', false]);
+    });
+  }
   // moments forts à l'endroit où ils se produisent (chute, crevaison, ennui mécanique, attaque, bordure, reprise) :
   // un cercle qui pulse sur la route pendant trois minutes de course, et le nom du coureur concerné
   const pulse = (performance.now() % 1200) / 1200;
-  for (const e of sim.skyEv || []) {
+  for (const e of rep ? [] : sim.skyEv || []) {
     const age = sim.t - e.t;
     // (le cercle suit le coureur concerné s'il est à l'image ; sinon il reste à l'endroit de l'incident)
     const onRider = e.id != null && posOf.get(e.id);
@@ -659,7 +722,7 @@ function draw(cv, sim, cam, st) {
   }
   const cl = (CAMS.find(a => a[0] === cam) || [cam, 'Groupe choisi'])[1].replace(/^\S+ /, '');
   c.font = '600 14px "Barlow Semi Condensed", sans-serif';
-  const spT = `${G0.speed ? Math.round(G0.speed) : 0} km/h`;
+  const spT = `${rep ? Math.round(rep.v || 0) : G0.speed ? Math.round(G0.speed) : 0} km/h`;
   const spW = c.measureText(spT).width;
   c.fillStyle = '#f5f7fa';
   c.fillText(spT, W - spW - 10, 14);
@@ -671,9 +734,36 @@ function draw(cv, sim, cam, st) {
   }
   c.textBaseline = 'alphabetic';
   // bandeau d'événement (bas de l'image) : la dernière action marquante, pendant une minute et demie de course
-  const evL = (sim.skyEv || [])
-    .filter(e => sim.t - e.t <= 1.5 && (e.mine || e.fav || e.kind !== 'attaque'))
-    .slice(-1)[0];
+  // (pendant un rejeu : son commentaire, au moment où il se produit, puis le verdict)
+  if (rep) {
+    const evR = (rep.tr.events || []).filter(e => e.t <= rep.t && rep.t - e.t < 12).slice(-1)[0];
+    const lines = [`🎬 Rejeu au détail : ${rep.name}`];
+    const txt = rep.done ? rep.tr.endLbl || 'Fin du moment' : evR ? evR.txt.replace(/<[^>]+>/g, '') : '';
+    c.font = '600 13px "Barlow Semi Condensed", sans-serif';
+    const w0 = c.measureText(lines[0]).width + 20;
+    c.fillStyle = 'rgba(242,201,76,0.95)';
+    c.beginPath();
+    c.roundRect ? c.roundRect(10, 34, w0, 22, 5) : c.rect(10, 34, w0, 22);
+    c.fill();
+    c.fillStyle = '#0f131a';
+    c.fillText(lines[0], 20, 50);
+    if (txt) {
+      c.font = '600 14px "Barlow Semi Condensed", sans-serif';
+      const t2 = txt.length > 70 ? txt.slice(0, 68) + '…' : txt;
+      const tw = Math.min(W - 20, c.measureText(t2).width + 24);
+      c.fillStyle = 'rgba(15,19,26,0.92)';
+      c.beginPath();
+      c.roundRect ? c.roundRect(10, H - 40, tw, 28, 5) : c.rect(10, H - 40, tw, 28);
+      c.fill();
+      c.fillStyle = '#f2c94c';
+      c.fillRect(10, H - 40, 4, 28);
+      c.fillStyle = '#f5f7fa';
+      c.fillText(t2, 22, H - 21);
+    }
+  }
+  const evL = rep
+    ? null
+    : (sim.skyEv || []).filter(e => sim.t - e.t <= 1.5 && (e.mine || e.fav || e.kind !== 'attaque')).slice(-1)[0];
   if (evL) {
     const S1 = SKY_EV[evL.kind] || SKY_EV.moment;
     const who = evL.id != null ? sim.runners.find(z => z.id === evL.id) : null;
@@ -1082,6 +1172,9 @@ export function Sky({ sim, compact, lite, short }) {
     const loop = () => {
       try {
         st.current.compact = compact;
+        const S0 = UI.sim;
+        st.current.repM = S0 && UI.momOpen != null && S0.momentTraces ? S0.momentTraces[UI.momOpen] : null;
+        st.current.repK = UI.momOpen + ':' + (UI.momRe || 0);
         draw(ref.current, UI.sim, cam, st.current);
       } catch (e) {
         // (le dessin ne doit jamais casser l'écran de course)
@@ -1105,7 +1198,8 @@ export function Sky({ sim, compact, lite, short }) {
         <canvas
           ref={ref}
           className={
-            'block w-full cursor-pointer ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-60' : 'h-80 xl:h-[26rem]')
+            'block w-full cursor-pointer ' +
+            (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]')
           }
           role="img"
           aria-label="Retransmission vue du ciel : touchez un coureur pour ouvrir sa fiche"
@@ -1126,7 +1220,8 @@ export function Sky({ sim, compact, lite, short }) {
             if (best != null) openRider(best);
           }}
         />
-        {compact ? null : <GapLadder sim={sim} G0={st.current.G0} onPick={pick} />}
+        {/* (pendant le rejeu d'un moment, le classement des écarts du direct est masqué : il ne le concerne pas) */}
+        {compact || UI.momOpen != null ? null : <GapLadder sim={sim} G0={st.current.G0} onPick={pick} />}
       </div>
       {/* pendant le final, l'encart du final donne déjà les groupes et la route jusqu'à la ligne */}
       {compact ? null : (
@@ -1141,7 +1236,7 @@ export function Sky({ sim, compact, lite, short }) {
       <div
         className={
           'flex items-center gap-1.5 px-2 py-1.5 ' +
-          (short ? 'flex-nowrap overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')
+          (short || lite ? 'flex-nowrap overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')
         }
       >
         {CAMS.concat(cam === 'grp' ? [['grp', 'Groupe choisi']] : []).map(([k, l]) => (

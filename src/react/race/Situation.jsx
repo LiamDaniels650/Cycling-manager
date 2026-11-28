@@ -39,24 +39,65 @@ function nextUp(sim, pos) {
   L.sort((a, b) => a[0] - b[0]);
   return L[0] ? L[0][1] : null;
 }
-// Un conseil d'action, seulement quand la situation l'appelle.
+// Un conseil d'action, seulement quand la situation l'appelle, avec le bouton qui le met en œuvre (les mêmes
+// ordres radio que d'habitude : teamRadio, sendRadio). { txt, acts: [[libellé, action]] }
 function advice(sim, head, pel, mine) {
   const t = sim.spec.type;
   const kmL = sim.dist - (pel ? pel.pos : 0);
   const ldr = sim.teamLeader[S.teams[0].id];
   const spr = sim.teamSprinter[S.teams[0].id];
-  if (ldr && !ldr.fin && !ldr.dnf && pel && ldr.g !== pel && ldr.g.pos < pel.pos - 0.02)
-    return `Votre leader ${riderName(ldr.r)} est distancé : faites-le attendre par des équipiers (bouton radio 📻 d'un équipier → « Attendre le leader »).`;
+  const alive = x => x && !x.fin && !x.dnf;
+  // leader distancé : deux équipiers frais du groupe devant l'attendent
+  if (alive(ldr) && pel && ldr.g !== pel && ldr.g.pos < pel.pos - 0.02) {
+    const helpers = mine
+      .filter(x => x !== ldr && x.g === pel && !['leader', 'sprint'].includes(effOrder(x)))
+      .sort((a, b) => b.energy - a.energy)
+      .slice(0, 2);
+    return {
+      txt: `Votre leader ${riderName(ldr.r)} est distancé (${bgTxt(sim, pel, ldr.g)} derrière le peloton) : faites-le attendre par des équipiers pour qu'ils le ramènent.`,
+      acts: helpers.length
+        ? [
+            [
+              `Faire attendre ${helpers.map(x => riderName(x.r).split(' ').pop()).join(' et ')}`,
+              () => helpers.forEach(x => sendRadio(x.id, 'wait')),
+            ],
+          ]
+        : [],
+    };
+  }
   if (pel && pel.expo && (sim.P.wind || 0) >= 2 && kmL > 3)
-    return 'Vent de côté : une bordure peut se former. « Se placer devant » (ordres à toute l’équipe) pour ne pas être piégé.';
-  if (head && pel && head !== pel && spr && spr.g === pel && (t === 'plat' || t === 'vallonne')) {
+    return {
+      txt: 'Vent de côté : une bordure peut se former à tout moment. Ceux qui sont mal placés seront piégés derrière.',
+      acts: [['Toute l’équipe devant', () => teamRadio('front')]],
+    };
+  // un des miens dans l'échappée : ne pas rouler derrière lui
+  const mineAhead = head && pel && head !== pel ? head.riders.filter(x => x.player) : [];
+  if (mineAhead.length && pel.riders.some(x => x.player && x.work > 0))
+    return {
+      txt: `${riderName(mineAhead[0].r)} est dans l'échappée : vos coureurs du peloton ne doivent pas rouler derrière lui.`,
+      acts: [['Arrêter de rouler', () => teamRadio('stop')]],
+    };
+  if (head && pel && head !== pel && alive(spr) && spr.g === pel && (t === 'plat' || t === 'vallonne')) {
     const gap = boardGap(sim, head, pel).v;
     if (gap > 150 && kmL < 90 && !head.riders.some(x => x.player))
-      return `L'échappée a ${gapTxt(gap)} : si personne ne roule, votre sprinteur ${riderName(spr.r)} ne jouera pas la victoire. « Rouler » (ordres à toute l’équipe) pour la reprendre.`;
+      return {
+        txt: `L'échappée a ${gapTxt(gap)} : si personne ne roule, votre sprinteur ${riderName(spr.r)} ne jouera pas la victoire.`,
+        acts: [['Toute l’équipe roule', () => teamRadio('chase')]],
+      };
   }
+  // une difficulté arrive : le leader doit être placé devant au pied
+  const c = (sim.klimbs || []).find(c => c.start > (pel ? pel.pos : 0) - 0.05);
+  if (alive(ldr) && pel && ldr.g === pel && c && c.start - pel.pos < 5 && (c.cat || 4) <= 2 && (ldr.pos || 50) < 55)
+    return {
+      txt: `${c.name} dans ${kmTxt(c.start - pel.pos)} : votre leader ${riderName(ldr.r)} est mal placé dans le peloton. Au pied, mieux vaut être devant.`,
+      acts: [['Placer l’équipe devant', () => teamRadio('front')]],
+    };
   const lowE = mine.filter(x => x.energy < 25 && ['leader', 'sprint'].includes(effOrder(x)));
   if (lowE.length)
-    return `${riderName(lowE[0].r)} est dans le dur (énergie ${Math.round(lowE[0].energy)}) : qu'il s'abrite et mange.`;
+    return {
+      txt: `${riderName(lowE[0].r)} est dans le dur (énergie ${Math.round(lowE[0].energy)}) : qu'il s'abrite et mange.`,
+      acts: [['Le faire manger', () => sendRadio(lowE[0].id, 'eat')]],
+    };
   return null;
 }
 // Écart annoncé par la radio-course (« ≈ » : pas encore de pointage officiel pour ce groupe).
@@ -89,7 +130,13 @@ export function Situation({ sim }) {
     .sort((a, b) => b[0].pos - a[0].pos)
     .map(([G, xs]) => {
       const where = G === head && G !== pel ? 'devant' : G === pel ? 'dans le peloton' : `à ${bgTxt(sim, head, G)}`;
-      return `${xs.length > 2 ? xs.length + ' coureurs' : xs.map(x => riderName(x.r)).join(' et ')} ${where}`;
+      // (le leader et le sprinteur nommés, marqués d'une étoile : c'est d'eux que tout dépend)
+      const keys = xs.filter(x => ['leader', 'sprint'].includes(effOrder(x)));
+      const who =
+        xs.length > 2
+          ? `${xs.length} coureurs${keys.length ? ` (dont ${keys.map(x => '★ ' + riderName(x.r)).join(', ')})` : ''}`
+          : xs.map(x => (keys.includes(x) ? '★ ' : '') + riderName(x.r)).join(' et ');
+      return `${who} ${where}`;
     });
   const nx = nextUp(sim, head.pos);
   const adv = advice(sim, head, pel, mine);
@@ -106,8 +153,22 @@ export function Situation({ sim }) {
         {nx ? <li className="text-slate-300">{nx}</li> : null}
       </ul>
       {adv ? (
-        <div className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-sm text-amber-100 ring-1 ring-amber-300/40">
-          💡 {adv}
+        <div className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-2 text-sm text-amber-100 ring-1 ring-amber-300/40">
+          <div>💡 {adv.txt}</div>
+          {adv.acts.length ? (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {adv.acts.map(([l, f], k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={f}
+                  className="min-h-10 rounded-lg bg-amber-300 px-3 text-sm font-semibold text-slate-950 active:scale-[.97]"
+                >
+                  📻 {l}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {mts.length ? (
@@ -171,7 +232,7 @@ export function MomentPanel({ sim }) {
         )}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Btn onClick={() => setK(k + 1)}>↺ Revoir</Btn>
+        <Btn onClick={() => ((UI.momRe = (UI.momRe || 0) + 1), setK(k + 1))}>↺ Revoir</Btn>
         <Btn primary onClick={close}>
           {paused ? '▶ Reprendre la course' : 'Fermer'}
         </Btn>

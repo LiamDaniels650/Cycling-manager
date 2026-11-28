@@ -239,7 +239,8 @@ function momentRun(sim, G, L, grad, surf, kind, name, km, key) {
   if (tr) {
     tr.win = txt;
     tr.endLbl = kind === 'pave' ? 'Sortie du secteur !' : kind === 'desc' ? 'Bas de la descente !' : 'Sommet !';
-    (sim.momentTraces = sim.momentTraces || []).push({ name, kind, km: Math.round(km), tr });
+    // (end : point exact où les distances du rejeu s'annulent, pour le rejouer sur la route dans la vue du ciel)
+    (sim.momentTraces = sim.momentTraces || []).push({ name, kind, km: Math.round(km), end: km, tr });
     skyEvent(sim, 'moment', me || null, G);
     sim.liveMoment = { i: sim.momentTraces.length - 1, until: sim.t + 4 };
   }
@@ -518,6 +519,7 @@ function echelonSplit(sim, G, T) {
       name: `bordure de ${T.name}`,
       kind: 'bord',
       km: Math.round(G.pos),
+      end: G.pos + L0 / 1000,
       tr,
     });
     skyEvent(sim, 'bordure', mineB[0] || mineF[0] || null, G);
