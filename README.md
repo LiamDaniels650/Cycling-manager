@@ -606,6 +606,11 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Prévision de trésorerie (cashForecast, 19-economy.js) : budget projeté semaine par semaine jusqu'à la fin
+    de la saison (versements réguliers, frais des courses à venir) ; alerte de la direction six semaines avant le
+    passage dans le rouge ; écran des finances : point bas et semaine où il serait atteint (prévision exacte à
+    la semaine près dans le test). Banc de difficulté plus juste : l'adjoint gère vraiment tout, l'expert garde
+    une réserve ; rang UCI moyen passif 12,5, adjoint 11,1, expert 9,2, aucune saison finie dans le rouge.
   - Équilibre du jeu vérifié (docs/EQUILIBRE.md) : l'habileté paie sans rendre le jeu trivial (rang UCI moyen
     9,2 pour le joueur expert, 12,0 pour le passif, sur 4 parties de 8 saisons) ; toutes les caractéristiques et
     presque tous les choix ont un effet mesurable, dans le bon sens. « Garder au chaud » n'en avait presque pas

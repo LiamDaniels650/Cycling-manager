@@ -57,7 +57,7 @@ case "$1" in
   carriere) build; node tests/career.js "${2:-8}" ;;
   economie) build; node tests/economy.js 4 3 ;;
   finals) build; node tests/finals.js ;;
-  expert) build; for m in passif expert; do node tests/expert.js $m ${2:-41} ${3:-8} | tail -1; done ;;
+  expert) build; for m in passif adjoint expert; do node tests/expert.js $m ${2:-41} ${3:-8} | tail -1; done ;;
   calib|rapide|auto)
     # rapide : 20 saisons par graine (≈ 5 min), pour les vérifications en cours de route ; calib N : N saisons.
     # Chaque graine répartit ses saisons sur la moitié des cœurs (résultats identiques, saisons indépendantes).

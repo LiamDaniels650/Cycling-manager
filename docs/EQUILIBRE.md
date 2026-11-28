@@ -29,6 +29,28 @@ Classement UCI par équipes de mon équipe (18 équipes), saison par saison :
   le peut (staff, stages, 16 coureurs) et passe jusqu'à 28 semaines dans le rouge : −1 de confiance toutes les
   deux semaines, soit −14 sur la saison, même avec tous les objectifs remplis.
 
+## Deuxième mesure, après correction du banc et prévision de trésorerie
+
+Le banc faisait lui-même le recrutement de l'adjoint, et l'expert dépensait sans compter. Désormais l'adjoint gère
+vraiment tout (prolongations, recrutement, académie, courses), et l'expert consulte la prévision de trésorerie et
+garde une réserve de 300 k€ au point bas de la saison.
+
+| Partie | Joueur passif | Tout délégué à l'adjoint | Joueur expert |
+|---|---|---|---|
+| graine 41 | 12 13 11 12 11 11 10 13 | 12 15 12 12 12 11 12 10 | 10 9 7 7 4 4 **1** 5 |
+| graine 57 | 15 15 15 13 13 12 15 12 | 12 13 16 10 11 7 7 **4** | 15 13 16 12 15 15 15 14 |
+| graine 73 | 16 12 17 18 17 12 17 14 | 16 17 16 17 16 9 9 11 | 17 12 18 8 9 10 8 5 |
+| graine 89 | 8 7 9 10 8 11 9 12 | 10 12 10 8 9 8 5 7 | 8 7 8 7 4 4 5 **2** |
+| **rang moyen** | **12,5** | **11,1** | **9,2** |
+| saisons finies sous 15 de confiance | 5 sur 32 | 0 sur 32 | 2 sur 32 |
+| saisons finies dans le rouge | 0 | 0 | 0 |
+
+- La hiérarchie est celle qu'on attend : ne rien faire < déléguer < bien gérer soi-même. Déléguer à l'adjoint
+  rapporte une place et demie et protège du licenciement ; bien gérer en rapporte trois et, dans trois parties
+  sur quatre, mène dans les cinq premiers, une fois au premier rang UCI.
+- L'expert prudent n'est plus jamais dans le rouge ; ses deux saisons à faible confiance viennent d'objectifs
+  manqués (graine 57, un départ difficile où aucune façon de jouer ne perce).
+
 ## Chaque choix compte-t-il ? (tests/impact.js, 30 essais appariés)
 
 Toutes les caractéristiques changent le résultat sur leur terrain, dans le bon sens (montagne, collines,
@@ -50,11 +72,13 @@ loterie de l'effectif de départ.
 Un changement d'équipe (offre acceptée ou licenciement) recréait les contrats d'équipementiers pour deux
 catégories sur cinq : la partie plantait la semaine suivante. Corrigé, avec un test.
 
-## Pistes
+## Prévision de trésorerie (ajoutée)
 
-- Banc de difficulté : laisser l'adjoint recruter lui-même en mode « adjoint », et faire dépenser l'expert
-  avec prudence (garder une réserve), pour que le banc mesure le jeu et non ses propres raccourcis.
-- Trésorerie : prévenir plus tôt le joueur qui va passer dans le rouge (prévision de trésorerie sur
-  les semaines à venir), plutôt que de le sanctionner semaine après semaine.
+cashForecast (19-economy.js) projette le budget semaine par semaine jusqu'à la fin de la saison (versements
+réguliers et frais des courses à venir, sans primes ni transferts) : sur une saison réelle, elle tombe à environ 90 k€ près sur 2 M€ de mouvements,
+un peu prudente. La direction prévient six semaines avant le passage dans le rouge ; l'écran des finances montre
+le point bas et la semaine où il serait atteint.
+
+## Pistes
 - Départ : l'écart entre les effectifs de départ reste grand ; à surveiller si des joueurs trouvent leur
   partie jouée d'avance.
