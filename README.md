@@ -606,6 +606,17 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Départ équitable (START_BANDS, 03-world.js) : à la création, l'effectif du joueur est retiré jusqu'à tomber
+    dans la fourchette de son niveau (rang prévu et meilleur coureur parmi les premiers du peloton) ; au niveau
+    moyen, rang prévu 10 à 13 au lieu de 6 à 16 ; sur 16 parties, écart type du rang obtenu 1,25 → 0,90.
+  - Course en direct plus claire : « La course en clair » en haut de l'écran (au-dessus de la vue du ciel), le
+    leader et le sprinteur marqués d'une étoile, et chaque conseil avec son bouton (toute l'équipe devant, rouler,
+    arrêter de rouler derrière mon échappé, faire attendre deux équipiers, manger, se placer avant un col) ; vue
+    du ciel moins haute sur téléphone, caméras sur une ligne.
+  - Moments décisifs rejoués dans la vue du ciel : au sommet d'un col, en bas d'une descente, à la sortie d'un
+    secteur pavé ou dans une bordure, les dix premiers et mes coureurs sont rejoués sur la vraie route, mètre par
+    mètre, avec le commentaire au moment où il se produit (attaques, lâchés) ; avant, la vue montrait un groupe
+    compact puis ses morceaux apparus d'un coup. Verdict replié dans le panneau, pour le découvrir en regardant.
   - Prévision de trésorerie (cashForecast, 19-economy.js) : budget projeté semaine par semaine jusqu'à la fin
     de la saison (versements réguliers, frais des courses à venir) ; alerte de la direction six semaines avant le
     passage dans le rouge ; écran des finances : point bas et semaine où il serait atteint (prévision exacte à

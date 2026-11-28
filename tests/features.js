@@ -1786,5 +1786,19 @@ check(
   );
   check(Math.abs(redW - F.neg) <= 2, `prévision juste à deux semaines près (prévu ${F.neg}, réel ${redW})`);
 }
+// Départ équitable : à chaque niveau, l'équipe du joueur a le rang prévu de son niveau et un vrai atout.
+{
+  const bad = [];
+  for (const lv of ['petit', 'moyen', 'grand'])
+    for (let k = 1; k <= 8; k++) {
+      newGame('T', k * 104729, undefined, lv === 'moyen' ? {} : { level: lv });
+      const b = START_BANDS[lv];
+      const fr = teamForecast(S.teams[0]).rank;
+      const best = Math.max(...S.teams[0].riders.map(id => overall(S.riders[id].s)));
+      const br = 1 + Object.values(S.riders).filter(r => r.team > 0 && overall(r.s) > best).length;
+      if (fr < b[0] || fr > b[1] || br > b[2]) bad.push(`${lv} ${k} : rang ${fr}, meilleur ${br}e`);
+    }
+  check(!bad.length, `départ équitable sur 24 parties (3 niveaux)${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
+}
 console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

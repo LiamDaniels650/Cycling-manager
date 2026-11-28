@@ -79,6 +79,20 @@ réguliers et frais des courses à venir, sans primes ni transferts) : sur une s
 un peu prudente. La direction prévient six semaines avant le passage dans le rouge ; l'écran des finances montre
 le point bas et la semaine où il serait atteint.
 
+## Départ équitable (ajouté)
+
+Sur 80 graines au niveau « moyen », l'équipe de départ du joueur se classait du 6e au 16e rang prévisionnel, et
+deux traits expliquaient l'essentiel du résultat des premières saisons (16 parties passives de 3 saisons) : le rang
+du meilleur coureur de l'équipe dans le peloton (corrélation 0,66) et le rang prévisionnel (0,60). Désormais, à la
+création, l'effectif du joueur est retiré jusqu'à ce qu'il tombe dans la fourchette de son niveau (START_BANDS,
+03-world.js : rang prévu 14-17, 10-13 ou 5-8 et meilleur coureur parmi les 60, 40 ou 25 premiers du peloton). Les
+équipes de l'ordinateur ne changent pas.
+
+| 16 parties passives, 3 saisons | rang moyen | écart type | plus facile → plus difficile |
+|---|---|---|---|
+| avant | 12,3 | 1,25 | 10,7 → 15,0 |
+| après | 11,6 | 0,90 | 10,0 → 13,0 |
+
 ## Pistes
 - Départ : l'écart entre les effectifs de départ reste grand ; à surveiller si des joueurs trouvent leur
   partie jouée d'avance.
