@@ -1,406 +1,406 @@
 
 === Grand Prix d'Ouverture ===
-Plat — 176 km | t= 3h52'37" avg 45.4 km/h | ticks 493 | last +13'34" | DNF 1
-   A. Fontana[spri]m.t., S. Dupont[spri]m.t., T. Van Leeuwen[spri]m.t., T. Olsen[spri]m.t., G. De Clercq[spri]m.t.
- GC: A. Fontana[spri] m.t., S. Dupont[spri] +4", T. Van Leeuwen[spri] +6", T. Olsen[spri] +10", G. De Clercq[spri] +10"
+Plat — 176 km | t= 3h50'50" avg 45.7 km/h | ticks 538 | last +38'03" | DNF 0
+   M. Goossens[spri]m.t., T. Giraud[spri]m.t., A. Fontana[spri]m.t., A. Agirre[spri]m.t., G. Keller[spri]m.t.
+ GC: M. Goossens[spri] m.t., T. Giraud[spri] +4", A. Fontana[spri] +6", A. Agirre[spri] +10", G. Keller[spri] +10"
 
 === Tour du Levant ===
-Étape 1 — Contre-la-montre — 12 km | 1. C. Faure 14'44" | 10e +35"
-Étape 2 — Plat — 182 km | t= 4h21'51" avg 41.7 km/h | ticks 558 | last +17'00" | DNF 1
-   A. Agirre[spri]m.t., P. Meunier[spri]m.t., J. Kovačič[spri]m.t., T. Olsen[spri]m.t., A. Fontana[spri]m.t.
-Étape 3 — Vallonné — 176 km | t= 3h33'32" avg 49.5 km/h | ticks 444 | last +8'19" | DNF 1
-   M. Berg[punc]m.t., S. Henao[punc]+9", E. Caruso[comp]+9", M. Kristensen[comp]+9", I. Molina[comp]+9"
-Étape 4 — Arrivée au sommet — 164 km | t= 4h25'33" avg 37.1 km/h | ticks 594 | last +31'16" | DNF 0
-   M. Kristensen[comp]m.t., C. Faure[comp]+16", M. Haugen[grim]+42", T. Leclerc[grim]+53", C. Fabre[comp]+1'09"
-Étape 5 — Plat — 170 km | t= 3h53'19" avg 43.7 km/h | ticks 488 | last +10'33" | DNF 0
-   A. Fontana[spri]m.t., G. Keller[spri]m.t., G. Ricci[spri]m.t., R. Buitrago[spri]m.t., P. Meunier[spri]m.t.
- GC: M. Kristensen[comp] m.t., I. Molina[comp] +1'52", A. Dumont[comp] +2'04", C. Faure[comp] +2'14", E. Caruso[comp] +2'24"
+Étape 1 — Contre-la-montre — 12 km | 1. A. Fabre 14'54" | 10e +30"
+Étape 2 — Plat — 182 km | t= 4h43'01" avg 38.6 km/h | ticks 573 | last +3'06" | DNF 1
+   B. Morel[spri]m.t., R. Buitrago[spri]m.t., T. Giraud[spri]m.t., S. Dupont[spri]m.t., G. Ricci[spri]m.t.
+Étape 3 — Vallonné — 176 km | t= 4h19'42" avg 40.7 km/h | ticks 583 | last +31'35" | DNF 1
+   M. Jensen[flah]m.t., A. Barbier[roul]+2'14", S. Nielsen[punc]+2'14", A. Faure[baro]+2'14", E. Caruso[comp]+2'14"
+Étape 4 — Arrivée au sommet — 164 km | t= 4h32'33" avg 36.1 km/h | ticks 609 | last +31'28" | DNF 0
+   A. Fabre[comp]m.t., C. Fabre[comp]+56", E. Barbieri[comp]+58", Q. Prévost[comp]+1'15", K. Rasmussen[comp]+1'16"
+Étape 5 — Plat — 170 km | t= 3h58'49" avg 42.7 km/h | ticks 481 | last +1'24" | DNF 0
+   B. Morel[spri]m.t., S. Dupont[spri]m.t., M. Goossens[spri]m.t., R. Buitrago[spri]m.t., T. Giraud[spri]m.t.
+ GC: K. Rasmussen[comp] m.t., H. Huet[comp] +14", R. Madsen[comp] +56", F. Ricci[punc] +1'08", A. Fabre[comp] +1'20"
 
 === Semi-classique flamande ===
-Pavés — 202 km | t= 4h43'26" avg 42.8 km/h | ticks 628 | last +30'15" | DNF 0
-   S. Meijer[roul]m.t., N. Poirier[roul]+1'03", A. Berg[flah]+1'42", C. García[roul]+1'42", F. Brunner[flah]+2'01"
- GC: S. Meijer[roul] m.t., N. Poirier[roul] +1'07", A. Berg[flah] +1'48", C. García[roul] +1'52", F. Brunner[flah] +2'11"
+Pavés — 202 km | t= 4h43'24" avg 42.8 km/h | ticks 640 | last +36'25" | DNF 0
+   A. Leroux[flah]m.t., N. Bos[flah]+3'16", A. Madsen[flah]+3'43", I. Ospina[flah]+3'43", B. Faure[flah]+3'43"
+ GC: A. Leroux[flah] m.t., N. Bos[flah] +3'20", A. Madsen[flah] +3'49", I. Ospina[flah] +3'53", B. Faure[flah] +3'53"
 
 === Tour de la Côte ===
-Étape 1 — Plat — 168 km | t= 3h48'44" avg 44.1 km/h | ticks 521 | last +31'30" | DNF 1
-   M. Goossens[spri]m.t., A. Halvorsen[spri]m.t., T. Van Leeuwen[spri]m.t., S. Dupont[spri]m.t., G. Ricci[spri]m.t.
-Étape 2 — Vallonné — 182 km | t= 4h04'04" avg 44.7 km/h | ticks 539 | last +25'07" | DNF 1
-   A. Leroux[flah]m.t., A. Barbier[roul]m.t., M. Janssens[spri]+7'03", G. Frei[punc]+7'03", A. Berg[flah]+7'03"
-Étape 3 — Arrivée au sommet — 151 km | t= 4h15'50" avg 35.4 km/h | ticks 599 | last +43'30" | DNF 0
-   S. Kuipers[grim]m.t., M. Keller[grim]+1'04", M. Lacroix[grim]+2'09", T. Leclerc[grim]+2'35", I. Higuita[grim]+2'41"
-Étape 4 — Contre-la-montre — 18 km | 1. B. Bouvier 20'48" | 10e +23"
-Étape 5 — Vallonné — 160 km | t= 4h00'34" avg 39.9 km/h | ticks 518 | last +18'08" | DNF 0
-   C. García[roul]m.t., M. Goossens[spri]+1'45", A. Halvorsen[spri]+1'45", A. Leroux[flah]+1'45", T. Morel[punc]+1'45"
- GC: A. Leroux[flah] m.t., S. Kuipers[grim] +2'03", M. Gaillard[grim] +4'00", S. Berger[comp] +4'19", B. Bouvier[roul] +4'42"
+Étape 1 — Plat — 168 km | t= 4h06'40" avg 40.9 km/h | ticks 524 | last +15'10" | DNF 1
+   B. Morel[spri]m.t., A. Agirre[spri]m.t., G. Ricci[spri]m.t., J. Kovačič[spri]m.t., G. De Clercq[spri]m.t.
+Étape 2 — Vallonné — 182 km | t= 4h21'40" avg 41.7 km/h | ticks 565 | last +20'41" | DNF 0
+   A. Gauthier[roul]m.t., A. Fabre[comp]+4'32", T. Vermeulen[comp]+4'32", B. Morel[spri]+5'10", J. Kovačič[spri]+5'10"
+Étape 3 — Arrivée au sommet — 151 km | t= 4h12'29" avg 35.9 km/h | ticks 600 | last +47'18" | DNF 0
+   T. Leclerc[grim]m.t., M. Moretti[grim]+50", T. Carpentier[grim]+1'16", A. Ferri[comp]+1'28", T. Kranjc[comp]+1'33"
+Étape 4 — Contre-la-montre — 18 km | 1. S. Meijer 20'46" | 10e +40"
+Étape 5 — Vallonné — 160 km | t= 3h50'42" avg 41.6 km/h | ticks 488 | last +12'50" | DNF 0
+   B. Willems[flah]m.t., S. Halvorsen[baro]+4", A. Agirre[spri]+4", C. García[roul]+1'03", L. Le Gall[punc]+1'03"
+ GC: T. Vermeulen[comp] m.t., T. Kranjc[comp] +17", H. Huet[comp] +53", F. Cousin[baro] +58", S. Brunner[comp] +59"
 
 === Grand Prix des Briques ===
-Pavés — 198 km | t= 4h22'21" avg 45.3 km/h | ticks 571 | last +23'06" | DNF 0
-   V. Lefèvre[flah]m.t., A. Fontana[spri]+37", G. Romano[spri]+37", F. Brunner[flah]+37", A. Madsen[flah]+37"
- GC: V. Lefèvre[flah] m.t., A. Fontana[spri] +41", G. Romano[spri] +43", F. Brunner[flah] +47", A. Madsen[flah] +47"
+Pavés — 198 km | t= 4h32'03" avg 43.7 km/h | ticks 616 | last +35'36" | DNF 1
+   A. Leroux[flah]m.t., G. Romano[spri]+2'23", N. Bos[flah]+2'23", T. Smit[flah]+2'23", D. Van Damme[flah]+2'23"
+ GC: A. Leroux[flah] m.t., G. Romano[spri] +2'27", N. Bos[flah] +2'29", T. Smit[flah] +2'33", D. Van Damme[flah] +2'33"
 
 === Classique des Chemins blancs ===
-Pavés — 184 km | t= 4h40'00" avg 39.4 km/h | ticks 629 | last +34'26" | DNF 1
-   A. Leroux[flah]m.t., M. Jensen[flah]+3'30", N. Bos[flah]+3'30", A. Madsen[flah]+3'36", A. Berg[flah]+4'22"
- GC: A. Leroux[flah] m.t., M. Jensen[flah] +3'34", N. Bos[flah] +3'36", A. Madsen[flah] +3'46", A. Berg[flah] +4'32"
+Pavés — 184 km | t= 4h18'24" avg 42.7 km/h | ticks 576 | last +29'11" | DNF 2
+   A. Leroux[flah]m.t., I. Martínez[punc]+2'32", M. Keller[flah]+2'32", A. Barbier[roul]+2'32", V. Lefèvre[flah]+2'32"
+ GC: A. Leroux[flah] m.t., I. Martínez[punc] +2'36", M. Keller[flah] +2'38", A. Barbier[roul] +2'42", V. Lefèvre[flah] +2'42"
 
 === Course au Soleil ===
-Étape 1 — Plat — 172 km | t= 4h10'57" avg 41.1 km/h | ticks 505 | last +1'20" | DNF 0
-   A. Halvorsen[spri]m.t., B. Morel[spri]m.t., T. Olsen[spri]m.t., L. Hendriks[spri]m.t., G. De Clercq[spri]m.t.
-Étape 2 — Plat — 188 km | t= 4h28'16" avg 42.0 km/h | ticks 611 | last +36'46" | DNF 2
-   A. Agirre[spri]m.t., B. Morel[spri]m.t., T. Van Leeuwen[spri]m.t., A. Halvorsen[spri]m.t., A. Fontana[spri]m.t.
-Étape 3 — Contre-la-montre — 21 km | 1. B. Bouvier 24'19" | 10e +20"
-Étape 4 — Vallonné — 192 km | t= 4h28'13" avg 42.9 km/h | ticks 589 | last +26'14" | DNF 0
-   A. Halvorsen[spri]m.t., B. Morel[spri]m.t., T. Van Leeuwen[spri]m.t., G. Ricci[spri]m.t., M. Janssens[spri]m.t.
-Étape 5 — Arrivée en côte — 178 km | t= 4h12'05" avg 42.4 km/h | ticks 553 | last +24'19" | DNF 0
-   E. Pérez[punc]m.t., A. Madsen[flah]+1", M. Gerber[roul]+4", G. Molina[roul]+5", N. Poirier[roul]+5"
-Étape 6 — Montagne — 186 km | t= 4h32'12" avg 41.0 km/h | ticks 610 | last +32'39" | DNF 0
-   M. Gaillard[grim]m.t., M. Moretti[grim]+17", J. Bernard[grim]+50", R. Molina[grim]+55", M. Kristensen[comp]+1'00"
-Étape 7 — Arrivée au sommet — 162 km | t= 4h17'24" avg 37.8 km/h | ticks 607 | last +46'04" | DNF 0
-   S. Kuipers[grim]m.t., M. Gaillard[grim]+32", R. Molina[grim]+32", A. Caruso[grim]+32", B. Lacroix[grim]+34"
-Étape 8 — Vallonné — 150 km | t= 3h20'29" avg 44.9 km/h | ticks 447 | last +22'40" | DNF 1
-   A. Fontana[spri]m.t., T. Morel[punc]m.t., F. Ricci[punc]m.t., E. Pérez[punc]m.t., E. Molina[punc]m.t.
- GC: T. Kranjc[comp] m.t., V. Vidal[comp] +11", M. Gaillard[grim] +14", C. Fabre[comp] +1'36", B. Bouvier[roul] +2'21"
+Étape 1 — Plat — 172 km | t= 3h40'42" avg 46.8 km/h | ticks 502 | last +30'07" | DNF 0
+   A. Halvorsen[spri]m.t., A. Fontana[spri]m.t., G. Keller[spri]m.t., S. Dupont[spri]m.t., B. Morel[spri]m.t.
+Étape 2 — Plat — 188 km | t= 4h18'58" avg 43.6 km/h | ticks 609 | last +45'04" | DNF 1
+   P. Meunier[spri]m.t., T. Giraud[spri]m.t., B. Morel[spri]m.t., T. Van Leeuwen[spri]m.t., A. Agirre[spri]m.t.
+Étape 3 — Contre-la-montre — 21 km | 1. S. Meijer 24'10" | 10e +32"
+Étape 4 — Vallonné — 192 km | t= 4h36'57" avg 41.6 km/h | ticks 590 | last +17'34" | DNF 0
+   B. Morel[spri]m.t., A. Halvorsen[spri]m.t., A. Agirre[spri]m.t., P. Meunier[spri]m.t., W. Van Damme[punc]m.t.
+Étape 5 — Arrivée en côte — 178 km | t= 4h16'22" avg 41.7 km/h | ticks 535 | last +10'46" | DNF 0
+   T. Morel[punc]m.t., M. Gaillard[grim]+2", A. Lombardi[grim]+3", G. Frei[punc]+6", W. Van Damme[punc]+7"
+Étape 6 — Montagne — 186 km | t= 4h28'12" avg 41.6 km/h | ticks 616 | last +39'20" | DNF 0
+   M. Gaillard[grim]m.t., M. Kamiński[grim]m.t., C. Fabre[comp]+40", M. Kristensen[comp]+40", R. Molina[grim]+40"
+Étape 7 — Arrivée au sommet — 162 km | t= 4h03'57" avg 39.8 km/h | ticks 581 | last +46'05" | DNF 0
+   J. Smith[grim]m.t., M. Gaillard[grim]+13", A. Caruso[grim]+13", V. Vidal[comp]+54", M. Kamiński[grim]+54"
+Étape 8 — Vallonné — 150 km | t= 4h00'55" avg 37.4 km/h | ticks 537 | last +27'06" | DNF 0
+   H. Perrin[baro]m.t., A. Barbier[roul]+2'49", Q. Prévost[comp]+3'58", T. Morel[punc]+4'29", S. Dupont[spri]+4'29"
+ GC: A. Dumont[comp] m.t., M. Gaillard[grim] +20", M. Kristensen[comp] +34", V. Vidal[comp] +36", M. Kamiński[grim] +1'35"
 
 === Course des Deux Mers ===
-Étape 1 — CLM par équipes — 19 km | 1. I. Agirre 21'34" | 10e +7"
-Étape 2 — Plat — 190 km | t= 4h08'00" avg 46.0 km/h | ticks 572 | last +37'51" | DNF 0
-   L. Dupuis[spri]m.t., M. Sánchez[spri]m.t., A. Berger[spri]m.t., B. Vermeulen[spri]m.t., M. Dufour[spri]m.t.
-Étape 3 — Vallonné — 202 km | t= 5h24'12" avg 37.4 km/h | ticks 686 | last +18'33" | DNF 0
-   D. Moretti[baro]m.t., A. Ruiz[baro]m.t., J. Chevalier[punc]+2'46", B. Roche[flah]+2'46", A. Royer[roul]+3'21"
-Étape 4 — Arrivée au sommet — 168 km | t= 5h01'17" avg 33.5 km/h | ticks 684 | last +40'37" | DNF 1
-   J. Meunier[comp]m.t., M. Brouwer[grim]+55", T. Huet[comp]+1'52", M. Berg[punc]+2'00", D. Moretti[baro]+2'00"
-Étape 5 — Arrivée en côte — 182 km | t= 4h49'16" avg 37.8 km/h | ticks 601 | last +12'21" | DNF 0
-   P. Martínez[punc]m.t., J. Chevalier[punc]m.t., V. Lefèvre[flah]m.t., W. Mertens[punc]m.t., M. Keller[flah]m.t.
-Étape 6 — Plat — 174 km | t= 4h13'13" avg 41.2 km/h | ticks 602 | last +47'27" | DNF 1
-   L. Dupuis[spri]m.t., M. Ferri[spri]m.t., K. Larsen[spri]m.t., R. Brouwer[spri]m.t., B. Le Gall[spri]m.t.
-Étape 7 — Contre-la-montre — 10 km | 1. L. Lombardi 11'08" | 10e +15"
- GC: D. Moretti[baro] m.t., J. Meunier[comp] +1'13", A. Ruiz[baro] +2'35", T. Huet[comp] +3'07", T. Breton[baro] +3'26"
+Étape 1 — CLM par équipes — 19 km | 1. I. Agirre 21'08" | 10e +29"
+Étape 2 — Plat — 190 km | t= 4h13'58" avg 44.9 km/h | ticks 552 | last +21'44" | DNF 0
+   M. Ferri[spri]m.t., B. Le Gall[spri]m.t., R. Brouwer[spri]m.t., K. Larsen[spri]m.t., D. Buitrago[spri]m.t.
+Étape 3 — Vallonné — 202 km | t= 4h50'39" avg 41.7 km/h | ticks 607 | last +12'46" | DNF 0
+   M. Jensen[flah]m.t., B. Le Gall[spri]m.t., A. Madsen[flah]m.t., S. Meier[baro]m.t., K. Nowak[roul]m.t.
+Étape 4 — Arrivée au sommet — 168 km | t= 4h30'43" avg 37.2 km/h | ticks 607 | last +32'47" | DNF 1
+   B. Rousseau[grim]m.t., M. Lacroix[grim]+36", J. Hernández[grim]+1'37", A. Fabre[comp]+2'02", A. Fleury[grim]+2'02"
+Étape 5 — Arrivée en côte — 182 km | t= 4h16'26" avg 42.6 km/h | ticks 563 | last +24'44" | DNF 0
+   V. Lefèvre[flah]m.t., A. Madsen[flah]+6", M. Greco[punc]+6", C. Gaillard[punc]+6", M. Bakker[punc]+7"
+Étape 6 — Plat — 174 km | t= 3h59'20" avg 43.6 km/h | ticks 519 | last +20'04" | DNF 0
+   L. Dupuis[spri]m.t., M. Ferri[spri]m.t., R. Brouwer[spri]m.t., B. Le Gall[spri]m.t., B. Vermeulen[spri]m.t.
+Étape 7 — Contre-la-montre — 10 km | 1. I. Agirre 11'18" | 10e +4"
+ GC: B. Rousseau[grim] m.t., M. Lacroix[grim] +1'27", T. Breton[baro] +1'43", A. Giraud[comp] +2'09", I. Moreno[comp] +2'22"
 
 === Classicissima ===
-Vallonné — 288 km | t= 6h57'37" avg 41.4 km/h | ticks 1026 | last +94'56" | DNF 0
-   Q. Prévost[comp]m.t., V. Vidal[comp]+2", A. Dumont[comp]+2", B. De Boer[comp]+9", A. Leroux[flah]+17"
- GC: Q. Prévost[comp] m.t., V. Vidal[comp] +6", A. Dumont[comp] +8", B. De Boer[comp] +19", A. Leroux[flah] +27"
+Vallonné — 288 km | t= 6h03'42" avg 47.5 km/h | ticks 832 | last +51'59" | DNF 1
+   H. Perrin[baro]m.t., B. De Boer[comp]m.t., J. Doyle[grim]m.t., A. Fabre[comp]+3", Q. Prévost[comp]+3"
+ GC: H. Perrin[baro] m.t., B. De Boer[comp] +4", J. Doyle[grim] +6", A. Fabre[comp] +13", Q. Prévost[comp] +13"
 
 === Prix de Harelbeke ===
-Pavés — 204 km | t= 5h02'33" avg 40.5 km/h | ticks 695 | last +44'57" | DNF 0
-   B. Faure[flah]m.t., P. Ramos[flah]+8", F. Sørensen[roul]+8", R. De Vries[flah]+11", I. Pérez[roul]+11"
- GC: B. Faure[flah] m.t., P. Ramos[flah] +12", F. Sørensen[roul] +14", R. De Vries[flah] +21", I. Pérez[roul] +21"
+Pavés — 204 km | t= 5h01'10" avg 40.6 km/h | ticks 664 | last +30'34" | DNF 1
+   A. Halvorsen[spri]m.t., G. Ramos[flah]m.t., R. De Vries[flah]m.t., N. Bos[flah]m.t., I. Ospina[flah]m.t.
+ GC: A. Halvorsen[spri] m.t., G. Ramos[flah] +4", R. De Vries[flah] +6", N. Bos[flah] +10", I. Ospina[flah] +10"
 
 === Tour des Pyrénées catalanes ===
-Étape 1 — Plat — 178 km | t= 4h09'23" avg 42.8 km/h | ticks 544 | last +22'14" | DNF 0
-   G. Keller[spri]m.t., T. Olsen[spri]m.t., A. Agirre[spri]m.t., A. Halvorsen[spri]m.t., B. Morel[spri]m.t.
-Étape 2 — Vallonné — 186 km | t= 4h26'59" avg 41.8 km/h | ticks 602 | last +33'47" | DNF 0
-   A. Halvorsen[spri]m.t., A. Fontana[spri]m.t., S. Dupont[spri]m.t., G. Keller[spri]m.t., I. Martínez[punc]m.t.
-Étape 3 — Arrivée au sommet — 172 km | t= 4h42'11" avg 36.6 km/h | ticks 672 | last +53'24" | DNF 0
-   M. Gaillard[grim]m.t., L. Bianchi[grim]+52", M. Kamiński[grim]+55", S. Kuipers[grim]+1'12", M. Moretti[grim]+1'17"
-Étape 4 — Montagne — 168 km | t= 4h13'37" avg 39.7 km/h | ticks 592 | last +42'21" | DNF 0
-   I. Molina[comp]m.t., C. Faure[comp]m.t., H. Perrin[baro]+35", A. Giraud[comp]+2'58", M. Gaillard[grim]+3'14"
-Étape 5 — Arrivée en côte — 174 km | t= 4h02'30" avg 43.1 km/h | ticks 560 | last +39'00" | DNF 0
-   I. Martínez[punc]m.t., T. Morel[punc]m.t., A. Lombardi[grim]+3", E. Pérez[punc]+4", Q. Prévost[comp]+4"
-Étape 6 — Vallonné — 180 km | t= 4h23'57" avg 40.9 km/h | ticks 607 | last +39'26" | DNF 0
-   C. García[roul]m.t., V. Vidal[comp]+2'55", T. Morel[punc]+3'42", W. Van Damme[punc]+4'01", R. Nowak[punc]+4'01"
-Étape 7 — Plat — 152 km | t= 3h25'44" avg 44.3 km/h | ticks 456 | last +22'03" | DNF 0
-   A. Halvorsen[spri]m.t., B. Morel[spri]m.t., A. Fontana[spri]m.t., A. Agirre[spri]m.t., S. Dupont[spri]m.t.
- GC: H. Perrin[baro] m.t., I. Molina[comp] +47", M. Gaillard[grim] +1'06", V. Vidal[comp] +1'59", M. Kristensen[comp] +2'14"
+Étape 1 — Plat — 178 km | t= 4h03'55" avg 43.8 km/h | ticks 525 | last +18'09" | DNF 0
+   B. Morel[spri]m.t., S. Bianchi[spri]m.t., P. Meunier[spri]m.t., L. Hendriks[spri]m.t., J. Kovačič[spri]m.t.
+Étape 2 — Vallonné — 186 km | t= 4h26'20" avg 41.9 km/h | ticks 570 | last +18'36" | DNF 0
+   A. Halvorsen[spri]m.t., A. Fontana[spri]m.t., T. Giraud[spri]m.t., P. Meunier[spri]m.t., T. Morel[punc]m.t.
+Étape 3 — Arrivée au sommet — 172 km | t= 4h34'04" avg 37.7 km/h | ticks 652 | last +51'46" | DNF 0
+   J. Smith[grim]m.t., R. Molina[grim]+38", S. Kuipers[grim]+53", B. Lacroix[grim]+55", M. Keller[grim]+1'06"
+Étape 4 — Montagne — 168 km | t= 4h17'01" avg 39.2 km/h | ticks 596 | last +40'50" | DNF 1
+   H. Perrin[baro]m.t., C. Faure[comp]m.t., M. Gaillard[grim]+33", J. Doyle[grim]+33", B. Bouvier[roul]+1'32"
+Étape 5 — Arrivée en côte — 174 km | t= 4h02'26" avg 43.1 km/h | ticks 552 | last +34'22" | DNF 1
+   E. Barbieri[comp]m.t., A. Ruiz[baro]+1", H. Perrin[baro]+1", F. Gerber[baro]+3", F. Ricci[punc]+5"
+Étape 6 — Vallonné — 180 km | t= 4h16'43" avg 42.1 km/h | ticks 575 | last +30'26" | DNF 0
+   A. Dumont[comp]m.t., T. Morel[punc]+16", I. Martínez[punc]+16", E. Pérez[punc]+16", W. Van Damme[punc]+16"
+Étape 7 — Plat — 152 km | t= 3h12'02" avg 47.5 km/h | ticks 403 | last +9'11" | DNF 0
+   B. Morel[spri]m.t., T. Giraud[spri]m.t., A. Agirre[spri]m.t., A. Leroux[flah]m.t., R. Buitrago[spri]m.t.
+ GC: H. Perrin[baro] m.t., E. Barbieri[comp] +3'55", F. Ricci[punc] +4'20", J. Smith[grim] +8'50", Q. Prévost[comp] +9'43"
 
 === Course des Digues ===
-Plat — 248 km | t= 5h08'18" avg 48.3 km/h | ticks 663 | last +23'02" | DNF 0
-   G. Romano[spri]m.t., L. Dupuis[spri]m.t., M. Ferri[spri]m.t., B. Le Gall[spri]m.t., K. Larsen[spri]m.t.
- GC: G. Romano[spri] m.t., L. Dupuis[spri] +4", M. Ferri[spri] +6", B. Le Gall[spri] +10", K. Larsen[spri] +10"
+Plat — 248 km | t= 5h37'19" avg 44.1 km/h | ticks 733 | last +28'43" | DNF 1
+   G. Romano[spri]m.t., L. Dupuis[spri]m.t., R. Brouwer[spri]m.t., M. Ferri[spri]m.t., N. Caron[spri]m.t.
+ GC: G. Romano[spri] m.t., L. Dupuis[spri] +4", R. Brouwer[spri] +6", M. Ferri[spri] +10", N. Caron[spri] +10"
 
 === Ronde des Monts flamands ===
-Pavés — 258 km | t= 6h08'12" avg 42.0 km/h | ticks 845 | last +53'49" | DNF 0
-   A. Leroux[flah]m.t., S. Meijer[roul]+3'29", N. Poirier[roul]+5'17", N. Bos[flah]+6'37", A. Barbier[roul]+7'40"
- GC: A. Leroux[flah] m.t., S. Meijer[roul] +3'33", N. Poirier[roul] +5'23", N. Bos[flah] +6'47", A. Barbier[roul] +7'50"
+Pavés — 258 km | t= 5h53'38" avg 43.8 km/h | ticks 792 | last +42'02" | DNF 0
+   A. Leroux[flah]m.t., S. Meijer[roul]+4'10", R. De Vries[flah]+4'10", M. Jensen[flah]+4'17", N. Bos[flah]+4'17"
+ GC: A. Leroux[flah] m.t., S. Meijer[roul] +4'14", R. De Vries[flah] +4'16", M. Jensen[flah] +4'27", N. Bos[flah] +4'27"
 
 === Ronde des Pavés ===
-Pavés — 256 km | t= 4h57'59" avg 51.5 km/h | ticks 656 | last +29'53" | DNF 0
-   A. Leroux[flah]m.t., S. Meijer[roul]m.t., G. Molina[roul]m.t., B. Bouvier[roul]m.t., A. Barbier[roul]m.t.
- GC: A. Leroux[flah] m.t., S. Meijer[roul] +4", G. Molina[roul] +6", B. Bouvier[roul] +10", A. Barbier[roul] +10"
+Pavés — 256 km | t= 5h12'46" avg 49.1 km/h | ticks 693 | last +33'33" | DNF 0
+   A. Leroux[flah]m.t., B. Bouvier[roul]+4", F. Brunner[flah]+7", N. Poirier[roul]+7", L. Bouvier[roul]+7"
+ GC: A. Leroux[flah] m.t., B. Bouvier[roul] +8", F. Brunner[flah] +13", N. Poirier[roul] +17", L. Bouvier[roul] +17"
 
 === Tour des Collines basques ===
-Étape 1 — Arrivée en côte — 162 km | t= 4h11'42" avg 38.6 km/h | ticks 529 | last +12'20" | DNF 0
-   A. Lombardi[grim]m.t., C. Faure[comp]+2", S. Kuipers[grim]+5", P. Castro[punc]+5", T. Taylor[grim]+7"
-Étape 2 — Vallonné — 176 km | t= 3h57'07" avg 44.5 km/h | ticks 535 | last +29'57" | DNF 0
-   V. Vidal[comp]m.t., J. Smith[grim]+4'43", C. Faure[comp]+4'43", S. Kuipers[grim]+4'43", T. Vermeulen[comp]+4'43"
-Étape 3 — Arrivée en côte — 168 km | t= 4h00'16" avg 42.0 km/h | ticks 530 | last +24'29" | DNF 0
-   C. Faure[comp]m.t., S. Kuipers[grim]m.t., J. Smith[grim]+4", M. Lemaire[punc]+4", M. Ricci[grim]+4"
-Étape 4 — Vallonné — 182 km | t= 4h30'40" avg 40.3 km/h | ticks 602 | last +30'08" | DNF 1
-   B. De Boer[comp]m.t., G. Frei[punc]+2'27", W. Van Damme[punc]+2'27", M. Baumann[comp]+2'27", M. Keller[grim]+2'27"
-Étape 5 — Montagne — 158 km | t= 4h06'13" avg 38.5 km/h | ticks 560 | last +33'28" | DNF 0
-   J. Smith[grim]m.t., S. Kuipers[grim]+41", C. Faure[comp]+41", B. De Boer[comp]+41", F. Frei[grim]+1'36"
-Étape 6 — Contre-la-montre — 18 km | 1. C. Faure 25'47" | 10e +57"
- GC: V. Vidal[comp] m.t., C. Faure[comp] +8", J. Smith[grim] +26", B. De Boer[comp] +41", S. Kuipers[grim] +2'37"
+Étape 1 — Arrivée en côte — 162 km | t= 4h20'52" avg 37.3 km/h | ticks 558 | last +17'45" | DNF 1
+   M. Gaillard[grim]m.t., I. Martínez[punc]+8", R. Molina[grim]+8", A. Dumont[comp]+8", S. Nielsen[punc]+18"
+Étape 2 — Vallonné — 176 km | t= 4h16'15" avg 41.2 km/h | ticks 574 | last +30'41" | DNF 1
+   E. Pérez[punc]m.t., J. Chevalier[punc]m.t., I. Martínez[punc]m.t., B. Dufour[punc]m.t., B. Higuita[punc]m.t.
+Étape 3 — Arrivée en côte — 168 km | t= 4h25'31" avg 38.0 km/h | ticks 598 | last +37'09" | DNF 0
+   M. Kristensen[comp]m.t., E. Molina[punc]+4", A. Dumont[comp]+1'23", I. Martínez[punc]+2'06", E. Pérez[punc]+2'19"
+Étape 4 — Vallonné — 182 km | t= 4h40'06" avg 39.0 km/h | ticks 665 | last +52'03" | DNF 0
+   I. Martínez[punc]m.t., J. Chevalier[punc]m.t., M. Kristensen[comp]m.t., E. Pérez[punc]+10", S. Nielsen[punc]+10"
+Étape 5 — Montagne — 158 km | t= 3h56'07" avg 40.2 km/h | ticks 510 | last +18'37" | DNF 0
+   M. Moretti[grim]m.t., M. Kristensen[comp]+37", A. Caruso[grim]+37", B. Rousseau[grim]+53", A. Dumont[comp]+53"
+Étape 6 — Contre-la-montre — 18 km | 1. A. Dumont 25'44" | 10e +43"
+ GC: M. Kristensen[comp] m.t., A. Dumont[comp] +1'25", M. Moretti[grim] +3'09", E. Molina[punc] +3'40", A. Caruso[grim] +4'10"
 
 === Course de l'Or ===
-Arrivée en côte — 252 km | t= 6h10'45" avg 40.8 km/h | ticks 826 | last +42'14" | DNF 0
-   T. Morel[punc]m.t., J. Van den Broeck[punc]+42", T. Huet[comp]+42", T. Smit[flah]+42", A. Ruiz[baro]+46"
- GC: T. Morel[punc] m.t., J. Van den Broeck[punc] +46", T. Huet[comp] +48", T. Smit[flah] +52", A. Ruiz[baro] +56"
+Arrivée en côte — 252 km | t= 6h13'16" avg 40.5 km/h | ticks 819 | last +36'06" | DNF 0
+   T. Morel[punc]m.t., I. Martínez[punc]+5", A. Lombardi[grim]+6", W. Van Damme[punc]+14", E. Barbieri[comp]+14"
+ GC: T. Morel[punc] m.t., I. Martínez[punc] +9", A. Lombardi[grim] +12", W. Van Damme[punc] +24", E. Barbieri[comp] +24"
 
 === Flèche des Collines ===
-Arrivée en côte — 201 km | t= 5h00'11" avg 40.2 km/h | ticks 636 | last +17'19" | DNF 0
-   I. Martínez[punc]m.t., A. Lombardi[grim]+2", T. Morel[punc]+6", S. Kuipers[grim]+8", C. Faure[comp]+16"
- GC: I. Martínez[punc] m.t., A. Lombardi[grim] +6", T. Morel[punc] +12", S. Kuipers[grim] +18", C. Faure[comp] +26"
+Arrivée en côte — 201 km | t= 4h46'27" avg 42.1 km/h | ticks 625 | last +25'45" | DNF 0
+   T. Morel[punc]m.t., I. Martínez[punc]+1", S. Kuipers[grim]+6", G. Frei[punc]+6", S. Nielsen[punc]+6"
+ GC: T. Morel[punc] m.t., I. Martínez[punc] +5", S. Kuipers[grim] +12", G. Frei[punc] +16", S. Nielsen[punc] +16"
 
 === Doyenne des Ardennes ===
-Vallonné — 256 km | t= 5h50'11" avg 43.9 km/h | ticks 804 | last +51'37" | DNF 0
-   B. De Boer[comp]m.t., C. Faure[comp]+9", F. Cousin[baro]+9", Q. Prévost[comp]+9", M. Gaillard[grim]+9"
- GC: B. De Boer[comp] m.t., C. Faure[comp] +13", F. Cousin[baro] +15", Q. Prévost[comp] +19", M. Gaillard[grim] +19"
+Vallonné — 256 km | t= 6h03'01" avg 42.3 km/h | ticks 775 | last +24'06" | DNF 0
+   M. Gaillard[grim]m.t., V. Vidal[comp]+15", S. Berger[comp]+15", I. Martínez[punc]+48", F. Cousin[baro]+48"
+ GC: M. Gaillard[grim] m.t., V. Vidal[comp] +19", S. Berger[comp] +21", I. Martínez[punc] +58", F. Cousin[baro] +58"
 
 === Tour des Lacs alpins ===
-Étape 1 — Contre-la-montre — 15 km | 1. S. Meijer 16'12" | 10e +23"
-Étape 2 — Vallonné — 172 km | t= 3h58'35" avg 43.3 km/h | ticks 505 | last +13'35" | DNF 0
-   B. Bouvier[roul]m.t., S. Berger[comp]m.t., A. Dumont[comp]m.t., I. Martínez[punc]m.t., B. Higuita[punc]m.t.
-Étape 3 — Arrivée en côte — 165 km | t= 4h06'21" avg 40.2 km/h | ticks 570 | last +38'22" | DNF 0
-   B. Bouvier[roul]m.t., A. Dumont[comp]m.t., S. Berger[comp]m.t., H. Cousin[baro]+4", T. Morel[punc]+2'44"
-Étape 4 — Arrivée au sommet — 160 km | t= 4h10'17" avg 38.4 km/h | ticks 568 | last +33'51" | DNF 0
-   M. Moretti[grim]m.t., M. Keller[grim]+3", J. Vos[grim]+7", J. Smith[grim]+35", A. Caruso[grim]+45"
-Étape 5 — Montagne — 175 km | t= 4h31'06" avg 38.7 km/h | ticks 572 | last +14'47" | DNF 0
-   J. Smith[grim]m.t., M. Moretti[grim]m.t., S. Kuipers[grim]+18", Q. Prévost[comp]+21", C. Fabre[comp]+21"
-Étape 6 — Contre-la-montre — 18 km | 1. S. Meijer 20'53" | 10e +35"
- GC: A. Dumont[comp] m.t., S. Berger[comp] +8", B. Bouvier[roul] +54", M. Moretti[grim] +3'23", M. Gaillard[grim] +3'42"
+Étape 1 — Contre-la-montre — 15 km | 1. S. Meijer 16'12" | 10e +17"
+Étape 2 — Vallonné — 172 km | t= 4h31'29" avg 38.0 km/h | ticks 580 | last +18'17" | DNF 0
+   I. Martínez[punc]m.t., C. Faure[comp]m.t., G. Frei[punc]m.t., W. Mertens[punc]m.t., F. Cousin[baro]m.t.
+Étape 3 — Arrivée en côte — 165 km | t= 4h12'08" avg 39.3 km/h | ticks 578 | last +39'12" | DNF 1
+   I. Martínez[punc]m.t., M. Gaillard[grim]+3", H. Perrin[baro]+3", S. Kuipers[grim]+5", A. Lombardi[grim]+5"
+Étape 4 — Arrivée au sommet — 160 km | t= 4h16'18" avg 37.5 km/h | ticks 567 | last +27'01" | DNF 0
+   J. Smith[grim]m.t., T. Leclerc[grim]+6", M. Kamiński[grim]+9", E. Ferrari[grim]+10", A. Caruso[grim]+15"
+Étape 5 — Montagne — 175 km | t= 4h36'47" avg 37.9 km/h | ticks 599 | last +22'22" | DNF 0
+   M. Gaillard[grim]m.t., R. Molina[grim]+4", S. Kuipers[grim]+4", B. Lacroix[grim]+4", A. Caruso[grim]+4"
+Étape 6 — Contre-la-montre — 18 km | 1. S. Meijer 21'01" | 10e +23"
+ GC: M. Gaillard[grim] m.t., A. Giraud[comp] +2", A. Ferri[comp] +14", R. Molina[grim] +45", J. Meunier[comp] +57"
 
 === Tour des Deux Côtes ===
-Étape 1 — Contre-la-montre — 16 km | 1. S. Meijer 18'39" | 10e +32"
-Étape 2 — Plat — 190 km | t= 4h09'50" avg 45.6 km/h | ticks 539 | last +19'35" | DNF 0
-   P. Meunier[spri]m.t., M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., A. Berger[spri]m.t., M. Janssens[spri]m.t.
-Étape 3 — Vallonné — 182 km | t= 3h58'30" avg 45.8 km/h | ticks 563 | last +42'45" | DNF 0
-   H. Perrin[baro]m.t., I. Martínez[punc]+2'32", I. Moreno[comp]+2'32", J. Meunier[comp]+2'32", M. Gómez[grim]+2'32"
-Étape 4 — Arrivée en côte — 168 km | t= 4h08'02" avg 40.6 km/h | ticks 553 | last +28'07" | DNF 0
-   I. Martínez[punc]m.t., J. Chevalier[punc]+12", T. Leclerc[grim]+15", O. Meijer[punc]+22", P. Castro[punc]+23"
-Étape 5 — Plat — 204 km | t= 4h34'51" avg 44.5 km/h | ticks 566 | last +7'49" | DNF 0
-   P. Meunier[spri]m.t., M. Goossens[spri]m.t., H. Perrin[baro]m.t., G. De Clercq[spri]m.t., S. De Boer[punc]m.t.
-Étape 6 — Arrivée au sommet — 158 km | t= 4h03'00" avg 39.0 km/h | ticks 533 | last +23'12" | DNF 1
-   T. Leclerc[grim]m.t., T. Kranjc[comp]+1'41", J. Vos[grim]+1'48", M. Willems[grim]+1'50", J. Meunier[comp]+1'50"
-Étape 7 — Vallonné — 176 km | t= 4h03'52" avg 43.3 km/h | ticks 587 | last +49'12" | DNF 1
-   M. Greco[punc]m.t., H. Perrin[baro]m.t., C. Gaillard[punc]+32", I. Martínez[punc]+1'10", K. Van Dijk[baro]+1'10"
-Étape 8 — Plat — 186 km | t= 4h02'37" avg 46.0 km/h | ticks 503 | last +8'30" | DNF 0
-   S. De Boer[punc]m.t., I. Pérez[roul]m.t., T. Van Leeuwen[spri]m.t., N. Poirier[roul]m.t., M. Jensen[flah]m.t.
-Étape 9 — Montagne — 167 km | t= 4h53'00" avg 34.2 km/h | ticks 659 | last +36'29" | DNF 0
-   T. Kranjc[comp]m.t., H. Perrin[baro]+14", F. Ricci[punc]+14", J. Meunier[comp]+14", R. Ruiz[comp]+14"
-Étape 10 — Contre-la-montre — 34 km | 1. S. Meijer 38'43" | 10e +1'07"
-Étape 11 — Plat — 199 km | t= 4h25'46" avg 44.9 km/h | ticks 586 | last +27'01" | DNF 0
-   M. Janssens[spri]m.t., S. De Boer[punc]m.t., B. Vermeulen[spri]m.t., H. Perrin[baro]m.t., B. Willems[flah]m.t.
-Étape 12 — Vallonné — 187 km | t= 4h45'43" avg 39.3 km/h | ticks 625 | last +26'33" | DNF 0
-   S. De Boer[punc]m.t., B. Rousseau[grim]m.t., M. Potočnik[punc]m.t., N. Poirier[roul]m.t., F. Ricci[punc]m.t.
-Étape 13 — Arrivée au sommet — 172 km | t= 4h48'39" avg 35.8 km/h | ticks 656 | last +39'02" | DNF 0
-   A. Caruso[grim]m.t., T. Leclerc[grim]+3", H. Perrin[baro]+59", J. Meunier[comp]+1'06", R. Ruiz[comp]+1'08"
-Étape 14 — Montagne — 165 km | t= 4h00'53" avg 41.1 km/h | ticks 545 | last +31'13" | DNF 0
-   A. Caruso[grim]m.t., H. Perrin[baro]+9", F. Ricci[punc]+9", I. Moreno[comp]+9", I. Martínez[punc]+23"
-Étape 15 — Plat — 210 km | t= 4h57'17" avg 42.4 km/h | ticks 632 | last +18'24" | DNF 0
-   P. Meunier[spri]m.t., S. De Boer[punc]m.t., A. Berger[spri]m.t., H. Cousin[baro]m.t., B. Willems[flah]m.t.
-Étape 16 — Arrivée au sommet — 184 km | t= 5h14'44" avg 35.1 km/h | ticks 690 | last +30'12" | DNF 0
-   T. Leclerc[grim]m.t., A. Caruso[grim]+6", J. Meunier[comp]+27", J. Vos[grim]+39", R. Vasseur[grim]+42"
-Étape 17 — Montagne — 156 km | t= 4h23'08" avg 35.6 km/h | ticks 600 | last +36'32" | DNF 0
-   D. Moretti[baro]m.t., I. Martínez[punc]+7", H. Perrin[baro]+7", J. Meunier[comp]+7", B. Rousseau[grim]+7"
-Étape 18 — Plat — 178 km | t= 4h02'52" avg 44.0 km/h | ticks 544 | last +28'48" | DNF 0
-   P. Meunier[spri]m.t., S. De Boer[punc]m.t., B. Willems[flah]m.t., S. Nielsen[punc]m.t., T. Breton[baro]m.t.
-Étape 19 — Arrivée au sommet — 163 km | t= 4h14'32" avg 38.4 km/h | ticks 586 | last +38'07" | DNF 0
-   A. Caruso[grim]m.t., E. Ferrari[grim]+2", N. Moulin[grim]+8", T. Leclerc[grim]+11", M. Martínez[grim]+25"
-Étape 20 — Montagne — 189 km | t= 5h00'56" avg 37.7 km/h | ticks 697 | last +47'17" | DNF 0
-   H. Perrin[baro]m.t., B. Rousseau[grim]m.t., I. Martínez[punc]+40", M. Lacroix[grim]+1'57", F. Ricci[punc]+5'45"
-Étape 21 — Plat — 141 km | t= 3h19'54" avg 42.3 km/h | ticks 445 | last +22'24" | DNF 1
-   S. De Boer[punc]m.t., M. Janssens[spri]m.t., A. Berger[spri]m.t., I. Martínez[punc]m.t., M. Greco[punc]m.t.
- GC: H. Perrin[baro] m.t., I. Martínez[punc] +8'39", B. Rousseau[grim] +15'47", I. Moreno[comp] +16'50", F. Ricci[punc] +18'17"
+Étape 1 — Contre-la-montre — 16 km | 1. G. Molina 18'45" | 10e +26"
+Étape 2 — Plat — 190 km | t= 4h06'17" avg 46.3 km/h | ticks 503 | last +4'51" | DNF 0
+   M. Hernández[spri]m.t., M. Greco[punc]m.t., M. Potočnik[punc]m.t., L. Hermans[spri]m.t., L. Hendriks[spri]m.t.
+Étape 3 — Vallonné — 182 km | t= 4h27'19" avg 40.9 km/h | ticks 564 | last +14'25" | DNF 0
+   A. Giraud[comp]m.t., I. Martínez[punc]+46", M. Greco[punc]+46", N. Poirier[roul]+46", G. Molina[roul]+46"
+Étape 4 — Arrivée en côte — 168 km | t= 3h57'51" avg 42.4 km/h | ticks 535 | last +29'36" | DNF 0
+   C. Faure[comp]m.t., G. Molina[roul]+2'55", I. Martínez[punc]+2'55", H. Cousin[baro]+3'03", A. Gauthier[roul]+3'06"
+Étape 5 — Plat — 204 km | t= 4h13'05" avg 48.4 km/h | ticks 529 | last +11'20" | DNF 0
+   P. Meunier[spri]m.t., M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., A. Madsen[flah]m.t., B. Vermeulen[spri]m.t.
+Étape 6 — Arrivée au sommet — 158 km | t= 3h46'45" avg 41.8 km/h | ticks 473 | last +20'43" | DNF 0
+   C. Faure[comp]m.t., A. Caruso[grim]+4", B. De Boer[comp]+4", T. Johansen[grim]+7", B. Rousseau[grim]+11"
+Étape 7 — Vallonné — 176 km | t= 4h28'18" avg 39.4 km/h | ticks 558 | last +10'41" | DNF 1
+   G. De Clercq[spri]m.t., T. Kranjc[comp]m.t., A. Madsen[flah]+6", S. Rincón[punc]+6", M. Janssens[spri]+6"
+Étape 8 — Plat — 186 km | t= 4h23'22" avg 42.4 km/h | ticks 570 | last +21'23" | DNF 2
+   P. Meunier[spri]m.t., T. Van Leeuwen[spri]m.t., M. Goossens[spri]m.t., M. Janssens[spri]m.t., A. Madsen[flah]m.t.
+Étape 9 — Montagne — 167 km | t= 4h18'40" avg 38.7 km/h | ticks 579 | last +30'42" | DNF 1
+   C. Faure[comp]m.t., B. Rousseau[grim]m.t., I. Martínez[punc]+1'06", D. Moretti[baro]+1'06", C. Fabre[comp]+1'06"
+Étape 10 — Contre-la-montre — 34 km | 1. G. Molina 39'08" | 10e +35"
+Étape 11 — Plat — 199 km | t= 4h40'59" avg 42.5 km/h | ticks 655 | last +46'11" | DNF 2
+   M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., P. Meunier[spri]m.t., G. De Clercq[spri]m.t., S. Rincón[punc]m.t.
+Étape 12 — Vallonné — 187 km | t= 4h31'43" avg 41.3 km/h | ticks 591 | last +23'22" | DNF 0
+   M. Goossens[spri]m.t., C. Faure[comp]m.t., J. Hansen[roul]m.t., V. Meunier[roul]m.t., M. Marchand[roul]m.t.
+Étape 13 — Arrivée au sommet — 172 km | t= 4h56'50" avg 34.8 km/h | ticks 635 | last +34'49" | DNF 0
+   M. Lacroix[grim]m.t., T. Kranjc[comp]m.t., B. De Boer[comp]+2", A. Caruso[grim]+2", B. Rousseau[grim]+6"
+Étape 14 — Montagne — 165 km | t= 4h20'09" avg 38.1 km/h | ticks 605 | last +41'53" | DNF 1
+   B. De Boer[comp]m.t., T. Kranjc[comp]m.t., A. Giraud[comp]m.t., C. Fabre[comp]+18", T. Johansen[grim]+18"
+Étape 15 — Plat — 210 km | t= 4h52'19" avg 43.1 km/h | ticks 655 | last +34'46" | DNF 0
+   T. Van Leeuwen[spri]m.t., P. Meunier[spri]m.t., S. Rincón[punc]m.t., M. Hernández[spri]m.t., G. De Clercq[spri]m.t.
+Étape 16 — Arrivée au sommet — 184 km | t= 5h14'09" avg 35.1 km/h | ticks 712 | last +41'28" | DNF 0
+   A. Caruso[grim]m.t., B. De Boer[comp]+4", C. Faure[comp]+6", T. Kranjc[comp]+7", B. Rousseau[grim]+11"
+Étape 17 — Montagne — 156 km | t= 4h05'27" avg 38.1 km/h | ticks 581 | last +45'21" | DNF 0
+   C. Faure[comp]m.t., M. Lacroix[grim]m.t., T. Leclerc[grim]+1'14", B. De Boer[comp]+1'28", C. Fabre[comp]+1'28"
+Étape 18 — Plat — 178 km | t= 3h45'39" avg 47.3 km/h | ticks 473 | last +10'42" | DNF 0
+   P. Meunier[spri]m.t., M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., L. Hendriks[spri]m.t., G. De Clercq[spri]m.t.
+Étape 19 — Arrivée au sommet — 163 km | t= 4h36'29" avg 35.4 km/h | ticks 628 | last +37'19" | DNF 0
+   N. Moulin[grim]m.t., C. Faure[comp]+5", B. De Boer[comp]+8", M. Lacroix[grim]+13", A. Caruso[grim]+13"
+Étape 20 — Montagne — 189 km | t= 4h47'57" avg 39.4 km/h | ticks 653 | last +38'06" | DNF 1
+   C. Faure[comp]m.t., B. De Boer[comp]+2'29", M. Willems[grim]+2'29", T. Leclerc[grim]+2'29", T. Kranjc[comp]+2'29"
+Étape 21 — Plat — 141 km | t= 3h10'01" avg 44.5 km/h | ticks 412 | last +15'47" | DNF 0
+   P. Meunier[spri]m.t., M. Goossens[spri]m.t., A. Madsen[flah]m.t., M. Janssens[spri]m.t., S. Rincón[punc]m.t.
+ GC: C. Faure[comp] m.t., B. De Boer[comp] +9'29", M. Lacroix[grim] +11'48", B. Rousseau[grim] +13'34", A. Giraud[comp] +13'46"
 
 === Tour des Polders ===
-Étape 1 — Plat — 188 km | t= 4h09'33" avg 45.2 km/h | ticks 505 | last +2'30" | DNF 0
-   A. Fontana[spri]m.t., G. Keller[spri]m.t., T. Van Leeuwen[spri]m.t., M. Goossens[spri]m.t., R. Buitrago[spri]m.t.
-Étape 2 — Pavés — 176 km | t= 3h46'10" avg 46.7 km/h | ticks 491 | last +18'56" | DNF 1
-   A. Dumont[comp]m.t., C. Faure[comp]+57", A. Berg[flah]+2'45", A. Madsen[flah]+2'45", A. Hernández[roul]+2'45"
-Étape 3 — Contre-la-montre — 14 km | 1. C. Faure 18'57" | 10e +46"
-Étape 4 — Vallonné — 190 km | t= 4h46'36" avg 39.8 km/h | ticks 615 | last +20'32" | DNF 0
-   B. Mertens[comp]m.t., I. Agirre[roul]+14", J. Hansen[roul]+14", M. Jensen[flah]+47", F. Colombo[flah]+47"
-Étape 5 — Plat — 182 km | t= 4h02'19" avg 45.1 km/h | ticks 519 | last +16'51" | DNF 0
-   A. Fontana[spri]m.t., P. Meunier[spri]m.t., G. Keller[spri]m.t., F. Koch[spri]m.t., L. Hendriks[spri]m.t.
- GC: A. Dumont[comp] m.t., C. Faure[comp] +45", A. Hernández[roul] +3'35", A. Berg[flah] +4'21", P. Joly[roul] +4'22"
+Étape 1 — Plat — 188 km | t= 4h15'17" avg 44.2 km/h | ticks 511 | last m.t. | DNF 0
+   B. Morel[spri]m.t., A. Fontana[spri]m.t., T. Morel[punc]m.t., R. Buitrago[spri]m.t., T. Van Leeuwen[spri]m.t.
+Étape 2 — Pavés — 176 km | t= 3h52'46" avg 45.4 km/h | ticks 499 | last +16'21" | DNF 0
+   B. Giraud[flah]m.t., A. Fontana[spri]+6'20", T. Morel[punc]+6'20", W. Van Damme[punc]+6'20", D. Dekker[roul]+6'20"
+Étape 3 — Contre-la-montre — 14 km | 1. A. Fabre 18'53" | 10e +1'18"
+Étape 4 — Vallonné — 190 km | t= 4h42'03" avg 40.4 km/h | ticks 598 | last +16'42" | DNF 0
+   N. Bos[flah]m.t., S. Andersen[flah]m.t., T. Caron[flah]m.t., H. Cousin[baro]+26", M. Mitchell[roul]+26"
+Étape 5 — Plat — 182 km | t= 4h04'36" avg 44.6 km/h | ticks 496 | last +2'55" | DNF 0
+   B. Morel[spri]m.t., T. Giraud[spri]m.t., T. Van Leeuwen[spri]m.t., J. Kovačič[spri]m.t., F. Hoffmann[spri]m.t.
+ GC: B. Giraud[flah] m.t., A. Fabre[comp] +4'08", C. Faure[comp] +4'16", V. Vidal[comp] +4'32", E. Caruso[comp] +4'49"
 
 === Critérium des Alpes ===
-Étape 1 — Plat — 181 km | t= 4h15'24" avg 42.5 km/h | ticks 555 | last +21'44" | DNF 0
-   A. Halvorsen[spri]m.t., A. Fontana[spri]m.t., J. Kovačič[spri]m.t., G. Keller[spri]m.t., G. De Clercq[spri]m.t.
-Étape 2 — Contre-la-montre — 24 km | 1. J. Meunier 28'17" | 10e +26"
-Étape 3 — Vallonné — 178 km | t= 4h24'24" avg 40.4 km/h | ticks 600 | last +35'15" | DNF 0
-   F. Gerber[baro]m.t., Q. Prévost[comp]m.t., M. Berg[punc]m.t., G. Keller[spri]+4'06", B. Le Gall[spri]+4'06"
-Étape 4 — Montagne — 165 km | t= 4h11'18" avg 39.4 km/h | ticks 588 | last +42'14" | DNF 1
-   A. Martínez[grim]m.t., C. Faure[comp]+1'02", R. Molina[grim]+1'02", J. Smith[grim]+1'02", C. Garnier[grim]+1'27"
-Étape 5 — Arrivée au sommet — 148 km | t= 4h00'36" avg 36.9 km/h | ticks 566 | last +42'13" | DNF 0
-   M. Moretti[grim]m.t., S. Kuipers[grim]+12", M. Kamiński[grim]+24", C. Garnier[grim]+50", A. Martínez[grim]+1'04"
-Étape 6 — Montagne — 158 km | t= 4h29'28" avg 35.2 km/h | ticks 642 | last +51'30" | DNF 0
-   C. Faure[comp]m.t., A. Martínez[grim]+1'03", R. Molina[grim]+1'03", S. Kuipers[grim]+1'03", M. Kamiński[grim]+1'03"
-Étape 7 — Arrivée au sommet — 152 km | t= 4h21'54" avg 34.8 km/h | ticks 598 | last +36'44" | DNF 0
-   B. Lacroix[grim]m.t., M. Moretti[grim]+18", A. Martínez[grim]+29", R. Molina[grim]+36", S. Kuipers[grim]+1'23"
- GC: A. Martínez[grim] m.t., C. Faure[comp] +5", R. Molina[grim] +1'10", Q. Prévost[comp] +3'14", S. Kuipers[grim] +4'18"
+Étape 1 — Plat — 181 km | t= 4h19'10" avg 41.9 km/h | ticks 554 | last +17'40" | DNF 1
+   B. Morel[spri]m.t., A. Fontana[spri]m.t., A. Halvorsen[spri]m.t., M. Goossens[spri]m.t., G. Keller[spri]m.t.
+Étape 2 — Contre-la-montre — 24 km | 1. A. Giraud 28'15" | 10e +29"
+Étape 3 — Vallonné — 178 km | t= 4h37'29" avg 38.5 km/h | ticks 600 | last +22'12" | DNF 0
+   G. Keller[spri]m.t., A. Fontana[spri]m.t., S. Dupont[spri]m.t., T. Morel[punc]m.t., R. Nowak[punc]m.t.
+Étape 4 — Montagne — 165 km | t= 4h19'20" avg 38.2 km/h | ticks 614 | last +47'17" | DNF 0
+   S. Kuipers[grim]m.t., R. Molina[grim]+20", B. Lacroix[grim]+30", J. Smith[grim]+30", M. Moretti[grim]+30"
+Étape 5 — Arrivée au sommet — 148 km | t= 3h43'46" avg 39.7 km/h | ticks 525 | last +38'23" | DNF 0
+   J. Smith[grim]m.t., B. Lacroix[grim]+3", R. Molina[grim]+52", M. Kamiński[grim]+54", S. Kuipers[grim]+54"
+Étape 6 — Montagne — 158 km | t= 4h23'19" avg 36.0 km/h | ticks 617 | last +44'57" | DNF 0
+   Q. Prévost[comp]m.t., J. Doyle[grim]m.t., T. Pedersen[grim]m.t., S. Kuipers[grim]m.t., A. Lombardi[grim]m.t.
+Étape 7 — Arrivée au sommet — 152 km | t= 3h54'44" avg 38.9 km/h | ticks 531 | last +30'19" | DNF 0
+   S. Kuipers[grim]m.t., A. Martínez[grim]+5", M. Kamiński[grim]+13", C. Garnier[grim]+13", B. Lacroix[grim]+17"
+ GC: B. Lacroix[grim] m.t., S. Kuipers[grim] +29", J. Smith[grim] +1'34", A. Fabre[comp] +2'06", M. Kamiński[grim] +2'15"
 
 === Tour des Cantons ===
-Étape 1 — Contre-la-montre — 10 km | 1. I. Pérez 12'50" | 10e +13"
-Étape 2 — Vallonné — 176 km | t= 4h03'20" avg 43.4 km/h | ticks 549 | last +30'43" | DNF 0
-   A. Dumont[comp]m.t., C. Faure[comp]+37", A. Fontana[spri]+41", V. Vidal[comp]+41", I. Martínez[punc]+41"
-Étape 3 — Plat — 182 km | t= 4h09'57" avg 43.7 km/h | ticks 538 | last +19'02" | DNF 0
-   A. Agirre[spri]m.t., A. Fontana[spri]m.t., B. Harper[spri]m.t., T. Olsen[spri]m.t., S. Dupont[spri]m.t.
-Étape 4 — Montagne — 171 km | t= 4h52'21" avg 35.1 km/h | ticks 678 | last +46'20" | DNF 1
-   M. Kristensen[comp]m.t., I. Higuita[grim]m.t., A. Martínez[grim]+24", C. Faure[comp]+33", R. Molina[grim]+33"
-Étape 5 — Arrivée au sommet — 160 km | t= 4h46'17" avg 33.5 km/h | ticks 646 | last +36'39" | DNF 1
-   R. Molina[grim]m.t., J. Smith[grim]+9", M. Keller[grim]+16", M. Haugen[grim]+18", A. Dumont[comp]+25"
-Étape 6 — Vallonné — 168 km | t= 4h25'13" avg 38.0 km/h | ticks 595 | last +31'49" | DNF 0
-   A. Berg[flah]m.t., E. Pérez[punc]+1'48", F. Cousin[baro]+1'48", T. Huet[comp]+1'48", S. Keller[comp]+1'48"
-Étape 7 — Contre-la-montre — 26 km | 1. A. Giraud 29'35" | 10e +38"
-Étape 8 — Montagne — 149 km | t= 3h45'29" avg 39.6 km/h | ticks 503 | last +25'42" | DNF 1
-   B. Lacroix[grim]m.t., J. Smith[grim]m.t., M. Keller[grim]+4", M. Haugen[grim]+50", A. Giraud[comp]+58"
- GC: A. Dumont[comp] m.t., A. Giraud[comp] +54", M. Kristensen[comp] +1'09", I. Ramos[comp] +2'12", F. Cousin[baro] +2'17"
+Étape 1 — Contre-la-montre — 10 km | 1. B. Bouvier 12'35" | 10e +26"
+Étape 2 — Vallonné — 176 km | t= 3h57'43" avg 44.4 km/h | ticks 551 | last +37'33" | DNF 0
+   S. Meijer[roul]m.t., A. Fabre[comp]+3'08", S. Berger[comp]+3'08", R. Ospina[comp]+3'08", H. Perrin[baro]+3'28"
+Étape 3 — Plat — 182 km | t= 4h11'52" avg 43.4 km/h | ticks 600 | last +47'42" | DNF 0
+   M. Goossens[spri]m.t., A. Halvorsen[spri]m.t., B. Morel[spri]m.t., S. Dupont[spri]m.t., B. Le Gall[spri]m.t.
+Étape 4 — Montagne — 171 km | t= 4h41'29" avg 36.5 km/h | ticks 666 | last +51'12" | DNF 1
+   M. Gaillard[grim]m.t., A. Fabre[comp]m.t., S. Kuipers[grim]m.t., I. Higuita[grim]+1'01", M. Keller[grim]+1'30"
+Étape 5 — Arrivée au sommet — 160 km | t= 4h26'30" avg 36.0 km/h | ticks 601 | last +33'53" | DNF 0
+   M. Moretti[grim]m.t., S. Kuipers[grim]+32", M. Gaillard[grim]+55", M. Keller[grim]+1'04", M. Kamiński[grim]+1'07"
+Étape 6 — Vallonné — 168 km | t= 4h06'44" avg 40.9 km/h | ticks 525 | last +15'37" | DNF 0
+   G. Mancini[roul]m.t., A. Halvorsen[spri]+5", S. Dupont[spri]+5", G. Frei[punc]+5", M. Berg[punc]+5"
+Étape 7 — Contre-la-montre — 26 km | 1. S. Meijer 29'09" | 10e +48"
+Étape 8 — Montagne — 149 km | t= 3h54'37" avg 38.1 km/h | ticks 523 | last +26'27" | DNF 0
+   B. De Boer[comp]m.t., M. Gaillard[grim]+1'19", A. Fabre[comp]+1'19", M. Berg[punc]+1'19", S. Kuipers[grim]+1'19"
+ GC: A. Fabre[comp] m.t., M. Gaillard[grim] +2'30", S. Kuipers[grim] +3'26", S. Berger[comp] +3'34", H. Perrin[baro] +6'12"
 
 === Championnat national ===
-Vallonné — 224 km | t= 5h12'37" avg 43.0 km/h | ticks 670 | last +22'16" | DNF 0
-   A. Dumont[comp]m.t., T. Morel[punc]+49", C. Faure[comp]+49", I. Martínez[punc]+49", A. Lombardi[grim]+49"
- GC: A. Dumont[comp] m.t., T. Morel[punc] +53", C. Faure[comp] +55", I. Martínez[punc] +59", A. Lombardi[grim] +59"
+Vallonné — 224 km | t= 5h51'40" avg 38.2 km/h | ticks 728 | last +12'18" | DNF 0
+   V. Vidal[comp]m.t., A. Barbier[roul]+1'17", W. Van Damme[punc]+1'17", C. Faure[comp]+1'17", A. Fabre[comp]+1'17"
+ GC: V. Vidal[comp] m.t., A. Barbier[roul] +1'21", W. Van Damme[punc] +1'23", C. Faure[comp] +1'27", A. Fabre[comp] +1'27"
 
 === Grande Boucle ===
-Étape 1 — Plat — 184 km | t= 3h56'34" avg 46.7 km/h | ticks 514 | last +20'09" | DNF 0
-   M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., T. Morel[punc]m.t., P. Meunier[spri]m.t., G. De Clercq[spri]m.t.
-Étape 2 — Vallonné — 178 km | t= 4h13'39" avg 42.1 km/h | ticks 564 | last +27'52" | DNF 1
-   J. Meunier[comp]m.t., F. Cousin[baro]m.t., M. Goossens[spri]+46", A. Barbier[roul]+46", T. Morel[punc]+46"
-Étape 3 — Plat — 195 km | t= 4h39'43" avg 41.8 km/h | ticks 584 | last +12'14" | DNF 0
-   T. Morel[punc]m.t., T. Van Leeuwen[spri]m.t., M. Goossens[spri]m.t., G. De Clercq[spri]m.t., P. Meunier[spri]m.t.
-Étape 4 — CLM par équipes — 27 km | 1. H. Perrin 29'27" | 10e +41"
-Étape 5 — Plat — 176 km | t= 3h55'26" avg 44.9 km/h | ticks 518 | last +23'30" | DNF 1
-   M. Goossens[spri]m.t., P. Meunier[spri]m.t., T. Morel[punc]m.t., A. Leroux[flah]m.t., G. De Clercq[spri]m.t.
-Étape 6 — Pavés — 162 km | t= 3h41'55" avg 43.8 km/h | ticks 496 | last +25'40" | DNF 0
-   A. Leroux[flah]m.t., S. Andersen[flah]+13", T. Van Leeuwen[spri]+30", I. Martínez[punc]+30", M. Jensen[flah]+30"
-Étape 7 — Vallonné — 189 km | t= 4h14'58" avg 44.5 km/h | ticks 550 | last +19'43" | DNF 0
-   S. Meijer[roul]m.t., K. Van Dijk[baro]+57", B. De Boer[comp]+1'29", F. Meier[roul]+1'54", J. Doyle[grim]+1'54"
-Étape 8 — Montagne — 178 km | t= 4h22'53" avg 40.6 km/h | ticks 595 | last +34'17" | DNF 0
-   J. Doyle[grim]m.t., J. Smith[grim]+15", A. Ferri[comp]+29", E. Barbieri[comp]+29", M. Ricci[grim]+29"
-Étape 9 — Arrivée au sommet — 165 km | t= 4h35'01" avg 36.0 km/h | ticks 632 | last +40'51" | DNF 0
-   J. Smith[grim]m.t., B. Lacroix[grim]+9", M. Gaillard[grim]+24", J. Doyle[grim]+31", M. Kamiński[grim]+32"
-Étape 10 — Plat — 201 km | t= 4h22'57" avg 45.9 km/h | ticks 580 | last +26'58" | DNF 1
-   T. Morel[punc]m.t., P. Meunier[spri]m.t., G. De Clercq[spri]m.t., A. Madsen[flah]m.t., G. Frei[punc]m.t.
-Étape 11 — Arrivée en côte — 175 km | t= 4h17'45" avg 40.7 km/h | ticks 542 | last +14'07" | DNF 0
-   T. Morel[punc]m.t., I. Martínez[punc]m.t., M. Gaillard[grim]+4", A. Lombardi[grim]+4", G. Frei[punc]+4"
-Étape 12 — Montagne — 182 km | t= 4h33'21" avg 39.9 km/h | ticks 615 | last +34'08" | DNF 1
-   M. Kristensen[comp]m.t., V. Vidal[comp]+9", R. Madsen[comp]+9", T. Vermeulen[comp]+9", J. Meunier[comp]+9"
-Étape 13 — Arrivée au sommet — 158 km | t= 4h02'17" avg 39.1 km/h | ticks 548 | last +31'21" | DNF 0
-   B. Lacroix[grim]m.t., M. Kamiński[grim]+12", M. Gaillard[grim]+14", C. Faure[comp]+27", J. Smith[grim]+1'05"
-Étape 14 — Vallonné — 186 km | t= 4h38'17" avg 40.1 km/h | ticks 621 | last +31'59" | DNF 0
-   T. Van Leeuwen[spri]m.t., P. Meunier[spri]m.t., M. Goossens[spri]m.t., T. Morel[punc]m.t., F. Colombo[flah]m.t.
-Étape 15 — Plat — 179 km | t= 3h49'28" avg 46.8 km/h | ticks 532 | last +36'15" | DNF 1
-   M. Goossens[spri]m.t., A. Madsen[flah]m.t., E. Barbieri[comp]m.t., B. Willems[flah]m.t., C. Faure[comp]m.t.
-Étape 16 — Montagne — 172 km | t= 4h34'10" avg 37.6 km/h | ticks 619 | last +35'18" | DNF 0
-   S. Berger[comp]m.t., C. Faure[comp]+13", F. Cousin[baro]+17", E. Barbieri[comp]+17", B. Lacroix[grim]+17"
-Étape 17 — Arrivée au sommet — 149 km | t= 3h49'06" avg 39.0 km/h | ticks 498 | last +30'34" | DNF 0
-   M. Kristensen[comp]m.t., S. Kuipers[grim]+23", A. Lombardi[grim]+33", M. Kamiński[grim]+33", M. Gaillard[grim]+38"
-Étape 18 — Plat — 188 km | t= 4h06'47" avg 45.7 km/h | ticks 581 | last +43'25" | DNF 1
-   M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., P. Meunier[spri]m.t., A. Leroux[flah]m.t., A. Berger[spri]m.t.
-Étape 19 — Contre-la-montre — 36 km | 1. S. Meijer 43'12" | 10e +1'05"
-Étape 20 — Arrivée au sommet — 141 km | t= 3h54'00" avg 36.2 km/h | ticks 537 | last +34'17" | DNF 0
-   M. Kristensen[comp]m.t., M. Moretti[grim]+25", S. Kuipers[grim]+1'21", M. Kamiński[grim]+1'26", M. Gaillard[grim]+1'28"
-Étape 21 — Plat — 112 km | t= 2h22'36" avg 47.1 km/h | ticks 296 | last +5'22" | DNF 0
-   A. Leroux[flah]m.t., T. Morel[punc]m.t., P. Meunier[spri]m.t., M. Goossens[spri]m.t., R. Brouwer[spri]m.t.
- GC: S. Berger[comp] m.t., C. Faure[comp] +11", M. Gaillard[grim] +2'15", E. Barbieri[comp] +3'48", H. Perrin[baro] +3'52"
+Étape 1 — Plat — 184 km | t= 4h13'37" avg 43.5 km/h | ticks 529 | last +10'39" | DNF 0
+   M. Goossens[spri]m.t., T. Morel[punc]m.t., T. Van Leeuwen[spri]m.t., G. Keller[spri]m.t., R. Buitrago[spri]m.t.
+Étape 2 — Vallonné — 178 km | t= 4h11'45" avg 42.4 km/h | ticks 529 | last +12'40" | DNF 0
+   G. De Clercq[spri]m.t., E. Pérez[punc]m.t., G. Molina[roul]m.t., M. Goossens[spri]m.t., M. Janssens[spri]m.t.
+Étape 3 — Plat — 195 km | t= 4h46'15" avg 40.9 km/h | ticks 576 | last +1'16" | DNF 0
+   M. Goossens[spri]m.t., G. Keller[spri]m.t., P. Meunier[spri]m.t., G. De Clercq[spri]m.t., R. Buitrago[spri]m.t.
+Étape 4 — CLM par équipes — 27 km | 1. B. Bouvier 29'54" | 10e +9"
+Étape 5 — Plat — 176 km | t= 3h56'35" avg 44.6 km/h | ticks 503 | last +14'31" | DNF 0
+   M. Goossens[spri]m.t., T. Morel[punc]m.t., P. Meunier[spri]m.t., A. Leroux[flah]m.t., G. Keller[spri]m.t.
+Étape 6 — Pavés — 162 km | t= 3h48'07" avg 42.6 km/h | ticks 517 | last +29'56" | DNF 0
+   A. Leroux[flah]m.t., F. Brunner[roul]m.t., I. Martínez[punc]+46", M. Jensen[flah]+46", A. Berg[flah]+46"
+Étape 7 — Vallonné — 189 km | t= 4h34'38" avg 41.3 km/h | ticks 628 | last +39'00" | DNF 0
+   T. Morel[punc]m.t., G. Frei[punc]m.t., M. Potočnik[punc]m.t., A. Madsen[flah]m.t., L. Chevalier[roul]m.t.
+Étape 8 — Montagne — 178 km | t= 4h12'26" avg 42.3 km/h | ticks 597 | last +46'03" | DNF 0
+   M. Gaillard[grim]m.t., B. Rousseau[grim]m.t., J. Doyle[grim]m.t., M. Ricci[grim]m.t., H. Perrin[baro]+16"
+Étape 9 — Arrivée au sommet — 165 km | t= 4h22'35" avg 37.7 km/h | ticks 622 | last +48'13" | DNF 0
+   M. Ricci[grim]m.t., M. Moretti[grim]+40", M. Kristensen[comp]+43", J. Smith[grim]+48", A. Lombardi[grim]+1'02"
+Étape 10 — Plat — 201 km | t= 4h51'02" avg 41.4 km/h | ticks 614 | last +15'36" | DNF 0
+   M. Potočnik[punc]m.t., F. Cousin[baro]m.t., A. Leroux[flah]m.t., C. Faure[comp]m.t., I. Pérez[roul]m.t.
+Étape 11 — Arrivée en côte — 175 km | t= 4h24'23" avg 39.7 km/h | ticks 557 | last +15'30" | DNF 1
+   I. Martínez[punc]m.t., T. Morel[punc]+2", M. Gaillard[grim]+4", E. Pérez[punc]+4", A. Lombardi[grim]+4"
+Étape 12 — Montagne — 182 km | t= 4h48'03" avg 37.9 km/h | ticks 646 | last +34'52" | DNF 0
+   C. Faure[comp]m.t., M. Gaillard[grim]+12", S. Kuipers[grim]+12", A. Lombardi[grim]+12", F. Cousin[baro]+12"
+Étape 13 — Arrivée au sommet — 158 km | t= 4h25'48" avg 35.7 km/h | ticks 608 | last +38'07" | DNF 0
+   M. Gaillard[grim]m.t., S. Kuipers[grim]+3", M. Moretti[grim]+5", C. Faure[comp]+7", B. Rousseau[grim]+9"
+Étape 14 — Vallonné — 186 km | t= 4h17'02" avg 43.4 km/h | ticks 577 | last +31'23" | DNF 1
+   M. Goossens[spri]m.t., A. Leroux[flah]m.t., T. Morel[punc]m.t., E. Pérez[punc]m.t., W. Van Damme[punc]m.t.
+Étape 15 — Plat — 179 km | t= 4h30'50" avg 39.7 km/h | ticks 663 | last +60'51" | DNF 0
+   P. Meunier[spri]m.t., T. Morel[punc]m.t., G. Keller[spri]m.t., F. Colombo[flah]m.t., A. Madsen[flah]m.t.
+Étape 16 — Montagne — 172 km | t= 4h31'21" avg 38.0 km/h | ticks 617 | last +37'06" | DNF 1
+   H. Perrin[baro]m.t., F. Cousin[baro]m.t., J. Smith[grim]+27", C. Faure[comp]+1'10", M. Kristensen[comp]+1'10"
+Étape 17 — Arrivée au sommet — 149 km | t= 3h56'48" avg 37.8 km/h | ticks 521 | last +23'13" | DNF 0
+   M. Moretti[grim]m.t., A. Ferri[comp]+4", M. Gaillard[grim]+17", S. Kuipers[grim]+20", M. Kamiński[grim]+27"
+Étape 18 — Plat — 188 km | t= 3h57'30" avg 47.5 km/h | ticks 514 | last +19'40" | DNF 1
+   T. Van Leeuwen[spri]m.t., M. Goossens[spri]m.t., G. Keller[spri]m.t., T. Morel[punc]m.t., G. De Clercq[spri]m.t.
+Étape 19 — Contre-la-montre — 36 km | 1. S. Meijer 43'29" | 10e +55"
+Étape 20 — Arrivée au sommet — 141 km | t= 3h41'41" avg 38.2 km/h | ticks 494 | last +25'08" | DNF 0
+   M. Moretti[grim]m.t., M. Gaillard[grim]+1'14", C. Faure[comp]+1'14", S. Kuipers[grim]+1'18", M. Kamiński[grim]+1'21"
+Étape 21 — Plat — 112 km | t= 2h24'02" avg 46.7 km/h | ticks 319 | last +15'11" | DNF 0
+   T. Van Leeuwen[spri]m.t., P. Meunier[spri]m.t., A. Leroux[flah]m.t., T. Morel[punc]m.t., H. Perrin[baro]m.t.
+ GC: C. Faure[comp] m.t., M. Gaillard[grim] +46", M. Kristensen[comp] +3'05", H. Perrin[baro] +6'53", F. Cousin[baro] +7'06"
 
 === Route d'Occitanie ===
-Étape 1 — Plat — 175 km | t= 4h10'22" avg 41.9 km/h | ticks 503 | last +53" | DNF 0
-   G. Keller[spri]m.t., S. Dupont[spri]m.t., A. Agirre[spri]m.t., R. Buitrago[spri]m.t., G. Ricci[spri]m.t.
-Étape 2 — Arrivée au sommet — 158 km | t= 4h12'00" avg 37.6 km/h | ticks 555 | last +25'21" | DNF 0
-   R. Molina[grim]m.t., M. Ricci[grim]+6", Q. Prévost[comp]+1'09", E. Caruso[comp]+1'37", T. Kovačič[grim]+1'37"
-Étape 3 — Vallonné — 172 km | t= 3h47'36" avg 45.3 km/h | ticks 489 | last +16'48" | DNF 0
-   Q. Prévost[comp]m.t., G. Keller[spri]+7", F. Brunner[roul]+7", L. Clarke[punc]+7", S. Brunner[comp]+7"
-Étape 4 — Plat — 168 km | t= 3h44'59" avg 44.8 km/h | ticks 498 | last +23'35" | DNF 0
-   M. Ferri[spri]m.t., G. Ricci[spri]m.t., R. Buitrago[spri]m.t., G. De Clercq[spri]m.t., T. Olsen[spri]m.t.
- GC: R. Molina[grim] m.t., M. Ricci[grim] +10", Q. Prévost[comp] +59", E. Caruso[comp] +1'47", M. Kristensen[comp] +1'53"
+Étape 1 — Plat — 175 km | t= 4h07'03" avg 42.5 km/h | ticks 561 | last +33'22" | DNF 0
+   G. Ricci[spri]m.t., L. Hendriks[spri]m.t., F. Koch[spri]m.t., M. Hernández[spri]m.t., L. Barbieri[roul]m.t.
+Étape 2 — Arrivée au sommet — 158 km | t= 4h27'20" avg 35.5 km/h | ticks 620 | last +42'25" | DNF 1
+   A. Fabre[comp]m.t., L. Bianchi[grim]+33", T. Pedersen[grim]+52", A. Marchand[grim]+1'38", F. Frei[grim]+1'40"
+Étape 3 — Vallonné — 172 km | t= 4h05'54" avg 42.0 km/h | ticks 533 | last +20'17" | DNF 0
+   B. Mertens[comp]m.t., G. Keller[spri]+50", B. Willems[flah]+50", A. Ruiz[baro]+50", L. Le Gall[punc]+50"
+Étape 4 — Plat — 168 km | t= 3h45'29" avg 44.7 km/h | ticks 454 | last +1'21" | DNF 0
+   T. Giraud[spri]m.t., R. Brouwer[spri]m.t., F. Koch[spri]m.t., F. Ricci[punc]m.t., F. Colombo[flah]m.t.
+ GC: A. Fabre[comp] m.t., L. Bianchi[grim] +37", T. Pedersen[grim] +58", L. De Boer[punc] +2'16", R. Quintero[comp] +2'20"
 
 === Classique de la Côte basque ===
-Vallonné — 230 km | t= 6h15'36" avg 36.7 km/h | ticks 857 | last +53'04" | DNF 0
-   A. Leroux[flah]m.t., S. Meijer[roul]+31", A. Barbier[roul]+43", S. Berger[comp]+43", M. Jensen[flah]+43"
- GC: A. Leroux[flah] m.t., S. Meijer[roul] +35", A. Barbier[roul] +49", S. Berger[comp] +53", M. Jensen[flah] +53"
+Vallonné — 230 km | t= 5h29'47" avg 41.8 km/h | ticks 703 | last +21'27" | DNF 1
+   Q. Prévost[comp]m.t., A. Leroux[flah]+3", I. Martínez[punc]+3", F. Cousin[baro]+3", F. Ricci[punc]+3"
+ GC: Q. Prévost[comp] m.t., A. Leroux[flah] +7", I. Martínez[punc] +9", F. Cousin[baro] +13", F. Ricci[punc] +13"
 
 === Clásica de la Bahía ===
-Vallonné — 228 km | t= 5h26'51" avg 41.9 km/h | ticks 697 | last +21'15" | DNF 0
-   S. Brunner[comp]m.t., C. Faure[comp]+17", E. Pérez[punc]+17", J. Chevalier[punc]+17", Q. Prévost[comp]+17"
- GC: S. Brunner[comp] m.t., C. Faure[comp] +21", E. Pérez[punc] +23", J. Chevalier[punc] +27", Q. Prévost[comp] +27"
+Vallonné — 228 km | t= 5h33'31" avg 41.0 km/h | ticks 764 | last +48'23" | DNF 0
+   I. Martínez[punc]m.t., C. Faure[comp]+10", M. Kristensen[comp]+25", F. Cousin[baro]+28", B. Bouvier[roul]+28"
+ GC: I. Martínez[punc] m.t., C. Faure[comp] +14", M. Kristensen[comp] +31", F. Cousin[baro] +38", B. Bouvier[roul] +38"
 
 === Tour de la Toscane ===
-Étape 1 — Vallonné — 190 km | t= 4h33'46" avg 41.6 km/h | ticks 645 | last +48'22" | DNF 0
-   T. Van Leeuwen[spri]m.t., A. Halvorsen[spri]m.t., M. Janssens[spri]m.t., G. De Clercq[spri]m.t., D. Dekker[roul]m.t.
-Étape 2 — Arrivée en côte — 176 km | t= 4h18'50" avg 40.8 km/h | ticks 548 | last +18'52" | DNF 0
-   O. Meijer[punc]m.t., J. Van den Broeck[punc]+2", F. Keller[grim]+2", P. Lefèvre[punc]+2", M. Baumann[comp]+2"
-Étape 3 — Plat — 170 km | t= 3h44'04" avg 45.5 km/h | ticks 501 | last +26'24" | DNF 0
-   T. Van Leeuwen[spri]m.t., G. De Clercq[spri]m.t., J. Kovačič[spri]m.t., L. Dupuis[spri]m.t., G. Ricci[spri]m.t.
- GC: O. Meijer[punc] m.t., A. Halvorsen[spri] +6", J. Van den Broeck[punc] +6", T. Van Leeuwen[spri] +8", T. Barbier[roul] +12"
+Étape 1 — Vallonné — 190 km | t= 4h32'23" avg 41.9 km/h | ticks 584 | last +19'12" | DNF 1
+   A. Halvorsen[spri]m.t., S. Dupont[spri]m.t., B. Le Gall[spri]m.t., S. Bianchi[spri]m.t., O. Meijer[punc]m.t.
+Étape 2 — Arrivée en côte — 176 km | t= 4h28'09" avg 39.4 km/h | ticks 563 | last +12'53" | DNF 0
+   V. Masson[grim]m.t., M. Keller[grim]m.t., L. De Boer[punc]+2", O. Meijer[punc]+10", T. Haugen[punc]+13"
+Étape 3 — Plat — 170 km | t= 3h54'31" avg 43.5 km/h | ticks 511 | last +20'57" | DNF 0
+   R. Brouwer[spri]m.t., G. Ricci[spri]m.t., L. Hendriks[spri]m.t., M. Janssens[spri]m.t., S. Bianchi[spri]m.t.
+ GC: V. Masson[grim] m.t., M. Keller[grim] +4", L. De Boer[punc] +8", O. Meijer[punc] +20", K. Van Dijk[baro] +23"
 
 === Cyclassique du Nord ===
-Plat — 205 km | t= 4h45'53" avg 43.0 km/h | ticks 604 | last +15'44" | DNF 0
-   B. Morel[spri]m.t., S. Dupont[spri]m.t., A. Agirre[spri]m.t., G. Ricci[spri]m.t., T. Olsen[spri]m.t.
- GC: B. Morel[spri] m.t., S. Dupont[spri] +4", A. Agirre[spri] +6", G. Ricci[spri] +10", T. Olsen[spri] +10"
+Plat — 205 km | t= 4h05'51" avg 50.0 km/h | ticks 515 | last +11'27" | DNF 0
+   A. Fontana[spri]m.t., B. Morel[spri]m.t., G. Keller[spri]m.t., T. Van Leeuwen[spri]m.t., A. Halvorsen[spri]m.t.
+ GC: A. Fontana[spri] m.t., B. Morel[spri] +4", G. Keller[spri] +6", T. Van Leeuwen[spri] +10", A. Halvorsen[spri] +10"
 
 === Ronde Ibérique ===
-Étape 1 — CLM par équipes — 16 km | 1. S. Berger 16'57" | 10e +31"
-Étape 2 — Vallonné — 176 km | t= 4h42'40" avg 37.4 km/h | ticks 664 | last +49'19" | DNF 0
-   T. Morel[punc]m.t., F. Ricci[punc]m.t., A. Giraud[comp]m.t., A. Renaud[grim]m.t., R. Quintero[comp]m.t.
-Étape 3 — Arrivée en côte — 181 km | t= 4h24'25" avg 41.1 km/h | ticks 585 | last +27'44" | DNF 1
-   T. Morel[punc]m.t., S. Greco[punc]+6", A. Ferri[comp]+9", P. Martínez[punc]+9", B. Dufour[punc]+9"
-Étape 4 — Plat — 172 km | t= 4h31'51" avg 38.0 km/h | ticks 545 | last +26" | DNF 1
-   T. Morel[punc]m.t., B. Le Gall[spri]m.t., T. Olsen[spri]m.t., G. De Clercq[spri]m.t., M. Sánchez[spri]m.t.
-Étape 5 — Arrivée au sommet — 157 km | t= 4h07'26" avg 38.1 km/h | ticks 548 | last +38'03" | DNF 0
-   M. Keller[grim]m.t., M. Conti[grim]+1'02", Q. Prévost[comp]+1'02", R. Vasseur[grim]+1'09", T. Johansen[grim]+1'10"
-Étape 6 — Vallonné — 190 km | t= 4h31'54" avg 41.9 km/h | ticks 582 | last +18'38" | DNF 1
-   A. Leroux[flah]m.t., B. Bouvier[roul]m.t., G. Frei[punc]m.t., T. Morel[punc]m.t., A. Madsen[flah]m.t.
-Étape 7 — Montagne — 168 km | t= 4h13'50" avg 39.7 km/h | ticks 584 | last +38'03" | DNF 0
-   J. Meunier[comp]m.t., M. Keller[grim]+6", N. Moulin[grim]+9", M. Haugen[grim]+9", M. Gaillard[grim]+9"
-Étape 8 — Arrivée au sommet — 163 km | t= 4h10'58" avg 39.0 km/h | ticks 579 | last +38'03" | DNF 0
-   M. Gaillard[grim]m.t., T. Kranjc[comp]+6", M. Martínez[grim]+14", A. Giraud[comp]+31", J. Meunier[comp]+34"
-Étape 9 — Plat — 185 km | t= 4h10'47" avg 44.3 km/h | ticks 511 | last +4'22" | DNF 0
-   G. Keller[spri]m.t., B. Le Gall[spri]m.t., T. Olsen[spri]m.t., T. Morel[punc]m.t., M. Sánchez[spri]m.t.
-Étape 10 — Arrivée en côte — 176 km | t= 4h14'12" avg 41.5 km/h | ticks 556 | last +23'23" | DNF 0
-   T. Morel[punc]m.t., M. Gaillard[grim]+3", S. Greco[punc]+4", E. Pérez[punc]+4", A. Ferri[comp]+6"
-Étape 11 — Contre-la-montre — 30 km | 1. B. Bouvier 35'15" | 10e +59"
-Étape 12 — Arrivée au sommet — 168 km | t= 4h27'55" avg 37.6 km/h | ticks 591 | last +27'34" | DNF 0
-   T. Kranjc[comp]m.t., R. Molina[grim]+19", A. Ferri[comp]+26", M. Keller[grim]+33", J. Vos[grim]+1'04"
-Étape 13 — Montagne — 174 km | t= 4h30'18" avg 38.6 km/h | ticks 606 | last +32'18" | DNF 0
-   A. Ferri[comp]m.t., H. Huet[comp]+20", K. Rasmussen[comp]+20", T. Huet[comp]+20", Q. Prévost[comp]+20"
-Étape 14 — Arrivée au sommet — 155 km | t= 4h25'05" avg 35.1 km/h | ticks 604 | last +36'37" | DNF 0
-   R. Molina[grim]m.t., M. Keller[grim]+37", A. Ferri[comp]+52", M. Gaillard[grim]+1'05", T. Kranjc[comp]+1'07"
-Étape 15 — Vallonné — 188 km | t= 4h51'50" avg 38.7 km/h | ticks 687 | last +51'33" | DNF 0
-   B. De Boer[comp]m.t., T. Kranjc[comp]+41", K. Rasmussen[comp]+1'07", L. Goossens[comp]+2'09", B. Mertens[comp]+2'09"
-Étape 16 — Plat — 182 km | t= 3h52'51" avg 46.9 km/h | ticks 516 | last +24'59" | DNF 1
-   G. Keller[spri]m.t., T. Morel[punc]m.t., M. Sánchez[spri]m.t., G. Ricci[spri]m.t., M. Hernández[spri]m.t.
-Étape 17 — Arrivée au sommet — 152 km | t= 4h07'28" avg 36.9 km/h | ticks 559 | last +32'02" | DNF 0
-   R. Molina[grim]m.t., M. Keller[grim]+24", M. Martínez[grim]+1'17", T. Kranjc[comp]+1'25", B. De Boer[comp]+1'36"
-Étape 18 — Montagne — 176 km | t= 4h29'10" avg 39.2 km/h | ticks 593 | last +27'08" | DNF 0
-   R. Molina[grim]m.t., A. Ferri[comp]+25", M. Keller[grim]+25", F. Frei[grim]+25", M. Gaillard[grim]+37"
-Étape 19 — Arrivée en côte — 170 km | t= 4h02'57" avg 42.0 km/h | ticks 549 | last +31'03" | DNF 0
-   M. Gaillard[grim]m.t., A. Ferri[comp]+5", P. Martínez[punc]+5", E. Pérez[punc]+5", F. Ricci[punc]+8"
-Étape 20 — Arrivée au sommet — 165 km | t= 4h21'43" avg 37.8 km/h | ticks 598 | last +37'14" | DNF 1
-   R. Molina[grim]m.t., M. Gaillard[grim]+20", T. Kranjc[comp]+21", M. Keller[grim]+49", M. Martínez[grim]+1'09"
-Étape 21 — Plat — 101 km | t= 2h26'57" avg 41.2 km/h | ticks 316 | last +10'38" | DNF 0
-   A. Leroux[flah]m.t., G. Keller[spri]m.t., B. Le Gall[spri]m.t., F. Ricci[punc]m.t., G. De Clercq[spri]m.t.
- GC: R. Molina[grim] m.t., M. Keller[grim] +28", M. Gaillard[grim] +1'40", A. Ferri[comp] +2'42", J. Meunier[comp] +5'07"
+Étape 1 — CLM par équipes — 16 km | 1. R. Molina 17'37" | 10e +5"
+Étape 2 — Vallonné — 176 km | t= 4h47'57" avg 36.7 km/h | ticks 665 | last +44'28" | DNF 0
+   S. De Boer[punc]m.t., F. Ricci[punc]m.t., L. De Boer[punc]m.t., R. Quintero[comp]m.t., A. Giraud[comp]m.t.
+Étape 3 — Arrivée en côte — 181 km | t= 4h22'41" avg 41.3 km/h | ticks 572 | last +23'13" | DNF 1
+   O. Meijer[punc]m.t., A. Lombardi[grim]m.t., A. Tessier[punc]m.t., J. Chevalier[punc]m.t., S. Greco[punc]m.t.
+Étape 4 — Plat — 172 km | t= 4h05'51" avg 42.0 km/h | ticks 552 | last +29'44" | DNF 0
+   R. Buitrago[spri]m.t., E. Pérez[punc]m.t., B. Willems[flah]m.t., L. Hendriks[spri]m.t., A. Berg[flah]m.t.
+Étape 5 — Arrivée au sommet — 157 km | t= 4h23'15" avg 35.8 km/h | ticks 603 | last +38'12" | DNF 0
+   A. Marchand[grim]m.t., M. Martínez[grim]+2", R. Molina[grim]+28", M. Lacroix[grim]+46", A. Lombardi[grim]+1'01"
+Étape 6 — Vallonné — 190 km | t= 4h45'08" avg 40.0 km/h | ticks 650 | last +39'47" | DNF 0
+   F. Ricci[punc]m.t., O. Meijer[punc]m.t., B. Higuita[punc]m.t., Q. Prévost[comp]m.t., B. Willems[flah]m.t.
+Étape 7 — Montagne — 168 km | t= 4h16'36" avg 39.3 km/h | ticks 571 | last +28'38" | DNF 0
+   T. Kranjc[comp]m.t., Q. Prévost[comp]+52", M. Kristensen[comp]+52", R. Molina[grim]+1'31", A. Lombardi[grim]+1'31"
+Étape 8 — Arrivée au sommet — 163 km | t= 4h28'34" avg 36.4 km/h | ticks 563 | last +22'10" | DNF 0
+   A. Marchand[grim]m.t., A. Lombardi[grim]+4", H. Ospina[grim]+11", T. Carpentier[grim]+14", N. Moulin[grim]+20"
+Étape 9 — Plat — 185 km | t= 4h03'35" avg 45.6 km/h | ticks 539 | last +25'31" | DNF 1
+   R. Buitrago[spri]m.t., G. Keller[spri]m.t., T. Giraud[spri]m.t., O. Meijer[punc]m.t., M. Sánchez[spri]m.t.
+Étape 10 — Arrivée en côte — 176 km | t= 4h47'16" avg 36.8 km/h | ticks 627 | last +26'00" | DNF 0
+   R. Szymański[grim]m.t., K. Renard[comp]+1", A. Sørensen[comp]+5", M. Meier[comp]+6", J. Hernández[grim]+6"
+Étape 11 — Contre-la-montre — 30 km | 1. B. Bouvier 35'44" | 10e +32"
+Étape 12 — Arrivée au sommet — 168 km | t= 4h32'54" avg 36.9 km/h | ticks 583 | last +30'05" | DNF 0
+   R. Molina[grim]m.t., T. Carpentier[grim]+50", Q. Prévost[comp]+54", A. Marchand[grim]+1'22", A. Lombardi[grim]+1'24"
+Étape 13 — Montagne — 174 km | t= 4h42'10" avg 37.0 km/h | ticks 632 | last +33'47" | DNF 0
+   R. Molina[grim]m.t., M. Kristensen[comp]+3", Q. Prévost[comp]+10", M. Keller[grim]+10", A. Lombardi[grim]+10"
+Étape 14 — Arrivée au sommet — 155 km | t= 4h43'09" avg 32.8 km/h | ticks 604 | last +30'10" | DNF 0
+   R. Molina[grim]m.t., A. Lombardi[grim]+37", Q. Prévost[comp]+37", H. Ospina[grim]+37", M. Lacroix[grim]+1'13"
+Étape 15 — Vallonné — 188 km | t= 4h53'34" avg 38.4 km/h | ticks 622 | last +17'12" | DNF 0
+   S. De Boer[punc]m.t., O. Meijer[punc]m.t., Q. Prévost[comp]m.t., B. Dufour[punc]m.t., A. Renaud[grim]m.t.
+Étape 16 — Plat — 182 km | t= 4h02'34" avg 45.0 km/h | ticks 499 | last +6'42" | DNF 1
+   G. Keller[spri]m.t., R. Buitrago[spri]m.t., G. Frei[punc]m.t., M. Sánchez[spri]m.t., E. Pérez[punc]m.t.
+Étape 17 — Arrivée au sommet — 152 km | t= 4h15'21" avg 35.7 km/h | ticks 573 | last +31'38" | DNF 0
+   R. Molina[grim]m.t., A. Lombardi[grim]+12", F. Frei[grim]+17", M. Lacroix[grim]+19", Q. Prévost[comp]+24"
+Étape 18 — Montagne — 176 km | t= 4h26'55" avg 39.6 km/h | ticks 620 | last +42'56" | DNF 2
+   M. Kristensen[comp]m.t., T. Kranjc[comp]+47", V. Masson[grim]+47", T. Carpentier[grim]+47", A. Lombardi[grim]+47"
+Étape 19 — Arrivée en côte — 170 km | t= 4h03'12" avg 41.9 km/h | ticks 554 | last +33'30" | DNF 0
+   A. Lombardi[grim]m.t., S. Greco[punc]m.t., Q. Prévost[comp]m.t., T. Kranjc[comp]+3", J. Chevalier[punc]+3"
+Étape 20 — Arrivée au sommet — 165 km | t= 4h15'21" avg 38.8 km/h | ticks 595 | last +42'07" | DNF 1
+   A. Lombardi[grim]m.t., T. Carpentier[grim]+6", M. Kristensen[comp]+29", M. Lacroix[grim]+32", V. Masson[grim]+38"
+Étape 21 — Plat — 101 km | t= 2h18'17" avg 43.8 km/h | ticks 295 | last +8'51" | DNF 0
+   O. Meijer[punc]m.t., H. Cousin[baro]m.t., E. Pérez[punc]m.t., M. Greco[punc]m.t., S. De Boer[punc]m.t.
+ GC: A. Lombardi[grim] m.t., M. Kristensen[comp] +1'35", T. Kranjc[comp] +2'47", T. Carpentier[grim] +2'48", M. Lacroix[grim] +3'35"
 
 === Grand Prix des Lacs ===
-Arrivée en côte — 201 km | t= 4h43'22" avg 42.6 km/h | ticks 669 | last +50'48" | DNF 0
-   I. Martínez[punc]m.t., S. Brunner[comp]+18", A. Lombardi[grim]+18", M. Gaillard[grim]+24", T. Morel[punc]+25"
- GC: I. Martínez[punc] m.t., S. Brunner[comp] +22", A. Lombardi[grim] +24", M. Gaillard[grim] +34", T. Morel[punc] +35"
+Arrivée en côte — 201 km | t= 4h45'42" avg 42.2 km/h | ticks 627 | last +27'20" | DNF 0
+   I. Martínez[punc]m.t., T. Morel[punc]+13", C. Faure[comp]+30", S. Kuipers[grim]+30", J. Chevalier[punc]+33"
+ GC: I. Martínez[punc] m.t., T. Morel[punc] +17", C. Faure[comp] +36", S. Kuipers[grim] +40", J. Chevalier[punc] +43"
 
-=== Championnats du monde === B. Bouvier
+=== Championnats du monde === A. Leroux
 
 === Chrono des Nations ===
-Contre-la-montre — 44 km | 1. S. Meijer 54'01" | 10e +1'13"
- GC: S. Meijer[roul] m.t., V. Guérin[roul] +28", S. Van Damme[roul] +40", N. Poirier[roul] +1'01", F. Sørensen[roul] +1'02"
+Contre-la-montre — 44 km | 1. S. Van Damme 54'31" | 10e +46"
+ GC: S. Van Damme[roul] m.t., A. Hernández[roul] +20", N. Poirier[roul] +29", J. Nielsen[roul] +29", S. Buitrago[roul] +38"
 
 === Course des Feuilles ===
-Plat — 213 km | t= 4h28'19" avg 47.6 km/h | ticks 585 | last +24'03" | DNF 0
-   A. Fontana[spri]m.t., A. Halvorsen[spri]m.t., M. Goossens[spri]m.t., T. Van Leeuwen[spri]m.t., L. Hendriks[spri]m.t.
- GC: A. Fontana[spri] m.t., A. Halvorsen[spri] +4", M. Goossens[spri] +6", T. Van Leeuwen[spri] +10", L. Hendriks[spri] +10"
+Plat — 213 km | t= 4h44'52" avg 44.9 km/h | ticks 644 | last +36'45" | DNF 1
+   A. Halvorsen[spri]m.t., M. Goossens[spri]m.t., B. Morel[spri]m.t., J. Kovačič[spri]m.t., G. Keller[spri]m.t.
+ GC: A. Halvorsen[spri] m.t., M. Goossens[spri] +4", B. Morel[spri] +6", J. Kovačič[spri] +10", G. Keller[spri] +10"
 
 === Classique des Feuilles mortes ===
-Montagne — 243 km | t= 5h39'52" avg 42.9 km/h | ticks 818 | last +68'58" | DNF 1
-   M. Kamiński[grim]m.t., M. Keller[grim]m.t., M. Kristensen[comp]+8", M. Aubert[grim]+1'32", A. Caruso[grim]+1'40"
- GC: M. Kamiński[grim] m.t., M. Keller[grim] +4", M. Kristensen[comp] +14", M. Aubert[grim] +1'42", A. Caruso[grim] +1'50"
+Montagne — 243 km | t= 5h55'11" avg 41.0 km/h | ticks 836 | last +62'40" | DNF 1
+   B. Lacroix[grim]m.t., M. Moretti[grim]+1'07", R. Molina[grim]+1'07", C. Faure[comp]+1'07", A. Fabre[comp]+1'07"
+ GC: B. Lacroix[grim] m.t., M. Moretti[grim] +1'11", R. Molina[grim] +1'13", C. Faure[comp] +1'17", A. Fabre[comp] +1'17"
 
 === Grand Prix de Clôture ===
-Plat — 198 km | t= 4h43'15" avg 41.9 km/h | ticks 581 | last +6'45" | DNF 0
-   A. Fontana[spri]m.t., A. Agirre[spri]m.t., R. Brouwer[spri]m.t., G. Keller[spri]m.t., T. Olsen[spri]m.t.
- GC: A. Fontana[spri] m.t., A. Agirre[spri] +4", R. Brouwer[spri] +6", G. Keller[spri] +10", T. Olsen[spri] +10"
+Plat — 198 km | t= 4h42'11" avg 42.1 km/h | ticks 598 | last +16'42" | DNF 0
+   A. Halvorsen[spri]m.t., A. Fontana[spri]m.t., T. Van Leeuwen[spri]m.t., B. Harper[spri]m.t., F. Hoffmann[spri]m.t.
+ GC: A. Halvorsen[spri] m.t., A. Fontana[spri] +4", T. Van Leeuwen[spri] +6", B. Harper[spri] +10", F. Hoffmann[spri] +10"
 
-season ok, budget 1539 riders 607 json 846460
+season ok, budget 2568 riders 603 json 844143
 
 === Grand Prix d'Ouverture ===
 Plat — 176 km | t= 3h53'25" avg 45.2 km/h | ticks 483 | last +7'57" | DNF 0

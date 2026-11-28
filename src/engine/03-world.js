@@ -93,6 +93,8 @@ const TEAM_NAMES = [
 ];
 // Niveaux proposés pour une équipe créée de toutes pièces (petit budget, moyen, ambitieux).
 const START_LEVELS = { petit: -3.2, moyen: -0.8, grand: 1.6 };
+// fourchette de départ par niveau : rang prévisionnel (min, max) et rang maximal du meilleur coureur dans le peloton
+const START_BANDS = { petit: [14, 17, 60], moyen: [10, 13, 40], grand: [5, 8, 25] };
 // Équipes de réserve : remplacent dans le peloton celle que le joueur reprend.
 const RESERVE_TEAMS = [
   ['Horizon Cycles', 'HOR', '#7cb342', 'FRA', 'opportuniste'],
@@ -234,7 +236,8 @@ function newGame(teamName, seed, diff, opts = {}) {
       style: stl[i],
     })
   );
-  for (const T of S.teams) {
+  // effectif d'une équipe : profils, vedettes, qualités (tirés au hasard autour du niveau de l'équipe)
+  const genRoster = T => {
     const core = T.player
       ? [
           'complet',
@@ -299,6 +302,23 @@ function newGame(teamName, seed, diff, opts = {}) {
       S.riders[r.id] = r;
       T.riders.push(r.id);
     });
+  };
+  for (const T of S.teams) genRoster(T);
+  // départ équitable : l'équipe du joueur doit être au niveau choisi (rang prévisionnel dans la fourchette du niveau)
+  // et compter un vrai atout (son meilleur coureur parmi les 40 premiers du peloton) ; sinon son effectif est retiré.
+  // Sans cela, d'une graine à l'autre, la même difficulté donnait une équipe du 6e au 16e rang, et une partie sur
+  // quatre se jouait d'avance (le meilleur coureur de l'équipe et son rang prévu expliquent l'essentiel du résultat).
+  const band = START_BANDS[opts.level] || START_BANDS.moyen;
+  const bestRank = () => {
+    const best = Math.max(...pT.riders.map(id => overall(S.riders[id].s)));
+    return 1 + Object.values(S.riders).filter(r => r.team !== pT.id && r.team != null && overall(r.s) > best).length;
+  };
+  for (let k = 0; k < 25; k++) {
+    const fr = teamForecast(pT).rank;
+    if (fr >= band[0] && fr <= band[1] && bestRank() <= band[2]) break;
+    for (const id of pT.riders) delete S.riders[id];
+    pT.riders = [];
+    genRoster(pT);
   }
   // niveau du peloton et salaires du monde de départ : les contrats en cours ont été signés une ou deux saisons plus
   // tôt, quand le coureur valait un peu moins (la moitié de sa maturation), comme dans un peloton en régime de croisière
