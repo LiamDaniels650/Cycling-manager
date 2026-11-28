@@ -400,6 +400,67 @@ function Plan({ rc, ids }) {
   );
 }
 // Le plan de course en une ligne : leader, sprinteur, carte libre, et le nombre d'équipiers par rôle.
+// Réflexes de l'équipe (80-reflexes.js) : le plan de course conditionnel, proposé par l'adjoint, modifiable.
+function Reflexes({ rc }) {
+  const R = reflexOf(rc) || reflexAuto(rc, false);
+  const set = (k, v) => (reflexSet(rc, k, v), save(), render());
+  return (
+    <Card
+      title="⚙️ Réflexes de l'équipe"
+      right={
+        <Btn onClick={() => (reflexAuto(rc), (UI.flash = "🧑‍💼 Réflexes proposés par l'adjoint."), save(), render())}>
+          🧑‍💼 Proposition
+        </Btn>
+      }
+    >
+      <p className="mb-2 text-xs text-slate-400">
+        Le plan de course, comme au briefing : appliqué tout seul pendant l'étape, quand la situation se présente. Vos
+        coureurs peuvent désobéir ; vos ordres radio restent possibles à tout moment.
+      </p>
+      <div className="space-y-1.5">
+        {Object.entries(REFLEX).map(([k, D]) => {
+          const on = R[k] != null && R[k] !== false;
+          return (
+            <div
+              key={k}
+              className={'rounded-lg px-2.5 py-2 ' + (on ? 'bg-sky-500/10 ring-1 ring-sky-400/40' : 'bg-slate-800/60')}
+            >
+              <label className="flex min-h-9 cursor-pointer items-start gap-2 text-sm text-slate-100">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-sky-500"
+                  checked={on}
+                  onChange={e => set(k, e.target.checked ? (D.p ? D.p[Math.floor(D.p.length / 2)] : true) : false)}
+                />
+                <span>
+                  {D.ico} {D.p ? D.lbl.replace('…', `${on ? R[k] : D.p[Math.floor(D.p.length / 2)]} ${D.u}`) : D.lbl}
+                </span>
+              </label>
+              {on && D.p ? (
+                <div className="ml-7 mt-1 flex flex-wrap gap-1">
+                  {D.p.map(v => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => set(k, v)}
+                      className={
+                        'min-h-8 rounded-full px-2.5 text-xs font-semibold ' +
+                        (R[k] === v ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-200 ring-1 ring-slate-700')
+                      }
+                    >
+                      {v} {D.u}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <p className="ml-7 text-xs text-slate-400">{D.d}</p>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
 function PlanSummary({ rc, ids }) {
   const by = {};
   for (const id of ids) {
@@ -456,6 +517,7 @@ export function Briefing() {
           </Card>
           <StageKeys rc={rc} spec={spec} Pf={Pf} />
           <Orders rc={rc} spec={spec} ids={ids} />
+          {!itt ? <Reflexes rc={rc} /> : null}
           {!itt ? <Plan rc={rc} ids={ids} /> : null}
         </div>
         <aside className="min-w-0 space-y-3 lg:sticky lg:top-4">

@@ -89,6 +89,7 @@ src/
     76-ttpacing.js        contre-la-montre : allures, limite du jour, réserve et défaillances, intermédiaires
     77-fresh.js           fraîcheur mentale sur la saison, coupure
     78-tactics-review.js  bilan tactique d'une étape et d'une course par étapes
+    80-reflexes.js        réflexes de l'équipe : plan de course conditionnel réglé au briefing, appliqué en course
     79-journal.js         journal de partie ; actions du joueur en course (liveAct), notées pour rejouer l'étape
     98-worker.js          Web Worker : état dérivé recalculé à chaque reprise (stateRestored), traitement des demandes
     99-migration.js       mise à niveau des anciennes sauvegardes (champ S.v) — toujours en dernier
@@ -606,6 +607,17 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Plan de course à réflexes (80-reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
+    puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
+    (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
+    leader lâché (15 s ou plus), toute l'équipe devant à l'entrée d'une zone de vent de côté et au pied de la
+    dernière difficulté, attaque du leader à mi-pente de la dernière montée s'il lui reste assez de jus, un coureur
+    clé mange sous un seuil de réserves. Vérifiés à chaque pas (reflexTick, dans la série de hasard de l'étape :
+    rejeu identique), passés par les ordres habituels (les coureurs peuvent désobéir), notés dans la radio, rappelés
+    dans « La course en clair » et détaillés au bilan d'étape (déclenchés, avec le km ; prêts mais pas déclenchés).
+    Sur 95 étapes, la proposition de l'adjoint n'est pas un avantage gratuit : rang du leader ou du sprinteur
+    meilleur dans 3 séries sur 4, écart au vainqueur inchangé en moyenne (dans le bruit). Propriété ajoutée :
+    réflexes tirés au hasard, jamais de plantage, rejeu identique.
   - Parade : risque de chute divisé par sept tant que le peloton roule au pas (avant, un homme du podium chutait et
     abandonnait le dernier jour dans une parade sur vingt) ; détecteur : un chrono de 25 km ou moins peut aller
     jusqu'à 58,5 km/h (Ganna, prologue du Giro 2021 : 8,6 km à 58,4 km/h). Calibrage 45/45, aucune alerte.

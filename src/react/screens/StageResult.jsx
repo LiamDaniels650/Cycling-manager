@@ -64,6 +64,37 @@ function MomentsCard({ sim }) {
     </Card>
   );
 }
+// Le plan de course : les réflexes de l'équipe déclenchés pendant l'étape (80-reflexes.js), et ceux qui n'ont pas
+// eu à jouer.
+function ReflexCard({ sim }) {
+  const R = sim && sim.reflex;
+  if (!R || !Object.keys(R).length) return null;
+  const L = sim.reflexLog || [];
+  const idle = Object.keys(R).filter(k => !L.some(e => e.k === k));
+  return (
+    <Card title="⚙️ Plan de course : les réflexes">
+      {L.length ? (
+        <ul className="space-y-1 text-sm text-slate-100">
+          {L.map((e, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="w-14 shrink-0 tabular-nums text-slate-400">km {e.km}</span>
+              <span>
+                {(REFLEX[e.k] || {}).ico} {e.txt}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-slate-300">Aucun réflexe n'a eu à jouer : la course ne l'a pas demandé.</p>
+      )}
+      {idle.length ? (
+        <p className="mt-2 text-xs text-slate-400">
+          Prêts mais pas déclenchés : {idle.map(k => reflexTxt(k, R[k]).toLowerCase()).join(' · ')}.
+        </p>
+      ) : null}
+    </Card>
+  );
+}
 // Le résumé de l'étape, comme à la télévision (tvRecap, 52-commentary.js).
 function Commentary({ rc, idx }) {
   const p = tvRecap(rc, idx);
@@ -767,6 +798,7 @@ export function StageResult() {
           <RiderNotes st={st} rc={rc} />
           <ReplayCard sim={L.sim} />
           <MomentsCard sim={L.sim} />
+          <ReflexCard sim={L.sim} />
           <Debrief rc={rc} L={L} st={st} mine={mine} />
         </>
       ) : null}

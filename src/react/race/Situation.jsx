@@ -171,6 +171,20 @@ export function Situation({ sim }) {
           ) : null}
         </div>
       ) : null}
+      {sim.reflex && Object.keys(sim.reflex).length ? (
+        <div className="mt-2 text-xs text-slate-300">
+          ⚙️ Plan : {Object.keys(sim.reflex).length} réflexes actifs
+          {(sim.reflexLog || []).length ? (
+            <>
+              {' '}
+              · dernier, km {sim.reflexLog[sim.reflexLog.length - 1].km} :{' '}
+              <span className="text-sky-200">{sim.reflexLog[sim.reflexLog.length - 1].txt}</span>
+            </>
+          ) : (
+            ' · aucun déclenché pour l’instant'
+          )}
+        </div>
+      ) : null}
       {mts.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {mts.map((m, i) => (

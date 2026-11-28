@@ -137,6 +137,33 @@ prop(
 );
 
 prop(
+  'réflexes de l’équipe tirés au hasard : jamais de plantage, course cohérente, rejeu identique',
+  fc.property(
+    fc.integer({ min: 1, max: 1e6 }),
+    fc.nat(40),
+    fc.record({
+      chase: fc.option(fc.constantFrom(2, 3, 4, 5, 6), { nil: undefined }),
+      nochase: fc.option(fc.constant(true), { nil: undefined }),
+      wait: fc.option(fc.constant(true), { nil: undefined }),
+      wind: fc.option(fc.constant(true), { nil: undefined }),
+      climb: fc.option(fc.constant(true), { nil: undefined }),
+      attack: fc.option(fc.constantFrom(40, 50, 60, 70, 80), { nil: undefined }),
+      eat: fc.option(fc.constantFrom(25, 35, 45), { nil: undefined }),
+    }),
+    (seed, k, R) => {
+      restore(roadStage(seed, k));
+      S.rc.reflexes = { [S.rc.si]: JSON.parse(JSON.stringify(R)) };
+      const s0 = snap();
+      const a = play(newStageSim(S.rc), [], invariants);
+      restore(s0);
+      const b = play(newStageSim(S.rc), []);
+      if (a !== b) throw new Error('deux rejeux avec les mêmes réflexes donnent deux courses différentes');
+      return true;
+    }
+  )
+);
+
+prop(
   'sauvegarde : une partie sauvegardée puis rechargée continue exactement comme sans interruption',
   fc.property(fc.integer({ min: 1, max: 1e6 }), fc.nat(3), (seed, n) => {
     newGame('Prop', seed);

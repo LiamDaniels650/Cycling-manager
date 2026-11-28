@@ -49,6 +49,7 @@ function briefAuto() {
   setFeed(autoFeed(spec));
   const itt = isITT(spec) || isTTT(spec);
   const pl = itt ? '' : ' Plan : ' + autoPlan(rc);
+  if (!itt) reflexAuto(rc);
   UI.flash = `🧑‍💼 Étape réglée.${itt ? '' : ' ' + ordersExplain(rc, o) + '.'}${pl}`;
   save();
   render();
@@ -97,6 +98,8 @@ function startStage() {
       rc.planStage = rc.si;
     }
   }
+  // réflexes de l'équipe : sans réglage du joueur, la proposition de l'adjoint pour cette étape
+  if (!reflexOf(rc)) reflexAuto(rc);
   // état au départ de l'étape (en mémoire seulement) : avec les actions notées pendant l'étape, de quoi la rejouer
   // à l'identique hors du jeu (rapport « Signaler », tools/replay.js)
   UI.rec = {

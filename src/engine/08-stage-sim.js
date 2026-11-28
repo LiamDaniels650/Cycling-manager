@@ -208,6 +208,10 @@ function buildStageSim(rc) {
   sim.lastClimb = P.climbs.length ? P.climbs[P.climbs.length - 1] : null;
   sim.prevClimb = P.climbs.length > 1 ? P.climbs[P.climbs.length - 2] : null;
   sim.finClimb = finalClimbStart(sim);
+  // réflexes de l'équipe du joueur réglés au briefing (80-reflexes.js) ; rien pour les autres
+  sim.reflex = S.car ? null : reflexOf(rc);
+  if (sim.reflex && Object.keys(sim.reflex).length)
+    log(sim, `⚙️ Plan de course : ${Object.keys(sim.reflex).length} réflexes actifs pour l'équipe.`, 'info');
   // échappée du jour : bagarre en début d'étape jusqu'à ce qu'un groupe de la taille « du jour » prenne le large
   sim.brkTarget = breakTarget(spec.type, rc.cat === 0);
   sim.brkState = 'fight';
@@ -400,6 +404,7 @@ function simStep(sim) {
   const ctx = tickTeamPlans(sim, live);
   for (const x of shuffle(live.slice())) decideRider(sim, x, ctx);
   radioTick(sim);
+  reflexTick(sim); // réflexes de l'équipe du joueur (80-reflexes.js)
   tickPhysics(sim);
   recordPassage(sim);
   tickIncidents(sim, live);
