@@ -1226,9 +1226,11 @@ export function Sky({ sim, compact, lite, short }) {
       {/* pendant le final, l'encart du final donne déjà les groupes et la route jusqu'à la ligne */}
       {compact ? null : (
         <>
-          <div className="sm:hidden">
-            <GapLadder sim={sim} G0={st.current.G0} onPick={pick} chips />
-          </div>
+          {UI.momOpen != null ? null : (
+            <div className="sm:hidden">
+              <GapLadder sim={sim} G0={st.current.G0} onPick={pick} chips />
+            </div>
+          )}
           {lite ? null : <SkyCaption sim={sim} G={st.current.G0} />}
           <StageProfileLive sim={sim} G0={st.current.G0} onPick={pick} lite={lite} />
         </>

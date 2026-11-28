@@ -217,12 +217,23 @@ export function MomentPanel({ sim }) {
           </span>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-slate-300">{why}</p>
-      <div className="mt-2">
-        <SprintReplay key={i + '-' + k} tr={tr} />
-      </div>
-      <div className="mt-2 rounded-lg bg-slate-800/70 px-2.5 py-2 text-sm text-slate-100">
-        <div dangerouslySetInnerHTML={{ __html: tr.win || '' }} />
+      {/* rejoué sur la route, coureur par coureur, dans la vue du ciel juste en dessous (Sky.jsx) ; le graphique
+          reste pour les moments sans position exacte. Le verdict est replié : on découvre le moment en le regardant */}
+      {e.end != null ? (
+        <p className="mt-1 text-sm text-slate-300">
+          🎬 Rejoué ci-dessous sur la route, mètre par mètre : les dix premiers et vos coureurs.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-slate-300">{why}</p>
+          <div className="mt-2">
+            <SprintReplay key={i + '-' + k} tr={tr} />
+          </div>
+        </>
+      )}
+      <details className="mt-2 rounded-lg bg-slate-800/70 px-2.5 py-1.5 text-sm text-slate-100" open={e.end == null}>
+        <summary className="cursor-pointer font-semibold text-slate-200">Verdict</summary>
+        <div className="mt-1" dangerouslySetInnerHTML={{ __html: tr.win || '' }} />
         {mineR.length ? (
           <div className="mt-1 text-pink-200">
             Vos coureurs : {mineR.map(r => `${r.n} ${r.gap > 1 ? `à ${Math.round(r.gap)} m` : 'devant'}`).join(' · ')}
@@ -230,7 +241,7 @@ export function MomentPanel({ sim }) {
         ) : (
           <div className="mt-1 text-slate-400">Aucun de vos coureurs dans ce groupe.</div>
         )}
-      </div>
+      </details>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Btn onClick={() => ((UI.momRe = (UI.momRe || 0) + 1), setK(k + 1))}>↺ Revoir</Btn>
         <Btn primary onClick={close}>

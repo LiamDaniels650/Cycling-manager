@@ -121,7 +121,7 @@ export function LiveRace() {
         <RaceSteps step="live" />
         <RaceBar sim={sim} />
         <MomentPanel sim={sim} />
-        <Situation sim={sim} />
+        {UI.momOpen == null ? <Situation sim={sim} /> : null}
         <Sky sim={sim} />
         <Peloton sim={sim} />
         <Card>
@@ -248,8 +248,9 @@ function LiveMobile({ sim, rc, frac }) {
       </div>
       <RaceBar sim={sim} flat />
       <MomentPanel sim={sim} />
-      {/* d'abord comprendre : la situation et le conseil (avec son bouton), puis la retransmission */}
-      <Situation sim={sim} />
+      {/* d'abord comprendre : la situation et le conseil (avec son bouton), puis la retransmission ; pendant le rejeu
+          d'un moment décisif, la vue du ciel le montre : elle remonte juste sous le panneau */}
+      {UI.momOpen == null ? <Situation sim={sim} /> : null}
       <Sky sim={sim} lite />
       <TabBar
         tabs={LIVE_TABS}
