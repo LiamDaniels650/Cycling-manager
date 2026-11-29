@@ -250,6 +250,13 @@ export function Dock({ sim }) {
               UI.speed === k,
               () => {
                 UI.keyMode = false;
+                // (un choix de vitesse fait à la main est respecté : le rythme auto, qui accélérait les temps morts
+                // par-dessus ce choix, se coupe ; il se remet dans « Réglages »)
+                if (k > 0 && UI.autoPace !== false) {
+                  UI.autoPace = false;
+                  UI.flashRace =
+                    'Vitesse choisie gardée : le rythme automatique est coupé (⚙ Réglages pour le remettre).';
+                }
                 setSpeed(k);
               },
               k ? mult(k) : 'pause',

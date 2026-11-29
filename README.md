@@ -704,6 +704,13 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Plus de dessin quand la vue n'est pas à l'écran. La 3D devient la vue par défaut si l'appareil a WebGL et
     n'est pas classé « basse » (un choix déjà fait reste). Test : préparation du décor par étapes et bouton de
     qualité (tests/ui_3d.py) ; toute la suite de l'interface passe avec la 3D par défaut.
+  - Retransmission 3D, corrections après essai : (1) une vitesse choisie à la main est respectée : le rythme auto
+    (qui accélérait les temps morts jusqu'à ×120 par-dessus le choix) se coupe au premier choix de vitesse, avec un
+    message, et se remet dans « Réglages » ; (2) la caméra suit le groupe en lissant son décalage PAR RAPPORT au
+    groupe (et non sa position absolue) : avant, à vitesse de lecture élevée ou avec peu d'images par seconde, elle
+    visait jusqu'à 160 m derrière le peloton, qui sortait de l'image ; (3) cadrage : tout le groupe filmé (sa
+    longueur réelle + marge), plus de zoom serré par défaut sur téléphone, vue plus plongeante ; le réalisateur
+    reste surtout sur l'hélicoptère (20 s), plans rapprochés courts (6 s) ; pluie dessinée devant la caméra.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le

@@ -430,13 +430,15 @@ function pickShot(sim, st, G0, fKm, rep, now, gr) {
     pick = 'fixe';
     dur = 15000;
     st.fixKm = top.end;
-  } else if (toFin < 1.2) pick = Math.floor(now / 9000) % 2 ? 'moto' : 'helico';
-  else {
-    const seq =
-      Math.abs(gr) >= 0.05 ? ['helico', 'moto', 'helico', 'cote'] : ['helico', 'cote', 'large', 'helico', 'moto'];
+  } else if (toFin < 1.2) {
+    pick = 'helico';
+    dur = 20000;
+  } else {
+    // (surtout l'hélicoptère, qui montre tout le groupe ; de temps en temps un plan rapproché, court)
+    const seq = Math.abs(gr) >= 0.05 ? ['helico', 'helico', 'moto'] : ['helico', 'large', 'helico', 'cote'];
     st.shotN = (st.shotN || 0) + 1;
-    pick = seq[st.shotN % seq.length];
-    dur = 10000 + (st.shotN % 3) * 2000;
+    pick = seq[(st.shotN - 1) % seq.length];
+    dur = pick === 'helico' ? 20000 : pick === 'large' ? 10000 : 6000;
   }
   st.shot = pick;
   st.shotUntil = now + dur;
@@ -561,7 +563,7 @@ export function createSky3D(canvas, quality = 'haute') {
     }
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(v, 3));
-    const m = new LineSegments(g, new LineBasicMaterial({ color: '#d3dbe4', transparent: true, opacity: 0.45 }));
+    const m = new LineSegments(g, new LineBasicMaterial({ color: '#d3dbe4', transparent: true, opacity: 0.3 }));
     m.frustumCulled = false;
     m.visible = false;
     scene.add(m);
@@ -1735,18 +1737,34 @@ export function createSky3D(canvas, quality = 'haute') {
     placeVehicles(sim, ext);
     // ---- caméra hélicoptère ----
     // (point visé : le milieu du cadrage 2D ; en plan trop large, le groupe filmé lui-même)
-    const want3 = st.span > 110 && !rep ? fKm - 0.012 : st.mid;
-    st.tk3 = st.tk3 == null || Math.abs(st.tk3 - want3) > 0.5 ? want3 : st.tk3 + (want3 - st.tk3) * 0.08;
+    // (sans rejeu : le milieu du groupe filmé, qu'on voit en entier)
+    const g0e = ext.find(e => e.G === G0);
+    const want3 = rep || !g0e ? st.mid : (g0e.front + g0e.rear) / 2;
+    // (lissage du point visé RELATIF au groupe filmé : la caméra ne décroche jamais, même quand le groupe file à
+    // l'écran et que l'appareil dessine peu d'images ; avant, elle visait jusqu'à 160 m derrière le peloton)
+    const fdt = T.prevF ? clamp((performance.now() - T.prevF) / 1000, 0, 0.25) : 0;
+    T.prevF = performance.now();
+    const kS = 1 - Math.exp(-fdt * 3);
+    const offW = want3 - fKm;
+    if (st.tk3Off == null || st.lastG3 !== G0 || Math.abs(st.tk3Off - offW) > 0.5) st.tk3Off = offW;
+    else st.tk3Off += (offW - st.tk3Off) * kS;
+    st.lastG3 = G0;
+    st.tk3 = fKm + st.tk3Off;
     const tgt = at3(R3, st.tk3);
     st.h3 = st.h3 == null ? tgt.h : st.h3 + Math.atan2(Math.sin(tgt.h - st.h3), Math.cos(tgt.h - st.h3)) * 0.03;
     const zf = st.zf || 1;
     // (plan large limité : au-delà, les coureurs ne seraient plus que des points ; la 2D montre mieux les grands écarts)
-    const span3 = Math.min(st.span, 110);
+    // Cadrage 3D : tout le groupe filmé (sa longueur réelle) avec de la marge, quelle que soit sa taille ; les
+    // boutons − / + règlent le zoom (sans zoom serré par défaut sur téléphone, contrairement à la 2D).
+    const lenG = g0e ? (g0e.front - g0e.rear) * 1000 : 10;
+    const span3 = rep ? Math.min(st.span, 200) : clamp((lenG * 1.25 + 16) / (UI.skyZoom || 1), 18, 240);
     // (comme en 2D, la largeur de l'image couvre la longueur filmée : distance selon l'objectif et le format)
     const aspect = W / H;
     // (st.dist3 : distance imposée, pour les gros plans des tests)
-    const dist = st.dist3 || clamp((span3 / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect)) * 1.1 + 6, 10, 150);
-    const el = clamp(0.36 + span3 / 1400 + T.mount * 0.12 - (zf > 1.5 ? 0.06 : 0), 0.26, 0.8); // angle de plongée (rad)
+    const dist =
+      st.dist3 ||
+      clamp((span3 / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.min(aspect, 1.8))) * 1.1 + 8, 14, 280);
+    const el = clamp(0.5 + span3 / 1200 + T.mount * 0.1, 0.45, 0.85); // angle de plongée (rad)
     // (de trois quarts avant, d'un côté puis de l'autre, en glissant lentement autour du groupe)
     // côté de la caméra : celui de la vallée en montagne (le versant ne cache pas la route), sinon à gauche
     const want = camSide(T, st.tk3);
@@ -1792,7 +1810,7 @@ export function createSky3D(canvas, quality = 'haute') {
       fov = 34;
       ease = 0.2;
     } else if (shot === 'large') {
-      const d2 = clamp(dist * 1.7, 40, 170);
+      const d2 = clamp(dist * 1.8, 45, 260);
       cpos = [
         tgt.x + Math.cos(az) * Math.cos(0.6) * d2,
         lookY + Math.sin(0.6) * d2,
@@ -1824,10 +1842,14 @@ export function createSky3D(canvas, quality = 'haute') {
       fov = 34;
       ease = 1;
     }
-    const cp = new Vector3(cpos[0] - T.ox, cpos[1] - T.oy, cpos[2] - T.oz);
-    // (changement de plan : coupe franche, comme à la télévision)
-    if (!T.camP || T.camP.distanceTo(cp) > 600 || T.shot !== shot) T.camP = cp.clone();
-    else T.camP.lerp(cp, ease);
+    // (position lissée par rapport au point visé, pas dans l'absolu : même raison ; changement de plan : coupe franche)
+    const off = new Vector3(cpos[0] - look[0], cpos[1] - look[1], cpos[2] - look[2]);
+    const kC = ease >= 1 ? 1 : 1 - Math.exp(-fdt * ease * 50);
+    if (!T.camOff || T.shot !== shot || T.camOff.distanceTo(off) > 400) T.camOff = off.clone();
+    else T.camOff.lerp(off, kC);
+    T.camP = new Vector3(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz).add(T.camOff);
+    // (caméra fixe : sa position ne suit pas le groupe)
+    if (ease >= 1) T.camP.set(cpos[0] - T.ox, cpos[1] - T.oy, cpos[2] - T.oz);
     T.shot = shot;
     camera.fov = fov;
     camera.position.copy(T.camP);
@@ -1843,10 +1865,12 @@ export function createSky3D(canvas, quality = 'haute') {
     scene.fog.near = (200 + camD) * fk;
     scene.fog.far = (1300 + camD * 2) * fk;
     // pluie : un bloc de 60 m autour du point visé, qui descend (et revient en haut)
+    // (devant la caméra, sur 30 m : de loin, les gouttes formaient une grille)
     if (rain.visible) {
-      rain.position.set(tgt.x - T.ox - 30, lookY - T.oy - 5, tgt.z - T.oz - 30);
-      rain.scale.set(60, 40, 60);
-      if (play) rain.position.y -= ((t * 0.9) % 1) * 40 - 20;
+      camera.getWorldDirection(V1);
+      rain.position.set(T.camP.x + V1.x * 18 - 15, T.camP.y + V1.y * 18 - 12, T.camP.z + V1.z * 18 - 15);
+      rain.scale.set(30, 24, 30);
+      if (play) rain.position.y -= ((t * 0.9) % 1) * 24 - 12;
     }
     // éoliennes qui tournent, drapeaux du public qui s'agitent
     for (const r of T.rotors || []) r.rotation.x = t * 1.3 + r.userData.ph;
