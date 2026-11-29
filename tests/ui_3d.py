@@ -1,9 +1,9 @@
-"""Vue 3D de la course (three.js) : elle s'ouvre par le bouton « 3D », dessine une vraie image (route, relief,
+"""Vue 3D de la course (three.js) : elle s'ouvre par le bouton « 3D » (vue par défaut quand rien n'est choisi), dessine une vraie image (route, relief,
 coureurs : pas un écran uni), ne fait jamais avancer le hasard de la partie, ne lève aucune erreur (sur plat, aux
 pavés, en montagne, sur ordinateur et téléphone), et le bouton ramène la 2D. Mesure aussi le temps de calcul d'une
 image (hors carte graphique) et de la construction du décor.
 Usage : python3 tests/ui_3d.py [--shots]   (--shots : captures dans tests/out/3d_*.png)"""
-import asyncio, io, os, sys
+import asyncio, io, os, re, sys
 from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +32,9 @@ async def main():
                 pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.goto(URL)
                 await pg.evaluate("()=>new Promise(r=>{try{localStorage.clear()}catch(e){}; const q=indexedDB.deleteDatabase('dsc_save'); q.onsuccess=q.onerror=q.onblocked=()=>r(1);})")
+                # (sans choix enregistré, la 3D est la vue par défaut : on part de la 2D pour tester le bouton ; qualité
+                # imposée, sinon la mesure des images du rendu logiciel la ferait baisser pendant le test)
+                await pg.evaluate("()=>{ localStorage.setItem('dsc_sky3d','0'); localStorage.setItem('dsc_q3d','haute'); }")
                 await pg.reload()
                 await pg.click('text=Choisir mon équipe')
                 await pg.click('text=Créer Mon Équipe')
@@ -63,11 +66,25 @@ async def main():
                       const r=createSky3DForTest(cv); if(!r) return null; let t0=performance.now(); r.draw(UI.sim,'auto',st,null);
                       const first=performance.now()-t0; t0=performance.now(); for(let i=0;i<30;i++) r.draw(UI.sim,'auto',st,null);
                       const per=(performance.now()-t0)/30; const b1=r.stats().buildMs;
-                      // (le décor est reconstruit à mesure que la course avance : plusieurs tronçons d'affilée)
-                      let bmax=0; for(let k=0;k<8;k++){ for(let i=0;i<40;i++) simTick(UI.sim); r.draw(UI.sim,'auto',st,null); bmax=Math.max(bmax,r.stats().buildMs||0); }
-                      r.dispose(); cv.remove(); return [first, per, b1, bmax]; }""")
+                      // (le décor suivant se prépare par étapes pendant que la course avance : plus longue étape d'une image)
+                      let smax=0, swaps=0, last=r.stats().stepMs; for(let k=0;k<400;k++){ if(k%2===0) simTick(UI.sim); r.draw(UI.sim,'auto',st,null); const s2=r.stats().stepMs; if(s2!==last){ swaps++; last=s2; smax=Math.max(smax,s2||0);} }
+                      r.dispose(); cv.remove(); return [first, per, b1, smax, swaps]; }""")
                     if t:
-                        print(f'  temps : première image {t[0]:.0f} ms (dont décor {t[2]:.0f} ms), image suivante {t[1]:.1f} ms, tronçon de décor ≤ {t[3]:.0f} ms (rendu logiciel)')
+                        print(f'  temps : première image {t[0]:.0f} ms (dont décor {t[2]:.0f} ms), image suivante {t[1]:.1f} ms ; décor suivant préparé par étapes ({t[4]} tronçons), étape la plus longue {t[3]:.0f} ms (rendu logiciel)')
+                        if t[4] < 1:
+                            bad.append(f'{dev} · {tag} : le décor suivant ne s\'est jamais préparé par étapes')
+                # bouton de qualité : passe en basse puis moyenne, la vue se recrée sans erreur
+                if dev == 'ordinateur' and tag == 'paves':
+                    qb = pg.get_by_role('button', name=re.compile('⚙️'))
+                    for want in ['Auto', 'Basse', 'Moyenne']:
+                        await qb.first.click()
+                        await pg.wait_for_timeout(700)
+                        txt = await qb.first.inner_text()
+                        if want not in txt:
+                            bad.append(f'qualité : « {txt} » au lieu de {want}')
+                    png = await pg.locator('canvas').first.screenshot()
+                    if spread(png) < 8:
+                        bad.append('qualité moyenne : image vide')
                 # arrivée au sprint (course d'un jour, plat) : le sprint est rejoué en 3D au-dessus des couloirs
                 if dev == 'ordinateur' and tag == 'plat':
                     await pg.evaluate("()=>{ for(let i=0;i<9000&&!UI.sim.photo&&!UI.sim.done;i++) simTick(UI.sim); renderLive(); }")

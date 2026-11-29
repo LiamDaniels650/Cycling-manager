@@ -1279,14 +1279,57 @@ function drawRider(c, x, px, py, h, sc, yel, t) {
   c.restore();
 }
 // Choix de la vue 3D (gardé dans le navigateur ; lecture seule sans argument).
+// Sans choix enregistré, la 3D est la vue par défaut si l'appareil a WebGL et n'est pas trop modeste.
 export function sky3dPref(on) {
   try {
-    if (on === undefined) return !UI.sky3dOff && localStorage.getItem('dsc_sky3d') === '1';
+    if (on === undefined) {
+      if (UI.sky3dOff) return false;
+      const v = localStorage.getItem('dsc_sky3d');
+      return v === '1' || (v == null && webglOK() && autoTier() !== 'basse');
+    }
     localStorage.setItem('dsc_sky3d', on ? '1' : '0');
   } catch (e) {
     // (stockage indisponible : le choix vaut pour cette session)
   }
   return !!on;
+}
+let WEBGL = null;
+function webglOK() {
+  if (WEBGL == null) {
+    try {
+      const c = document.createElement('canvas');
+      WEBGL = !!(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch (e) {
+      WEBGL = false;
+    }
+  }
+  return WEBGL;
+}
+// Qualité de la 3D devinée d'après l'appareil (cœurs, mémoire, téléphone) ; ajustée ensuite si les images tardent.
+export function autoTier() {
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  const cores = nav.hardwareConcurrency || 4,
+    mem = nav.deviceMemory || 4;
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '');
+  if (cores <= 2 || mem <= 2) return 'basse';
+  if (mobile || cores <= 4 || mem <= 4) return 'moyenne';
+  return 'haute';
+}
+// Qualité choisie : « auto » (par défaut) ou imposée ; UI.q3drop : crans retirés en cours de session (images lentes).
+const Q3 = ['auto', 'basse', 'moyenne', 'haute'];
+function q3Pref(v) {
+  try {
+    if (v === undefined) return localStorage.getItem('dsc_q3d') || 'auto';
+    localStorage.setItem('dsc_q3d', v);
+  } catch (e) {
+    // (stockage indisponible)
+  }
+  return v;
+}
+function q3Eff(pref) {
+  if (pref !== 'auto') return pref;
+  const order = ['basse', 'moyenne', 'haute'];
+  return order[Math.max(0, order.indexOf(autoTier()) - (UI.q3drop || 0))];
 }
 const ZOOMS = [0.5, 0.75, 1, 1.15, 1.6, 2.3, 3.5];
 export function Sky({ sim, compact, lite, short }) {
@@ -1297,11 +1340,22 @@ export function Sky({ sim, compact, lite, short }) {
   // vue 3D (three.js) : choix gardé d'une course à l'autre ; sans WebGL, ou si elle échoue, la 2D reprend la main
   const [v3, setV3] = useState(sky3dPref);
   const [shotV, setShotV] = useState(UI.shot3 || 'auto');
+  const [qp, setQp] = useState(q3Pref);
+  const [qe, setQe] = useState(() => q3Eff(q3Pref()));
   const gl = useRef(null);
   const r3 = useRef(null);
+  const box = useRef(null);
+  // (vue hors de l'écran : on ne dessine plus, la batterie dit merci)
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(es => (st.current.hidden = !es[0].isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     if (!v3) return undefined;
-    const r = gl.current && createSky3D(gl.current);
+    const r = gl.current && createSky3D(gl.current, qe);
     if (!r) {
       UI.sky3dOff = true;
       setV3(false);
@@ -1312,11 +1366,43 @@ export function Sky({ sim, compact, lite, short }) {
       r.dispose();
       r3.current = null;
     };
-  }, [v3]);
+  }, [v3, qe]);
   useEffect(() => {
     let raf = 0,
-      fails = 0;
-    const loop = () => {
+      fails = 0,
+      last = 0;
+    // mesure des images (qualité automatique) : moyenne sur 4 s de lecture, vue visible
+    const perf = { n: 0, sum: 0, t0: 0 };
+    const loop = now => {
+      raf = requestAnimationFrame(loop);
+      if (st.current.hidden) return;
+      // (qualité basse : 30 images par seconde suffisent)
+      if (v3 && r3.current && r3.current.fps <= 30 && now - last < 30) return;
+      if (v3 && r3.current && last && (SPEEDS[UI.speed] || 0) > 0 && !document.hidden) {
+        const dt = now - last;
+        if (dt < 500) {
+          perf.n++;
+          perf.sum += dt;
+        }
+        if (!perf.t0) perf.t0 = now;
+        if (now - perf.t0 > 4000 && perf.n > 10) {
+          const avg = perf.sum / perf.n;
+          perf.n = perf.sum = 0;
+          perf.t0 = now;
+          // (moins de 22 images/s : un cran de qualité en moins ; déjà en basse et moins de 15 : retour à la 2D)
+          if (q3Pref() === 'auto' && avg > 45) {
+            if (qe !== 'basse') {
+              UI.q3drop = (UI.q3drop || 0) + 1;
+              setQe(q3Eff('auto'));
+            } else if (avg > 66) {
+              UI.flash = 'Vue 3D trop lourde pour cet appareil : retour à la 2D (le bouton « 3D » la remet).';
+              sky3dPref(false);
+              setV3(false);
+            }
+          }
+        }
+      }
+      last = now;
       try {
         st.current.compact = compact;
         const S0 = UI.sim;
@@ -1331,14 +1417,13 @@ export function Sky({ sim, compact, lite, short }) {
           if (typeof errCapture === 'function') errCapture('vue 3D', e);
           UI.sky3dOff = true;
           setV3(false);
-          return;
+          cancelAnimationFrame(raf);
         }
       }
-      raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [cam, v3]);
+  }, [cam, v3, qe]);
   useEffect(
     () => () => {
       if (AUD.gain) AUD.gain.gain.value = 0;
@@ -1348,10 +1433,11 @@ export function Sky({ sim, compact, lite, short }) {
   if (!sim) return null;
   const pick = G => ((st.current.pick = grpKey(G)), (UI.skyCam = 'grp'), setCam('grp'));
   return (
-    <section className="overflow-hidden rounded-lg bg-slate-900">
+    <section ref={box} className="overflow-hidden rounded-lg bg-slate-900">
       <div className="relative">
         {v3 ? (
           <canvas
+            key={qe}
             ref={gl}
             className={
               'block w-full ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]')
@@ -1456,6 +1542,22 @@ export function Sky({ sim, compact, lite, short }) {
             {(SHOTS.find(a => a[0] === (shotV || 'auto')) || SHOTS[0])[1]}
           </button>
         ) : null}
+        {v3 ? (
+          <button
+            type="button"
+            onClick={() => {
+              const nx = Q3[(Q3.indexOf(qp) + 1) % Q3.length];
+              q3Pref(nx);
+              UI.q3drop = 0;
+              setQp(nx);
+              setQe(q3Eff(nx));
+            }}
+            className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
+            title="Qualité de la 3D : automatique (selon l'appareil et la fluidité) ou imposée"
+          >
+            {'⚙️ ' + (qp === 'auto' ? 'Auto · ' + qe : qe.charAt(0).toUpperCase() + qe.slice(1))}
+          </button>
+        ) : null}
         {UI.sky3dOff && !v3 ? null : (
           <button
             type="button"
@@ -1500,7 +1602,7 @@ export function Sprint3D({ sim, tr, line }) {
   const [run, setRun] = useState(0);
   const [ok, setOk] = useState(true);
   useEffect(() => {
-    const r = gl.current && createSky3D(gl.current);
+    const r = gl.current && createSky3D(gl.current, q3Eff(q3Pref()));
     if (!r) {
       setOk(false);
       return undefined;

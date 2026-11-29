@@ -201,9 +201,12 @@ const HIP = [-0.11, 0.95],
   SHO = [0.29, 1.28],
   BB = [0.02, 0.3],
   HAND = [0.47, 0.95];
-function riderGeos() {
+function riderGeos(lod = 2) {
+  // (finesse : nombre de facettes des roues, des membres et des têtes selon la qualité)
+  const F = [0.55, 0.8, 1][lod];
+  const nS = k => Math.max(3, Math.round(k * F));
   const wheel = x => {
-    const g = new TorusGeometry(0.33, 0.026, 4, 18);
+    const g = new TorusGeometry(0.33, 0.026, 3 + (lod > 0 ? 1 : 0), nS(18));
     g.translate(x, 0.34, 0);
     return g;
   };
@@ -236,7 +239,7 @@ function riderGeos() {
     seg([0.38, 0.8, 0], [0.42, 0.93, 0], 0.024),
   ]);
   // buste (maillot) de la hanche aux épaules
-  const torso = seg([HIP[0] + 0.02, HIP[1] + 0.04, 0], SHO, 0, new CapsuleGeometry(0.15, 0.3, 3, 8));
+  const torso = seg([HIP[0] + 0.02, HIP[1] + 0.04, 0], SHO, 0, new CapsuleGeometry(0.15, 0.3, lod ? 3 : 2, nS(8)));
   torso.scale(1, 1, 1);
   const tz = new BufferGeometry().copy(torso);
   tz.scale(1, 1, 0.92);
@@ -247,14 +250,14 @@ function riderGeos() {
   const shorts = new SphereGeometry(0.16, 8, 6);
   shorts.scale(1.15, 0.85, 1);
   shorts.translate(HIP[0], HIP[1], 0);
-  const head = new SphereGeometry(0.1, 8, 6);
+  const head = new SphereGeometry(0.1, nS(8), nS(6));
   head.translate(SHO[0] + 0.12, SHO[1] + 0.13, 0);
-  const helmet = new SphereGeometry(0.125, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const helmet = new SphereGeometry(0.125, nS(9), nS(6), 0, Math.PI * 2, 0, Math.PI * 0.55);
   helmet.scale(1.3, 0.95, 1);
   helmet.translate(SHO[0] + 0.1, SHO[1] + 0.16, 0);
   // segment unitaire (de 0 à 1 sur y), orienté à chaque image : bras, avant-bras, cuisse, jambe
   const limb = (r1, r2) => {
-    const g = new CylinderGeometry(r2, r1, 1, 6, 1);
+    const g = new CylinderGeometry(r2, r1, 1, nS(6), 1);
     g.translate(0, 0.5, 0);
     return g;
   };
@@ -481,10 +484,57 @@ function sprintRep(st, sim) {
 }
 
 // ---------- la vue ----------
-export function createSky3D(canvas) {
+// Niveaux de qualité : finesse de l'image (pixels, lissage des bords), détail des coureurs, densité du décor,
+// cadence. « basse » pour les appareils modestes (30 images/s), « haute » pour un ordinateur.
+export const QUAL = {
+  basse: {
+    name: 'basse',
+    pr: 1,
+    aa: false,
+    lod: 0,
+    ext: 9,
+    ts: 4,
+    trees: 0.5,
+    fans: 0.5,
+    flags: false,
+    horizon: false,
+    fog: 0.75,
+    fps: 30,
+  },
+  moyenne: {
+    name: 'moyenne',
+    pr: 1.5,
+    aa: true,
+    lod: 1,
+    ext: 11,
+    ts: 3,
+    trees: 0.8,
+    fans: 0.8,
+    flags: true,
+    horizon: true,
+    fog: 0.9,
+    fps: 60,
+  },
+  haute: {
+    name: 'haute',
+    pr: 2,
+    aa: true,
+    lod: 2,
+    ext: 13,
+    ts: 3,
+    trees: 1,
+    fans: 1,
+    flags: true,
+    horizon: true,
+    fog: 1,
+    fps: 60,
+  },
+};
+export function createSky3D(canvas, quality = 'haute') {
+  const QL = QUAL[quality] || QUAL.haute;
   let renderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new WebGLRenderer({ canvas, antialias: QL.aa, powerPreference: 'high-performance' });
   } catch (e) {
     return null; // (pas de WebGL : la vue 2D reste)
   }
@@ -517,9 +567,9 @@ export function createSky3D(canvas) {
     scene.add(m);
     return m;
   })();
-  const world = new Group(); // (décor du tronçon, à l'origine locale)
+  let world = new Group(); // (décor du tronçon, à l'origine locale)
   scene.add(world);
-  const geos = riderGeos();
+  const geos = riderGeos(QL.lod);
   const mat = c => new MeshLambertMaterial({ color: c });
   const CAP = 260;
   const mk = (g, m, cap = CAP) => {
@@ -698,26 +748,19 @@ export function createSky3D(canvas) {
     ONE = new Vector3(1, 1, 1);
 
   // --- tronçon de décor autour du kilomètre c ---
-  function buildChunk(sim, c) {
-    for (const ch of [...world.children]) {
-      world.remove(ch);
-      ch.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
-        // (un objet peut avoir plusieurs matériaux : banderoles, panneaux)
-        for (const m of [].concat(o.material || [])) {
-          if (m.map) m.map.dispose();
-          m.dispose();
-        }
-      });
-    }
+  // Construit par étapes (générateur) : le tronçon suivant se prépare pendant quelques images, quelques
+  // millisecondes à chaque fois, puis remplace l'ancien d'un coup (plus d'à-coup tous les 700 m). Son origine
+  // locale (O) n'est adoptée qu'au remplacement.
+  function* chunkGen(sim, c) {
+    const world = new Group();
+    const res = { world, rotors: [], flags: null, fans: null };
     const R3 = T.R3;
     const k0 = Math.max(0, c - CH_BACK),
       k1 = Math.min(sim.dist + 0.4, c + CH_FWD);
     const o = at3(R3, c);
-    T.ox = o.x;
-    T.oy = o.y;
-    T.oz = o.z;
-    T.ch = { c, k0, k1 };
+    const O = { x: o.x, y: o.y, z: o.z };
+    res.O = O;
+    res.ch = { c, k0, k1 };
     const P = sim.P;
     const iAt = km => clamp(Math.floor(km / STEP), 0, P.n - 1);
     const kms = [];
@@ -735,10 +778,10 @@ export function createSky3D(canvas) {
     const pt = (km, lat, dy) => {
       let b = base.get(km);
       if (!b) base.set(km, (b = at3(R3, km)));
-      return [b.x - Math.sin(b.h) * lat - T.ox, b.y - T.oy + dy, b.z + Math.cos(b.h) * lat - T.oz];
+      return [b.x - Math.sin(b.h) * lat - O.x, b.y - O.y + dy, b.z + Math.cos(b.h) * lat - O.z];
     };
     // ---- terrain : bandes de part et d'autre de la route ----
-    const OFF = [0, 1.5, 3.5, 7, 13, 22, 36, 56, 85, 125, 180, 260, 360];
+    const OFF = [0, 1.5, 3.5, 7, 13, 22, 36, 56, 85, 125, 180, 260, 360].slice(0, QL.ext);
     const tv = [],
       tc = [];
     const col = new Color();
@@ -767,10 +810,11 @@ export function createSky3D(canvas) {
       return col;
     };
     // (grille calculée une fois : un point tous les 15 m et par distance à la route, de chaque côté)
-    const TS = 3;
+    const TS = QL.ts;
     for (const side of [-1, 1]) {
       const grid = [];
       for (let a = 0; a < kms.length; a += TS) {
+        if (a % (TS * 70) === TS * 69) yield;
         const km = kms[a];
         const w = halfW(km);
         const inner = Math.sign(curv[a]) === side && Math.abs(curv[a]) > 1e-5;
@@ -783,6 +827,7 @@ export function createSky3D(canvas) {
           })
         );
       }
+      yield;
       for (let a = 0; a < grid.length - 1; a++) {
         for (let q = 0; q < OFF.length - 1; q++) {
           const A = grid[a][q],
@@ -792,7 +837,7 @@ export function createSky3D(canvas) {
           // (sens des triangles : face visible vers le haut)
           const tri = side > 0 ? [A.p, B.p, C.p, B.p, D.p, C.p] : [A.p, C.p, B.p, B.p, C.p, D.p];
           const slope = Math.abs(B.hh - A.hh) / Math.max(1, Math.abs(B.d - A.d));
-          const cc = colorAt(A.km, (A.d + B.d) / 2, T.oy + (A.p[1] + B.p[1]) / 2, slope);
+          const cc = colorAt(A.km, (A.d + B.d) / 2, O.y + (A.p[1] + B.p[1]) / 2, slope);
           for (const v of tri) {
             tv.push(v[0], v[1], v[2]);
             tc.push(cc.r, cc.g, cc.b);
@@ -800,6 +845,7 @@ export function createSky3D(canvas) {
         }
       }
     }
+    yield;
     const tg = new BufferGeometry();
     tg.setAttribute('position', new Float32BufferAttribute(tv, 3));
     tg.setAttribute('color', new Float32BufferAttribute(tc, 3));
@@ -823,7 +869,7 @@ export function createSky3D(canvas) {
       world.add(sea);
     }
     // montagnes à l'horizon (étapes de montagne) : couleur déjà mêlée au ciel, hors brouillard
-    if (T.mount > 0.25) {
+    if (T.mount > 0.25 && QL.horizon) {
       const mg = [];
       for (let q = 0; q < 26; q++) {
         const hq = dsHash(T.key + 'mt' + q + Math.floor(c / 4));
@@ -841,6 +887,7 @@ export function createSky3D(canvas) {
       );
       world.add(mm);
     }
+    yield;
     // ---- route : bas-côtés, asphalte (ou pavés), lignes ----
     const ribbon = (lo, hi, dy, colF, from = 0, to = kms.length - 1, step = 1) => {
       const v = [],
@@ -870,38 +917,59 @@ export function createSky3D(canvas) {
       cobble = new Color('#8b857c'),
       gravel = new Color('#8f8a7a'),
       white = new Color('#eef2f5');
-    const roadGeo = mergeGeometries([
+    // (une bande par étape : la route se construit en plusieurs images)
+    const roadParts = [];
+    roadParts.push(
       ribbon(
         km => -halfW(km) - 1.2,
         km => -halfW(km),
         0.02,
         () => gravel
-      ),
+      )
+    );
+    yield;
+    roadParts.push(
       ribbon(
         km => halfW(km),
         km => halfW(km) + 1.2,
         0.02,
         () => gravel
-      ),
+      )
+    );
+    yield;
+    roadParts.push(
       ribbon(
         km => -halfW(km),
         km => halfW(km),
         0.06,
         km => (P.surf && P.surf[iAt(km)] ? cobble : asphalt)
-      ),
+      )
+    );
+    yield;
+    roadParts
+      .push
       // lignes de rive et ligne médiane en pointillés (pas sur les pavés ni les routes étroites)
+      ();
+    yield;
+    roadParts.push(
       ribbon(
         km => -halfW(km) + 0.25,
         km => -halfW(km) + 0.4,
         0.08,
         km => (P.surf && P.surf[iAt(km)] ? null : white)
-      ),
+      )
+    );
+    yield;
+    roadParts.push(
       ribbon(
         km => halfW(km) - 0.4,
         km => halfW(km) - 0.25,
         0.08,
         km => (P.surf && P.surf[iAt(km)] ? null : white)
-      ),
+      )
+    );
+    yield;
+    roadParts.push(
       ribbon(
         () => -0.07,
         () => 0.07,
@@ -910,8 +978,10 @@ export function createSky3D(canvas) {
           (P.surf && P.surf[iAt(km)]) || (P.narrow && P.narrow[iAt(km)]) || Math.round(km * 1000) % 10 >= 4
             ? null
             : white
-      ),
-    ]);
+      )
+    );
+    yield;
+    const roadGeo = mergeGeometries(roadParts);
     world.add(new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true })));
     // secteurs pavés : pierres dessinées une à une (texture répétée tous les 2 m), par-dessus la chaussée
     if (P.surf) {
@@ -945,6 +1015,7 @@ export function createSky3D(canvas) {
         world.add(new Mesh(g, new MeshLambertMaterial({ map: cobbleTex(T.wx === 'pluie') })));
       }
     }
+    yield;
     // ---- arbres, maisons, public ----
     const trees = [],
       houses = [],
@@ -959,7 +1030,7 @@ export function createSky3D(canvas) {
         const dens =
           expoAt(km) || village ? 0.01 : T.mount > 0.3 ? (yAbs < 1800 ? 0.55 : yAbs < 2100 ? 0.15 : 0) : 0.18;
         const sea = T.coast && side === -camSide(T, km);
-        if ((hs % 1000) / 1000 < dens) {
+        if ((hs % 1000) / 1000 < dens * QL.trees) {
           const d = side * (halfW(km) + 4 + ((hs >>> 10) % 170));
           const inner = Math.sign(curv[a]) === side && Math.abs(curv[a]) > 1e-5;
           // (pas d'arbre entre la caméra et la route : son côté reste dégagé sur 60 m)
@@ -979,7 +1050,8 @@ export function createSky3D(canvas) {
       const cl0 = (sim.klimbs || []).find(cl => km > cl.end - 3 && km <= cl.end + 0.05);
       const nearTop = cl0 ? 1 - (cl0.end - km) / 3 : 0;
       const dens =
-        toEnd < 0 ? 0 : toEnd < 0.3 ? 4 : toEnd < 1 ? 2 : nearTop ? 0.4 + nearTop * 2.2 : toEnd < 3 ? 0.4 : 0;
+        (toEnd < 0 ? 0 : toEnd < 0.3 ? 4 : toEnd < 1 ? 2 : nearTop ? 0.4 + nearTop * 2.2 : toEnd < 3 ? 0.4 : 0) *
+        QL.fans;
       for (let q = 0; q < Math.floor(dens + ((dsHash('f' + km) % 10) / 10 < dens % 1 ? 1 : 0)); q++) {
         const hq = dsHash(T.key + 'fan' + Math.round(km * 1000) + q);
         const side = hq & 1 ? 1 : -1;
@@ -1025,6 +1097,7 @@ export function createSky3D(canvas) {
       });
       world.add(im);
     }
+    yield;
     if (houses.length) {
       const body = new BoxGeometry(1, 1, 1);
       body.translate(0, 0.5, 0);
@@ -1084,6 +1157,7 @@ export function createSky3D(canvas) {
         world.add(g);
       }
     }
+    yield;
     if (fans.length) {
       // (corps aux couleurs vives, tête à part)
       const fg = new CapsuleGeometry(0.22, 0.8, 2, 6);
@@ -1105,11 +1179,10 @@ export function createSky3D(canvas) {
         im.setColorAt(i, tmpC.set(FC[(hs >>> 3) % FC.length]));
       });
       world.add(im, head);
-      T.fans = { im, head, list: fans };
-    } else T.fans = null;
+      res.fans = { im, head, list: fans };
+    }
     // drapeaux : un spectateur sur quatre en agite un (couleurs vives)
-    T.flags = null;
-    if (fans.length) {
+    if (fans.length && QL.flags) {
       const fl = fans.filter(f => f[2] % 4 === 0);
       if (fl.length) {
         const fgeo = new PlaneGeometry(0.9, 0.6);
@@ -1129,9 +1202,10 @@ export function createSky3D(canvas) {
           return [q, hs];
         });
         world.add(im);
-        T.flags = { im, list };
+        res.flags = { im, list };
       }
     }
+    yield;
     // noms peints sur la route dans les cols (les favoris, « ALLEZ »), tous les 20 à 40 m
     {
       const words = [...sim.favs]
@@ -1194,8 +1268,8 @@ export function createSky3D(canvas) {
         );
       }
     }
+    yield;
     // éoliennes dans les plaines ventées (loin de la route, du côté opposé à la caméra)
-    T.rotors = [];
     for (let a = 0; a < kms.length; a += 40) {
       const km = kms[a];
       if (!expoAt(km)) continue;
@@ -1227,8 +1301,9 @@ export function createSky3D(canvas) {
       // (face au vent, en travers de la route)
       g.rotation.y = -q.h + Math.PI / 2;
       world.add(g);
-      T.rotors.push(rotor);
+      res.rotors.push(rotor);
     }
+    yield;
     // barrières du dernier kilomètre : bâches de couleur et « ALLEZ », rampe métallique
     const fin = sim.dist;
     if (fin - 1 < k1 && fin > k0) {
@@ -1254,7 +1329,8 @@ export function createSky3D(canvas) {
             v.push(...q[k]);
             uv.push(U[k][0], U[k][1]);
           }
-          rails.push(seg(pt(km, side * w, 1.2), pt(kb, side * w, 1.2), 0.035));
+          const r4 = [pt(km, side * w, 1.15), pt(km, side * w, 1.24), pt(kb, side * w, 1.15), pt(kb, side * w, 1.24)];
+          for (const k of [0, 2, 1, 1, 2, 3]) rails.push(...r4[k]);
         }
       }
       const g = new BufferGeometry();
@@ -1262,8 +1338,15 @@ export function createSky3D(canvas) {
       g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
       g.computeVertexNormals();
       world.add(new Mesh(g, new MeshLambertMaterial({ map: bannerTex(), side: DoubleSide })));
-      if (rails.length) world.add(new Mesh(mergeGeometries(rails), new MeshLambertMaterial({ color: '#c9ced6' })));
+      if (rails.length) {
+        // (rampe métallique : une simple bande, vue des deux côtés)
+        const rg = new BufferGeometry();
+        rg.setAttribute('position', new Float32BufferAttribute(rails, 3));
+        rg.computeVertexNormals();
+        world.add(new Mesh(rg, new MeshLambertMaterial({ color: '#c9ced6', side: DoubleSide })));
+      }
     }
+    yield;
     // ---- repères : arches et panneaux ----
     const arch = (km, tex, color, w = 1.0) => {
       if (km < k0 || km > k1) return;
@@ -1281,7 +1364,7 @@ export function createSky3D(canvas) {
       const ban = new Mesh(new BoxGeometry(0.3, 1.3 * w, half * 2 + 0.4), [tm, tm, pm, pm, pm, pm]);
       ban.position.set(0, 5.3, 0);
       grp.add(ban);
-      grp.position.set(q.x - T.ox, q.y - T.oy, q.z - T.oz);
+      grp.position.set(q.x - O.x, q.y - O.y, q.z - O.z);
       grp.rotation.y = -q.h;
       world.add(grp);
     };
@@ -1314,12 +1397,45 @@ export function createSky3D(canvas) {
       const sm = new MeshBasicMaterial({ map: textTex(`${k} km`, '#f5f7fa', '#111', 128, 64) }),
         gm = mat('#ddd');
       const sign = new Mesh(new BoxGeometry(0.1, 0.9, 1.6), [sm, sm, gm, gm, gm, gm]);
-      sign.position.set(q.x - T.ox, q.y - T.oy + 2.1, q.z - T.oz);
+      sign.position.set(q.x - O.x, q.y - O.y + 2.1, q.z - O.z);
       sign.rotation.y = -q.h;
       const post = new Mesh(new CylinderGeometry(0.05, 0.05, 2, 5), mat('#888'));
-      post.position.set(q.x - T.ox, q.y - T.oy + 1, q.z - T.oz);
+      post.position.set(q.x - O.x, q.y - O.y + 1, q.z - O.z);
       world.add(sign, post);
     }
+    return res;
+  }
+  function disposeTree(g) {
+    g.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      // (un objet peut avoir plusieurs matériaux : banderoles, panneaux)
+      for (const m of [].concat(o.material || [])) {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      }
+    });
+  }
+  // adopte un tronçon construit : nouvelle origine (la caméra est décalée d'autant), ancien décor libéré
+  function swapChunk(res) {
+    if (T.camP && T.ox != null) T.camP.add(V1.set(T.ox - res.O.x, T.oy - res.O.y, T.oz - res.O.z));
+    scene.remove(world);
+    disposeTree(world);
+    world = res.world;
+    scene.add(world);
+    T.ox = res.O.x;
+    T.oy = res.O.y;
+    T.oz = res.O.z;
+    T.ch = res.ch;
+    T.fans = res.fans;
+    T.flags = res.flags;
+    T.rotors = res.rotors;
+  }
+  function buildNow(sim, c) {
+    const g = chunkGen(sim, c);
+    let r;
+    do r = g.next();
+    while (!r.done);
+    swapChunk(r.value);
   }
 
   function setupSim(sim) {
@@ -1351,6 +1467,7 @@ export function createSky3D(canvas) {
     hemi.intensity = A.hemi;
     rain.visible = T.wx === 'pluie';
     T.ch = null;
+    T.pend = null;
     T.camP = null;
   }
 
@@ -1359,7 +1476,7 @@ export function createSky3D(canvas) {
     if (!sim || !sim.P) return;
     if (T.sim !== sim) setupSim(sim);
     const R3 = T.R3;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, QL.pr);
     const W = canvas.clientWidth,
       H = canvas.clientHeight;
     if (!W || !H) return;
@@ -1378,10 +1495,32 @@ export function createSky3D(canvas) {
     if (rep) fKm = Math.min(sim.dist, Math.max(...rep.km));
     frameCam(sim, G0, st, frac, fKm, rep, W);
     // tronçon de décor
-    if (!T.ch || Math.abs(st.mid - T.ch.c) > 0.7) {
+    // (saut de caméra hors du tronçon : construit tout de suite ; sinon le suivant se prépare à l'avance, par
+    // petites étapes, et le remplace quand il est prêt)
+    if (!T.ch || st.mid < T.ch.k0 + 0.25 || st.mid > T.ch.k1 - 0.4) {
       const t0 = performance.now();
-      buildChunk(sim, st.mid);
+      T.pend = null;
+      buildNow(sim, st.mid);
       T.buildMs = performance.now() - t0;
+    } else {
+      // (le tronçon suivant est centré un peu devant la caméra : après l'échange, elle est bien à l'intérieur)
+      const dc = st.mid - T.ch.c;
+      if (!T.pend && (dc > 0.5 || dc < -0.6)) T.pend = { gen: chunkGen(sim, st.mid + (dc > 0 ? 0.25 : -0.25)), max: 0 };
+      if (T.pend) {
+        const t0 = performance.now();
+        let r;
+        // (au moins une étape par image, plusieurs si elles sont rapides : 6 ms au plus)
+        do {
+          const t1 = performance.now();
+          r = T.pend.gen.next();
+          T.pend.max = Math.max(T.pend.max, performance.now() - t1);
+        } while (!r.done && performance.now() - t0 < 6);
+        if (r.done) {
+          swapChunk(r.value);
+          T.stepMs = T.pend.max;
+          T.pend = null;
+        }
+      }
     }
     // ---- coureurs ----
     const { nowT, aEase } = layoutBegin(sim, st);
@@ -1567,7 +1706,7 @@ export function createSky3D(canvas) {
       if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
     }
     for (const k of ['arm', 'fore', 'thigh', 'shin', 'shoe']) {
-      I[k].count = nr * 2;
+      I[k].count = k === 'shoe' && !QL.lod ? 0 : nr * 2;
       I[k].instanceMatrix.needsUpdate = true;
       if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
     }
@@ -1699,7 +1838,7 @@ export function createSky3D(canvas) {
     if (padR) camera.setViewOffset(W, H, padR / 2, 0, W, H);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    const fk = (T.atm && T.atm.fog) || 1;
+    const fk = ((T.atm && T.atm.fog) || 1) * QL.fog;
     const camD = T.camP.distanceTo(V2.set(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz));
     scene.fog.near = (200 + camD) * fk;
     scene.fog.far = (1300 + camD * 2) * fk;
@@ -1811,7 +1950,14 @@ export function createSky3D(canvas) {
   }
   return {
     draw,
-    stats: () => ({ buildMs: T.buildMs, rotors: (T.rotors || []).length, flags: T.flags ? T.flags.list.length : 0 }),
+    fps: QL.fps,
+    stats: () => ({
+      buildMs: T.buildMs,
+      stepMs: T.stepMs,
+      rotors: (T.rotors || []).length,
+      flags: T.flags ? T.flags.list.length : 0,
+      quality: QL.name,
+    }),
 
     dispose() {
       renderer.dispose();

@@ -661,7 +661,7 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     d'objet (InstancedMesh) ; décor reconstruit par tronçons de 4 km autour de la caméra avec une origine locale
     (précision des flottants). Mesures (rendu logiciel, sans carte graphique) : ≈ 1 ms de calcul par image,
     25 à 60 ms par tronçon de décor (tous les 700 m). three.js ajoute ≈ 560 Ko à la page. Test tests/ui_3d.py
-    (plat, pavés, montagne, ordinateur et téléphone). Prochaine étape : réglage de qualité.
+    (plat, pavés, montagne, ordinateur et téléphone). Les cinq étapes prévues sont faites.
   - Retransmission en 3D, étape 2 (coureurs) : silhouettes complètes (cadre aux couleurs du vélo de l'équipe, roues,
     guidon, selle ; maillot avec bandes latérales, cuissard, casque, visage, bras et avant-bras jusqu'aux cocottes,
     cuisses, jambes et chaussures), tenue tirée du nom de l'équipe (toujours la même), maillot jaune du leader.
@@ -694,6 +694,16 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     l'écran d'arrivée (vue 3D choisie), avec la même trace que les couloirs : téléobjectif sur la ligne face aux
     sprinteurs, puis caméra de la ligne, de côté, au ralenti dans les 35 derniers mètres (« RALENTI ») ; la
     route continue 500 m après la ligne. Test : le sprint est rejoué en 3D (tests/ui_3d.py).
+  - Retransmission en 3D, étape 5 (qualité et fluidité) : trois niveaux de qualité (basse : 30 images/s, pixels
+    natifs, sans lissage des bords, coureurs moins facettés, décor allégé ; moyenne ; haute), choisis
+    automatiquement d'après l'appareil (cœurs, mémoire, téléphone) puis ajustés en jeu : si les images tardent
+    (moins de 22 par seconde sur 4 s de lecture), un cran de moins ; déjà en basse et moins de 15 : retour à la 2D
+    avec un message. Bouton « ⚙️ » pour imposer un niveau. Le décor du tronçon suivant se prépare par petites
+    étapes (générateur, 6 ms au plus par image) puis remplace l'ancien d'un coup avec sa nouvelle origine : plus
+    d'à-coup tous les 700 m (plus longue étape 4 à 18 ms en rendu logiciel, contre 25 à 60 ms d'un bloc avant).
+    Plus de dessin quand la vue n'est pas à l'écran. La 3D devient la vue par défaut si l'appareil a WebGL et
+    n'est pas classé « basse » (un choix déjà fait reste). Test : préparation du décor par étapes et bouton de
+    qualité (tests/ui_3d.py) ; toute la suite de l'interface passe avec la 3D par défaut.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
