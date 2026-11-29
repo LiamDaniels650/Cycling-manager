@@ -72,6 +72,7 @@ function analyse(file) {
     ts.forEachChild(n, c => visit(c, atLoad && !isFnBody(n)));
   };
   for (const st of sf.statements) {
+    if (ts.isImportDeclaration(st)) continue; // (les imports existants ne sont pas des utilisations)
     if (ts.isFunctionDeclaration(st) && st.name) decls.set(st.name.text, 'function');
     else if (ts.isClassDeclaration(st) && st.name) decls.set(st.name.text, 'class');
     else if (ts.isVariableStatement(st)) {
@@ -176,20 +177,32 @@ for (const f of [...todo, ...mods]) {
     }
     for (const p of edits.sort((x, y) => y - x)) src = src.slice(0, p) + 'export ' + src.slice(p);
   }
-  // imports : ce que le fichier utilise et qui est déclaré dans un autre module
-  const imp = new Map();
+  // imports : seulement ce que le fichier utilise À SON CHARGEMENT et qui vient d'un autre module (ces liens-là
+  // ne forment jamais de cycle : l'ancien ordre du moteur les respectait déjà). Ce qui ne sert qu'à l'appel passe
+  // par les globales exposées une fois tout chargé (un import créerait des cycles et un ordre d'évaluation faux) ;
+  // ces dépendances-là sont listées en tête du module, pour rester lisibles.
+  const imp = new Map(),
+    late = new Map();
   for (const nm of a.used) {
     const o = owner.get(nm);
     if (o && o !== f && willBeMod.has(o) && !a.decls.has(nm)) {
       const t = './' + path.basename(target(o));
-      (imp.get(t) || imp.set(t, new Set()).get(t)).add(nm);
+      const M = a.load.has(nm) ? imp : late;
+      (M.get(t) || M.set(t, new Set()).get(t)).add(nm);
     }
   }
   src = src.replace(/^import \{[^}]*\} from '\.\/[^']+';\n/gm, ''); // (imports régénérés)
-  const head = [...imp.entries()]
+  src = src.replace(/^\/\/ À l'appel, depuis d'autres modules :.*\n(?:\/\/   .*\n)*/m, '');
+  const lateTxt = [...late.entries()]
     .sort((x, y) => (x[0] < y[0] ? -1 : 1))
-    .map(([t, s]) => `import { ${[...s].sort().join(', ')} } from '${t}';`)
+    .map(([t, s]) => `//   ${t.slice(2)} : ${[...s].sort().join(', ')}`)
     .join('\n');
+  const head = [
+    ...[...imp.entries()]
+      .sort((x, y) => (x[0] < y[0] ? -1 : 1))
+      .map(([t, s]) => `import { ${[...s].sort().join(', ')} } from '${t}';`),
+    ...(lateTxt ? ["// À l'appel, depuis d'autres modules :", lateTxt] : []),
+  ].join('\n');
   if (head) {
     // après le commentaire d'en-tête du fichier, s'il y en a un
     const m = src.match(/^(\/\*[\s\S]*?\*\/\n|(?:\/\/[^\n]*\n)+)/);

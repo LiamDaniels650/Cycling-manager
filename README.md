@@ -36,68 +36,70 @@ Règles d'architecture, vérifiées par des tests :
 ```
 src/
   engine/                 moteur (exécutable aussi dans Node pour les tests)
+                          socle classique (scripts partagés : paramètres, hasard, état S, identifiants)
     01-util.js            hasard reproductible (graine), formats de temps/argent
-    02-data.js            données de référence : caractéristiques, nations, archétypes, ordres, barèmes
     03-world.js           génération des coureurs et des équipes, nouvelle partie
-    04-calendar.js        calendrier, profils d'étapes, météo, vent
-    05-physics.js         capacité d'un coureur, vitesse, aspiration
-    06-race-setup.js      sélection, consignes et plans de course des équipes IA
-    07-tactics.js         obéissance, radio, ordres conditionnels, DS auto, attaques, poursuites, bordures
-    08-stage-sim.js       simulation d'une étape en ligne, pas de 30 s (simTick et ses étapes)
-    09-stage-finish.js    sommets des côtes, arrivées, classement de l'étape, watts et records de puissance
     10-time-trials.js     contre-la-montre individuels et par équipes
-    11-results.js         résultats, classements, palmarès, primes
-    12-season.js          semaine, finances, staff, sponsor, fin de saison
-    13-people.js          brouillard d'information, académie, marché, relations entre coureurs
-    14-press.js           presse, interviews, notoriété de l'équipe, popularité des coureurs
-    15-equipment.js       équipementiers : marques, effets en course, contrats et offres
-    16-career.js          carrière du DS : réputation, offres d'emploi, changement d'équipe, licenciement
-    17-commentary.js      commentateur, moments forts, réponses radio selon le caractère (sans toucher au hasard de la course)
-    18-assistant.js       adjoint : décisions automatiques de gestion (boutons « Auto » et délégation hebdomadaire)
-    19-economy.js         difficulté, contrat du sponsor (renégocié tous les 2-3 ans), revalorisations salariales
-    20-ai-season.js       stratégie de saison des équipes IA : objectif (général, sprints, classiques), Grand Tour visé, style
-    21-planner.js         planificateur de saison (programme de courses par coureur, jours de course, planification auto)
-    22-goals.js           objectifs personnels des coureurs (suivi pendant la saison, effet sur le moral)
-    23-gear.js            matériel du jour (roues, pneus) selon le profil et la météo ; reconnaissances de parcours
     24-worlds.js          Championnats du monde par sélections nationales (maillot arc-en-ciel) ; légendes (score de palmarès)
-    25-titles.js          titres de champion national, bilan individuel de fin de saison
-    26-mercato.js         journal du mercato (transferts, signatures, départs, retraites) et rumeurs de presse
-    27-raceplus.js        course : plan d'alimentation, barres en poche, alliances de poursuite, résumé d'étape
-    28-image.js           image de l'équipe (identité construite par les résultats) et ses effets
-    29-ai-economy.js      économie des équipes IA (budget selon le standing, masse salariale, standing qui évolue)
-    52-commentary.js      le résumé du commentateur à la fin de chaque étape (lecture seule des relevés d'étape)
-    53-replay.js          rejeux des arrivées (reconstitution des solitaires, podiums conservés pour le film)
-    54-moments.js         moments décisifs au détail (sommets, descentes, pavés), consignes, bordures
     55-directors.js       directeurs adverses : caractère, mémoire, objectifs, offres, presse, carrousel
-    56-prep.js            préparation : stages, tests d'effort, entraîneur en chef, statistiques de forme
-    57-academy-plus.js    académie : centre de formation, prospection ciblée, journée de détection, anciens
-    58-equipment-plus.js  équipement : roues, pneus, nutrition, secondes, mécaniciens, soufflerie, adaptation
-    59-legacy.js          héritage du directeur (dynastie, panthéon, distinctions) ; événements de la vue du ciel
-    60-locker.js          vestiaire : caractères, capitaine, ambitions ciblées, promesses, parrainage, réunions
-    61-negotiation.js     négociations : agents, coureurs courtisés, clauses, contre-propositions
-    62-physio.js          préparation physique : périodisation, laboratoire, santé typée, déplacements, chaleur
-    63-racereal.js        course plus vraie : délais et gruppetto, radio-course, abandons tactiques
-    64-metier.js          métier : visibilité TV et sponsor, Jeux olympiques, motivation à domicile
-    65-reglement.js       règlement : calendrier des transferts, néo-pros, salaire minimum, antidopage
-    66-monde.js           monde qui évolue : courses, sponsors, faillites, réformes de l'UCI
-    67-staff.js           staff en personnages : postes, compétences, caractères, débauchage, adjoint
-    68-reserve.js         équipe de développement (réserve) : places, âge limite, espoirs avec les pros
-    69-notes.js           notes des coureurs après chaque étape et sur la course (attendu contre obtenu)
-    70-scouting.js        réseau de recrutement : missions (zone, profil, âge, salaire), rapports, recommandations
-    71-facilities.js      installations : centre de performance, service médical, logistique, soufflerie, analyse
-    72-board.js           direction du club : président, projet sur trois saisons, confiance, réunions et demandes
-    73-mental.js          caractère caché : grands rendez-vous et professionnalisme, découverts peu à peu
-    74-news.js            monde du vélo : fil d'actualité, rivalité de la saison, classement des directeurs
-    75-identity.js        identité des équipes de l'ordinateur : projet, super-équipe, recrutement ciblé
-    76-ttpacing.js        contre-la-montre : allures, limite du jour, réserve et défaillances, intermédiaires
-    77-fresh.js           fraîcheur mentale sur la saison, coupure
-    78-tactics-review.js  bilan tactique d'une étape et d'une course par étapes
-    modules/              modules ES (exports explicites, fonctions internes privées), regroupés par esbuild et
-                          ajoutés après le moteur classique (tools/bundle_modules.mjs) ; migration progressive
+    modules/              tout le reste : modules ES (exports explicites, fonctions internes privées, imports de ce
+                          qui sert au chargement ; dépendances à l'appel listées en tête), regroupés par esbuild
+                          après le socle (tools/bundle_modules.mjs, conversion : tools/modularize.js)
+      02-data.js            données de référence : caractéristiques, nations, archétypes, ordres, barèmes
+      04-calendar.js        calendrier, profils d'étapes, météo, vent
+      05-physics.js         capacité d'un coureur, vitesse, aspiration
+      06-race-setup.js      sélection, consignes et plans de course des équipes IA
+      07-tactics.js         obéissance, radio, ordres conditionnels, DS auto, attaques, poursuites, bordures
+      08-stage-sim.js       simulation d'une étape en ligne, pas de 30 s (simTick et ses étapes)
+      09-stage-finish.js    sommets des côtes, arrivées, classement de l'étape, watts et records de puissance
+      11-results.js         résultats, classements, palmarès, primes
+      12-season.js          semaine, finances, staff, sponsor, fin de saison
+      13-people.js          brouillard d'information, académie, marché, relations entre coureurs
+      14-press.js           presse, interviews, notoriété de l'équipe, popularité des coureurs
+      15-equipment.js       équipementiers : marques, effets en course, contrats et offres
+      16-career.js          carrière du DS : réputation, offres d'emploi, changement d'équipe, licenciement
+      17-commentary.js      commentateur, moments forts, réponses radio selon le caractère (sans toucher au hasard de la course)
+      18-assistant.js       adjoint : décisions automatiques de gestion (boutons « Auto » et délégation hebdomadaire)
+      19-economy.js         difficulté, contrat du sponsor (renégocié tous les 2-3 ans), revalorisations salariales
+      20-ai-season.js       stratégie de saison des équipes IA : objectif (général, sprints, classiques), Grand Tour visé, style
+      21-planner.js         planificateur de saison (programme de courses par coureur, jours de course, planification auto)
+      22-goals.js           objectifs personnels des coureurs (suivi pendant la saison, effet sur le moral)
+      23-gear.js            matériel du jour (roues, pneus) selon le profil et la météo ; reconnaissances de parcours
+      25-titles.js          titres de champion national, bilan individuel de fin de saison
+      26-mercato.js         journal du mercato (transferts, signatures, départs, retraites) et rumeurs de presse
+      27-raceplus.js        course : plan d'alimentation, barres en poche, alliances de poursuite, résumé d'étape
+      28-image.js           image de l'équipe (identité construite par les résultats) et ses effets
+      29-ai-economy.js      économie des équipes IA (budget selon le standing, masse salariale, standing qui évolue)
+      52-commentary.js      le résumé du commentateur à la fin de chaque étape (lecture seule des relevés d'étape)
+      53-replay.js          rejeux des arrivées (reconstitution des solitaires, podiums conservés pour le film)
+      54-moments.js         moments décisifs au détail (sommets, descentes, pavés), consignes, bordures
+      56-prep.js            préparation : stages, tests d'effort, entraîneur en chef, statistiques de forme
+      57-academy-plus.js    académie : centre de formation, prospection ciblée, journée de détection, anciens
+      58-equipment-plus.js  équipement : roues, pneus, nutrition, secondes, mécaniciens, soufflerie, adaptation
+      59-legacy.js          héritage du directeur (dynastie, panthéon, distinctions) ; événements de la vue du ciel
+      60-locker.js          vestiaire : caractères, capitaine, ambitions ciblées, promesses, parrainage, réunions
+      61-negotiation.js     négociations : agents, coureurs courtisés, clauses, contre-propositions
+      62-physio.js          préparation physique : périodisation, laboratoire, santé typée, déplacements, chaleur
+      63-racereal.js        course plus vraie : délais et gruppetto, radio-course, abandons tactiques
+      64-metier.js          métier : visibilité TV et sponsor, Jeux olympiques, motivation à domicile
+      65-reglement.js       règlement : calendrier des transferts, néo-pros, salaire minimum, antidopage
+      66-monde.js           monde qui évolue : courses, sponsors, faillites, réformes de l'UCI
+      67-staff.js           staff en personnages : postes, compétences, caractères, débauchage, adjoint
+      68-reserve.js         équipe de développement (réserve) : places, âge limite, espoirs avec les pros
+      69-notes.js           notes des coureurs après chaque étape et sur la course (attendu contre obtenu)
+      70-scouting.js        réseau de recrutement : missions (zone, profil, âge, salaire), rapports, recommandations
+      71-facilities.js      installations : centre de performance, service médical, logistique, soufflerie, analyse
+      72-board.js           direction du club : président, projet sur trois saisons, confiance, réunions et demandes
+      73-mental.js          caractère caché : grands rendez-vous et professionnalisme, découverts peu à peu
+      74-news.js            monde du vélo : fil d'actualité, rivalité de la saison, classement des directeurs
+      75-identity.js        identité des équipes de l'ordinateur : projet, super-équipe, recrutement ciblé
+      76-ttpacing.js        contre-la-montre : allures, limite du jour, réserve et défaillances, intermédiaires
+      77-fresh.js           fraîcheur mentale sur la saison, coupure
+      78-tactics-review.js  bilan tactique d'une étape et d'une course par étapes
+      98-worker.js          Web Worker : état dérivé recalculé à chaque reprise (stateRestored), traitement des demandes
+      99-migration.js       mise à niveau des anciennes sauvegardes (champ S.v) — toujours en dernier
       journal.js          journal de partie ; actions du joueur en course (liveAct), notées pour rejouer l'étape
       reflexes.js         réflexes de l'équipe : plan de course conditionnel réglé au briefing, appliqué en course
-    98-worker.js          Web Worker : état dérivé recalculé à chaque reprise (stateRestored), traitement des demandes
-    99-migration.js       mise à niveau des anciennes sauvegardes (champ S.v) — toujours en dernier
   ui/                     couche d'application (entre l'écran React et le moteur)
     01-core.js            sauvegardes (saveText, IndexedDB, copies), navigation, modales
     02-team.js            actions sur l'effectif, la fiche coureur, la négociation, l'académie
@@ -615,6 +617,14 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
+  - Moteur en modules : 77 des 83 fichiers classiques convertis en modules ES (tools/modularize.js, analyse par
+    l'analyseur de TypeScript : un fichier devient module si rien du socle ne l'utilise au chargement et s'il ne
+    déclare aucune variable réaffectée ailleurs). Chaque module exporte seulement ce qui sert ailleurs ; ses autres
+    fonctions sont privées. Il importe ce qu'il utilise au chargement ; ce qui ne sert qu'à l'appel passe par les
+    globales exposées une fois tout chargé (des imports créeraient des cycles et un mauvais ordre d'évaluation) et
+    est listé en tête du module. Restent classiques les six fichiers du socle partagé (paramètres, hasard et état S,
+    identifiants, crochet des chronos, registre des courses, coalitions), réaffectés partout, y compris par les
+    tests et le Web Worker. Simulation identique (empreinte), tous les tests passent.
   - Technique :
     - performances mesurées (profil d'une saison, chronomètres par étape de la boucle) : pas de point chaud, le
       moteur est déjà sobre (capacités calculées une fois par groupe et par pas) ; ≈ 40 s par saison sur le

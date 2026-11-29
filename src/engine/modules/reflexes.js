@@ -4,6 +4,10 @@
    consignes, vérifiés à chaque pas de la course pour l'équipe du joueur (reflexTick, dans simStep : donc dans la
    série de hasard de l'étape, et rejoués à l'identique), notés dans la radio et dans sim.reflexLog pour le bilan.
    Ils passent par les ordres habituels (teamOrder, applyRadio en « consigne ») : les coureurs peuvent désobéir. */
+// À l'appel, depuis d'autres modules :
+//   07-tactics.js : applyRadio
+//   08-stage-sim.js : effOrder, gapSec, log
+//   journal.js : teamOrder
 
 export const REFLEX = {
   chase: {

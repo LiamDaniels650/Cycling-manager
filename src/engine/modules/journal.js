@@ -5,6 +5,13 @@
    l'identique hors du jeu (tools/replay.js), pour retrouver la cause d'un défaut signalé par le joueur.
    Le journal (S.journal) garde, d'une session à l'autre, un fil court de la partie : départs et bilans d'étape
    de mes coureurs, ordres donnés, signalements. Lecture seule pour la simulation. */
+// À l'appel, depuis d'autres modules :
+//   07-tactics.js : applyRadio, obeyCheck, tryEchelon
+//   08-stage-sim.js : log
+//   11-results.js : gcList
+//   17-commentary.js : radioReply
+//   27-raceplus.js : allyBreak, allyDecide, allyRequest, climbOrder, finalAuto, sprintOrder
+//   30-radio.js : askAnswer, negoAsk, pactBreak
 
 const JOURNAL_MAX = 300;
 export function journalAdd(kind, txt, data) {
