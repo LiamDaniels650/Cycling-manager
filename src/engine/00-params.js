@@ -98,9 +98,10 @@ const R = {
   cobbleBlowN: 12, // final d'une classique pavée : seul un groupe d'au moins 12 coureurs est dynamité par le plus fort
   cobbleSmall: 0.97, // final d'une classique pavée : un petit groupe de tête roule à l'allure du plus fort sur les pavés
   murPace: 1.1, // mur pavé dans le final d'une classique : allure du plus fort du groupe (part de sa capacité)
-  lastClimbPace: 1.07, // dernière côte d'une classique accidentée : allure du plus fort du groupe des favoris
+  lastClimbPace: 1.04, // dernière côte d'une classique accidentée : allure du plus fort du groupe des favoris
   murFollow: 0.99, // pour suivre une attaque sur un mur pavé, il faut 99 % de la capacité de l'attaquant (95 % ailleurs)
   murAttack: 1.2, // envie d'attaquer d'un leader sur un mur pavé du final (0,6 sur un secteur pavé plat)
+  classicDayVar: 1.3, // classique d'un jour accidentée ou pavée : écart de forme du jour (× celui d'une course par étapes)
   classicMarking: 65, // % du temps où un leader « se regarde » au lieu de chasser un favori parti seul (final de classique)
   mtnChaseK: 0.6, // montagne : marge laissée à l'échappée (écarts mesurés en temps de passage, plus justes en montée)
   summitChaseK: 0.5, // … et pour une arrivée au sommet, marge laissée par les favoris qui visent l'étape
@@ -110,6 +111,12 @@ const R = {
   cutRushPace: 0.88, // allure d'un gruppetto qui risque les délais (part de la capacité médiane du groupe) // échappée sur le plat à plus de 30 km de l'arrivée : allure tenue (part de l'allure de relais)
   flatChaseK: 0.75, // équipes de sprinteurs : marge laissée à l'échappée (part de l'écart toléré d'origine)
   sprintCatchKm: 5, // poursuite des équipes de sprinteurs : reprendre l'échappée vers 5 km de l'arrivée…
+  chaseMisSd: 0.18, // erreur de jugement du peloton sur sa vitesse de reprise (écart type, tiré chaque étape)
+  hesitMis: 0.2, // … au-delà de cette erreur, le peloton « se regarde » quelques minutes dans le final
+  chaseRelaxKm: 20, // … une équipe en avance lève le pied jusqu'à tant de km de son objectif de reprise
+  brkAllInKm: 30, // échappée poursuivie, à moins de tant de km : les échappés roulent à fond…
+  brkAllIn: 0.95, // … à cette part de leur capacité
+  hesitMin: 5, // … pendant tant de minutes de course
   chaseAhead: 2, // … une équipe en avance sur cet objectif (vitesse de reprise > 1,4 × nécessaire) lève le pied
   chaseBehind: 0.85, // … en retard (< 0,7 × nécessaire), elle accélère et engage un rouleur de plus
   pavFinalPace: 0.9, // 30 derniers km d'une classique pavée : allure d'un groupe de tête où personne ne relaie

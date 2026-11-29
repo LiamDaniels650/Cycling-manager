@@ -308,6 +308,13 @@ export function wbalStep(x, P, I, dtS, cold) {
   }
   x.punch = (100 * x.wbal) / W;
 }
+// Effort bref hors du modèle de puissance (sprint intermédiaire, relance après une chute, bordure, contre-attaque
+// d'un moment décisif) : il puise dans la vraie réserve W'bal, en points de jauge (sinon la jauge, recalculée à
+// chaque pas depuis W'bal, effaçait la dépense et l'effort ne coûtait rien).
+export function spendPunch(x, pts) {
+  if (x.wp) x.wbal = Math.max(0, (x.wbal ?? x.wp) - (pts / 100) * x.wp);
+  x.punch = Math.max(0, x.punch - pts);
+}
 // Seuil (CP) estimé d'un coureur en montée (pente 7 %), en watts : sert à l'affichage de la fiche.
 export function riderCP(r) {
   const L = terrStat(r.s, 7, 0, false) * (0.86 + (0.14 * (r.forme || 70)) / 100);

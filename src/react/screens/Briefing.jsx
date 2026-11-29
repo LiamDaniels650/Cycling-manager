@@ -399,6 +399,25 @@ function Plan({ rc, ids }) {
     </Card>
   );
 }
+// Ce que les directeurs adverses ont appris de vos habitudes (80-ds-learn.js) : ils s'y préparent en course.
+function KnownHabits() {
+  const L = dsLearnList();
+  if (!L.length) return null;
+  return (
+    <Card title="🕵️ Vos adversaires vous connaissent">
+      <ul className="space-y-1 text-sm text-slate-200">
+        {L.map(h => (
+          <li key={h.k}>
+            Ils savent que vous aimez <b>{h.lbl}</b> ({h.lv >= 1 ? 'bien connu' : 'ils commencent à le savoir'}).
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-slate-400">
+        Ils s'y préparent en course : changer de tactique peut les surprendre.
+      </p>
+    </Card>
+  );
+}
 // Le plan de course en une ligne : leader, sprinteur, carte libre, et le nombre d'équipiers par rôle.
 // Réflexes de l'équipe (80-reflexes.js) : le plan de course conditionnel, proposé par l'adjoint, modifiable.
 function Reflexes({ rc }) {
@@ -517,6 +536,7 @@ export function Briefing() {
           </Card>
           <StageKeys rc={rc} spec={spec} Pf={Pf} />
           <Orders rc={rc} spec={spec} ids={ids} />
+          {!itt ? <KnownHabits /> : null}
           {!itt ? <Reflexes rc={rc} /> : null}
           {!itt ? <Plan rc={rc} ids={ids} /> : null}
         </div>

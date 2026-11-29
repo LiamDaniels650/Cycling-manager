@@ -56,6 +56,9 @@ function buildStageSim(rc) {
     rc,
     carId: rc.carId == null ? null : rc.carId, // mode carrière : le seul coureur piloté par le joueur
   };
+  // erreur de jugement du peloton pour ce jour (07-tactics.js : chaseProject) : le plus souvent petite, parfois il
+  // croit reprendre l'échappée bien plus vite qu'en réalité
+  sim.chaseMis = clamp(0.05 + gauss() * R.chaseMisSd, -0.2, 0.45);
   // ordres IA
   rc.plan = rc.plan || {};
   for (const T of S.teams) {
@@ -74,7 +77,12 @@ function buildStageSim(rc) {
       const r = S.riders[id];
       const ord = rc.orders[id] || { o: 'protect' };
       // la forme du jour varie davantage quand la fatigue s'accumule (troisième semaine) ; jours sans et maladie
-      const fv = (r.trait === 'regulier' ? 2.5 : 6) * (1 + r.fatigue / 150);
+      // (classique accidentée ou pavée d'un jour : un favori qui coince, un outsider en état de grâce, la forme du
+      // jour y pèse plus que sur une course par étapes)
+      const fv =
+        (r.trait === 'regulier' ? 2.5 : 6) *
+        (1 + r.fatigue / 150) *
+        (rc.specs.length === 1 && spec.type !== 'plat' ? R.classicDayVar : 1);
       const sansJour = rc.specs.length > 1 && rnd() < 0.012 + r.fatigue / 2200;
       const x = {
         r,

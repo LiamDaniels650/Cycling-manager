@@ -1125,6 +1125,39 @@ check(
   check(!!said, `plans adverses dévoilés en course (${said || 'aucun'})`);
   check(!!asked, `votre équipe est appelée à réagir (${asked || 'aucun appel'})`);
 }
+// ---- Directeurs qui apprennent vos habitudes ; efforts brefs qui puisent dans la vraie réserve ----
+{
+  newGame('Learn', 38);
+  check(dsLearned('att') === 0 && dsLearnList().length === 0, 'habitudes : rien de connu en début de partie');
+  S.dsLearn = {
+    season: S.season,
+    n: 20,
+    nf: 0,
+    att: 6,
+    brk: 3,
+    spr: 0,
+    ai: { att: 34, brk: 34, spr: 0 },
+    nai: 340,
+    naif: 0,
+    said: {},
+  };
+  check(
+    dsLearned('att') === 1 && dsLearned('brk') === 0 && dsLearnList().length === 1,
+    'habitudes : une habitude répétée devient connue'
+  );
+  const sim = { dist: 100, carId: null, t: 0, log: [], groups: [] };
+  const G = { pos: 90, riders: [] };
+  const me = { player: true, r: {}, team: S.teams[0], g: G },
+    y = { player: false, energy: 60, g: G, team: S.teams[3], r: {} };
+  G.riders = [me];
+  check(dsLearnFollow(sim, me, y, 'leader', 0.1) >= 0.8, 'habitudes : vos attaques du final sont suivies');
+  S.dsLearn.brk = 16;
+  sim.carId = null;
+  check(dsLearnBreakK(sim, [G]) < 0.7, 'habitudes : moins de marge pour vos échappés');
+  const x = { wp: 20, wbal: 20, punch: 100 };
+  spendPunch(x, 30);
+  check(Math.abs(x.wbal - 14) < 1e-9 && x.punch === 70, 'effort bref : la réserve anaérobie baisse vraiment');
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

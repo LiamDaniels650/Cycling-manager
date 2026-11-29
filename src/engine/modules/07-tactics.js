@@ -570,6 +570,7 @@ export function doAttack(sim, x, opts = {}) {
   NG.noMerge = NG.burst + 1;
   NG.attacker = x;
   x.lastAtt = sim.t;
+  if (!opts.bridge) dsLearnSeeAttack(sim, x, G); // (vos habitudes : 80-ds-learn.js)
   sim.lastAttack = { t: sim.t, id: x.id, fav: sim.favs.has(x.id), gid: G.id, team: x.team.id };
   const followers = [];
   if (!opts.noFollow) {
@@ -613,6 +614,7 @@ export function doAttack(sim, x, opts = {}) {
       if (sim.favs.has(x.id) && eo === 'leader' && !(sim.stageRace && sim.spec.type === 'plat') && !sim.parade)
         want += 0.15;
       if (y.markId === x.id) want = 0.98;
+      want = dsLearnFollow(sim, x, y, eo, want); // (vos attaques dans le final sont connues)
       if (y.energy < 20) want *= 0.3;
       if (rnd() < want) {
         const c = cap(y, g, surf) * (0.96 + rnd() * 0.07);
@@ -624,6 +626,7 @@ export function doAttack(sim, x, opts = {}) {
     const maxF = G.pos < sim.dist * 0.5 ? rint(0, 4) : 6;
     followers.length = Math.min(followers.length, maxF);
     for (const y of followers) moveTo(y, NG);
+    dsLearnFollowed(sim, x, followers);
   }
   const nm = riderName(x.r);
   const fl = followers.length
@@ -660,7 +663,23 @@ export function teamHasAhead(sim, T, G) {
 }
 // Niveau de poursuite d'une équipe dans un groupe ([intensité, nombre de rouleurs]), plan de course compris.
 export function teamChaseLevel(sim, T, G, kmLeft) {
-  const out = teamChaseLevel1(sim, T, G, kmLeft);
+  const out = dsLearnSprint(sim, T, G, teamChaseLevel1(sim, T, G, kmLeft));
+  // « ça se regarde » : les jours où la poursuite a mal calculé (sim.chaseMis), entre 25 et 10 km de l'arrivée,
+  // quand l'échappée garde 30 s à 2 min, les équipes qui chassent rechignent quelques minutes à sacrifier leurs
+  // derniers équipiers ; chacune attend que l'autre roule (pas une poursuite d'urgence pour le général)
+  if (G === sim.pel && out[0] > 0 && out[0] < 0.95 && kmLeft < 25 && kmLeft > 10 && (sim.chaseMis || 0) > R.hesitMis) {
+    const h = sim.hesit;
+    if (!h) {
+      const head = sim.groups.find(H => H.pos > G.pos + 0.05 && H.riders.some(y => !y.fin));
+      const gp = head ? gapSec(head, G) : 0;
+      if (gp > 20 && gp < 120) {
+        sim.hesit = { until: sim.t + R.hesitMin };
+        commentLog(sim, 'Ça se regarde dans le peloton : personne ne veut sacrifier ses derniers équipiers !');
+        highlight(sim, '👀 Le peloton hésite : l’échappée y croit !', false);
+      }
+    }
+    if (sim.hesit && sim.t < sim.hesit.until) return dsGrudgeChase(sim, T, G, [out[0] * 0.55, 1]);
+  }
   // « on ne roule pas pour les autres » : sur un parcours accidenté, quand plusieurs équipes ont intérêt à
   // chasser, chacune laisse parfois les autres faire le travail quelques minutes (pas en cas d'urgence)
   if (
@@ -729,15 +748,24 @@ function chaseProject(sim, G, gap, kmLeft, targetKm, level, nw) {
   const a = H[H.length - 6],
     b = H[H.length - 1];
   if (!a.gap || !b.gap) return [level, nw];
-  const rate = (a.gap - b.gap) / Math.max(1, b.km - a.km); // s repris par km
+  // (le peloton se trompe parfois : un jour il croit reprendre l'échappée plus vite qu'il ne le fait, vent de face
+  // sous-estimé, équipes qui comptent les unes sur les autres ; sim.chaseMis, tiré au départ de l'étape)
+  const mis = sim.chaseMis || 0;
+  const rate = ((a.gap - b.gap) / Math.max(1, b.km - a.km)) * (1 + mis); // s repris par km (tels que perçus)
   const need = gap / Math.max(1, kmLeft - targetKm);
+  // l'erreur se voit tard : l'écart ne fond plus assez vite, la poursuite s'affole (le commentateur le remarque)
+  if (level > 0 && mis > 0.15 && kmLeft < targetKm + 25 && rate / (1 + mis) < need * 0.85 && !sim.misSaid) {
+    sim.misSaid = 1;
+    commentLog(sim, `Le peloton a mal calculé son effort : l'écart ne fond pas assez vite, la poursuite s'affole !`);
+  }
   // au rythme actuel, l'échappée serait reprise bien trop tôt (petite échappée qui faiblit) : le peloton se relève
   // et la laisse respirer (sous 2 min) ou roule au simple tempo, pour la reprendre dans le final
   if (level > 0 && rate > 0.5) {
     const catchAt = kmLeft - gap / rate;
     if (catchAt > targetKm + 20) return gap < 150 ? [0, 0] : [Math.min(level, 0.7), 1];
   }
-  if (level > 0 && rate > need * R.chaseAhead && nw > 1 && kmLeft > targetKm + 20)
+  // (jusqu'à R.chaseRelaxKm de l'objectif : une équipe de sprinteurs en avance garde ses rouleurs pour le final)
+  if (level > 0 && rate > need * R.chaseAhead && nw > 1 && kmLeft > targetKm + R.chaseRelaxKm)
     return [Math.max(0.8, level - 0.04), nw - 1];
   if (level > 0 && rate < need * R.chaseBehind) return [Math.min(0.97, level + 0.04), Math.min(5, nw + 1)];
   return [level, nw];
@@ -818,6 +846,8 @@ function teamChaseLevel0(sim, T, G, kmLeft) {
     const allowed =
       Math.min(300, Math.max(0, (kmLeft - 7) * 4.2)) *
       R.flatChaseK *
+      (1 + (sim.chaseMis || 0) * 0.6) *
+      dsLearnBreakK(sim, ahead) *
       (t === 'vallonne' ? R.hillyChaseK : t === 'punch' ? R.punchChaseK : 1);
     if (gap > allowed * 1.5 + 40) {
       level = 0.97;
@@ -959,7 +989,7 @@ export function tryEchelon(sim) {
   const q = sum(mine.map(x => (x.r.s.pla + (x.r.s.plc || 65)) / 2)) / mine.length;
   for (const x of mine) {
     x.energy -= 4;
-    x.punch = Math.max(0, x.punch - 15);
+    spendPunch(x, 15);
   }
   if (rnd() < clamp(0.15 + (q - 65) / 40 + mine.length * 0.05 + sim.P.wind * 0.08, 0.1, 0.85)) {
     echelon(sim, G, mine[0].team);

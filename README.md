@@ -726,6 +726,25 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Échappées plus vraies : dans les 30 derniers km d'une étape de plaine ou d'une course par étapes, l'échappée
+    poursuivie vide le réservoir (elle roulait comme si elle avait toute l'étape devant elle : 85 % d'énergie à 20 km
+    de l'arrivée) ; le peloton se trompe parfois sur sa vitesse de reprise (erreur tirée chaque jour, R.chaseMisSd),
+    et ces jours-là il « se regarde » quelques minutes entre 25 et 10 km quand l'échappée garde 20 s à 2 min
+    (« personne ne veut sacrifier ses derniers équipiers »). Sur 60 saisons : étapes vallonnées gagnées par
+    l'échappée 36 % → 41 % (Tour réel : 43 %), arrivées en côte 24 % → 25 %, plaine 4 à 5 %, 45 mesures sur 45 dans le réel.
+    Classiques d'un jour accidentées ou pavées : la forme du jour y varie davantage (R.classicDayVar : un favori qui
+    coince, un outsider en état de grâce) et le plus fort impose une allure un peu moins écrasante dans la dernière
+    côte (R.lastClimbPace 1,07 → 1,04) ; les favoris y gagnaient au bord haut de la fourchette réelle.
+  - Réserve anaérobie : les efforts brefs comptés à part (sprint intermédiaire disputé, relance après une chute,
+    tentative de bordure, contre-attaque d'un moment décisif) puisent maintenant dans la vraie réserve W' (spendPunch) ;
+    avant, la jauge était recalculée au pas suivant et la dépense s'effaçait.
+  - Les directeurs adverses apprennent vos habitudes (80-ds-learn.js) : attaquer dans les 15 derniers km, avoir un
+    coureur dans l'échappée, gagner les sprints massifs, comparés à ce que font en moyenne les équipes de l'ordinateur
+    (une habitude ne se remarque que si vous la répétez nettement plus qu'elles). Une habitude connue est annoncée
+    par un directeur dans la presse et la boîte de réception, puis la course s'adapte : les leaders adverses sautent
+    dans la roue de vos attaquants du final, le peloton laisse moins de marge à vos échappés, les équipes vous
+    laissent le poids de la poursuite derrière votre sprinteur. Le briefing rappelle ce qu'ils savent de vous ; la
+    mémoire s'efface à moitié chaque saison.
   - Plans de course de l'ordinateur selon la situation : chaque équipe part de ce qu'elle peut espérer ce jour-là
     (son meilleur coureur sur le terrain du jour, classé parmi tous les partants) avant son style. « Contrôler pour le
     sprint de … » (un des trois meilleurs sprinteurs), « Durcir dans les dernières bosses pour … » (un puncheur parmi

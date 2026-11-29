@@ -73,7 +73,7 @@ export function jerseyOrder(G, kind, sim, c) {
       : x => x.r.s.spr + x.pos * 0.1;
   const sc = new Map(G.riders.map(x => [x, base(x) + (x.aim === kind ? 9 : 0) + gauss() * (kind === 'kom' ? 1.5 : 3)]));
   const ord = G.riders.slice().sort((a, b) => sc.get(b) - sc.get(a));
-  for (const x of ord.slice(0, 2)) if (x.aim === kind) x.punch = Math.max(0, x.punch - 12);
+  for (const x of ord.slice(0, 2)) if (x.aim === kind) spendPunch(x, 12);
   return ord;
 }
 // Points d'un sommet selon la course et la catégorie (arrivée au sommet doublée sur le Tour).

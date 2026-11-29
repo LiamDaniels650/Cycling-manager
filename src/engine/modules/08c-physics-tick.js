@@ -512,7 +512,7 @@ export function incident(sim, x, type) {
       highlight(sim, `🤝 Le peloton attend ${riderName(x.r)} après sa chute`, x.player);
     }
     x.energy = Math.max(0, x.energy - rf(6, 25));
-    x.punch = Math.max(0, x.punch - 30);
+    spendPunch(x, 30);
     if (G.riders.length >= 25 && rnd() < 0.35) {
       // seuls les coureurs juste derrière la chute sont piégés (au plus 25), pour quelques secondes
       const behind = G.riders

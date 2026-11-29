@@ -596,7 +596,7 @@ export function ispOrder(sim, G) {
   cont.sort((a, b) => sc.get(b) - sc.get(a));
   for (const x of cont) {
     x.energy = Math.max(0, x.energy - 2);
-    x.punch = Math.max(0, x.punch - 15);
+    spendPunch(x, 15);
   }
   const head = G === sim.groups.slice().sort((a, b) => b.pos - a.pos)[0];
   if (cont.some(x => x.player) || cont.length >= 2)

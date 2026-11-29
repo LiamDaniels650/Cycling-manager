@@ -179,6 +179,17 @@ export function decideRider(sim, x, ctx) {
   if ((G.ahead || (G === sim.groups[0] && G !== pel)) && (G.riders.length <= 14 || G.pos > pel.pos + 0.5)) {
     const chased = gapSec(G, pel) < Math.max(60, kmLeft * 12);
     let w = kmLeft > 35 && !chased ? 0.8 : 0.88;
+    // le final : poursuivis, les échappés vident le réservoir (ils n'ont rien à garder pour un sprint qu'ils perdraient)
+    // (pas dans une classique d'un jour accidentée ou pavée : son final a sa propre dynamique, réglée à part)
+    if (
+      chased &&
+      kmLeft < R.brkAllInKm &&
+      x.energy > 30 &&
+      G.riders.length <= 10 &&
+      sim.P.finishGrad < 3 &&
+      (sim.stageRace || sim.spec.type === 'plat')
+    )
+      w = R.brkAllIn;
     if (G.riders.length === 1) w += 0.04;
     if (eo === 'save') w = 0;
     // équipier dont le leader est derrière : ne relaie pas
