@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons.jsx';
 import { Html, Effort } from '../ui.jsx';
+import { Sprint3D, sky3dPref } from './Sky.jsx';
 
 // Le final a-t-il commencé (tête à 15 km ou moins, ou arrivée en cours) ?
 export function inFinale(sim) {
@@ -472,6 +473,7 @@ function Photo({ sim }) {
         </span>
         <span className="text-xs text-slate-300">{kind}</span>
       </div>
+      {tr && sky3dPref() ? <Sprint3D sim={sim} tr={tr} line={e => sprintLine(e, tr.riders)} /> : null}
       {tr ? <SprintReplay tr={tr} onDone={done} /> : null}
       <div className={'mt-2 space-y-1.5 ' + (shown ? '' : 'hidden')}>
         {tr ? (

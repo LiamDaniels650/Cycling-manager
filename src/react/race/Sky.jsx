@@ -4,7 +4,7 @@
 // et quelques sons (cloche, foule, radio), désactivables. Dessin sur un canevas, à son propre rythme d'images :
 // la position des groupes est interpolée entre deux pas de la simulation.
 import { useEffect, useRef, useState } from 'react';
-import { createSky3D } from './Sky3D.js';
+import { createSky3D, SHOTS } from './Sky3D.js';
 
 const CAMS = [
   ['auto', '🎬 Réalisateur'],
@@ -1279,7 +1279,7 @@ function drawRider(c, x, px, py, h, sc, yel, t) {
   c.restore();
 }
 // Choix de la vue 3D (gardé dans le navigateur ; lecture seule sans argument).
-function sky3dPref(on) {
+export function sky3dPref(on) {
   try {
     if (on === undefined) return !UI.sky3dOff && localStorage.getItem('dsc_sky3d') === '1';
     localStorage.setItem('dsc_sky3d', on ? '1' : '0');
@@ -1296,6 +1296,7 @@ export function Sky({ sim, compact, lite, short }) {
   const st = useRef({});
   // vue 3D (three.js) : choix gardé d'une course à l'autre ; sans WebGL, ou si elle échoue, la 2D reprend la main
   const [v3, setV3] = useState(sky3dPref);
+  const [shotV, setShotV] = useState(UI.shot3 || 'auto');
   const gl = useRef(null);
   const r3 = useRef(null);
   useEffect(() => {
@@ -1441,6 +1442,20 @@ export function Sky({ sim, compact, lite, short }) {
             </button>
           ))}
         </span>
+        {v3 ? (
+          <button
+            type="button"
+            onClick={() => {
+              const i = SHOTS.findIndex(a => a[0] === (UI.shot3 || 'auto'));
+              UI.shot3 = SHOTS[(i + 1) % SHOTS.length][0];
+              setShotV(UI.shot3);
+            }}
+            className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
+            title="Plan de la caméra 3D : automatique (le réalisateur choisit) ou imposé"
+          >
+            {(SHOTS.find(a => a[0] === (shotV || 'auto')) || SHOTS[0])[1]}
+          </button>
+        ) : null}
         {UI.sky3dOff && !v3 ? null : (
           <button
             type="button"
@@ -1474,5 +1489,70 @@ export function Sky({ sim, compact, lite, short }) {
         </button>
       </div>
     </section>
+  );
+}
+
+// Sprint rejoué en 3D (écran d'arrivée, vue 3D choisie) : téléobjectif sur la ligne face aux sprinteurs, puis caméra
+// de la ligne, de côté, au ralenti dans les 35 derniers mètres ; même trace que les couloirs du sprint.
+export function Sprint3D({ sim, tr, line }) {
+  const gl = useRef(null),
+    ov = useRef(null);
+  const [run, setRun] = useState(0);
+  const [ok, setOk] = useState(true);
+  useEffect(() => {
+    const r = gl.current && createSky3D(gl.current);
+    if (!r) {
+      setOk(false);
+      return undefined;
+    }
+    const FROM = tr.from || 450,
+      SPEED = tr.speed || 3.5,
+      dt = tr.dt || 1;
+    const start = Math.max(
+      0,
+      tr.frames.findIndex(f => Math.min(...f) <= FROM)
+    );
+    const end = tr.frames.length - 1;
+    const st = { compact: true, sprint: { tr, k: start, shot: 'front', line } };
+    let k = start,
+      last = performance.now(),
+      hold = 0,
+      raf = 0;
+    const loop = now => {
+      const dts = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const lead = Math.min(...tr.frames[Math.floor(k)]);
+      const slow = lead < 35;
+      k = Math.min(end, k + (dts * SPEED * (slow ? 0.2 : 1)) / dt);
+      if (k >= end) hold += dts;
+      st.sprint.k = k;
+      st.sprint.slow = slow;
+      st.sprint.shot = slow ? 'ligne' : 'front';
+      try {
+        r.draw(sim, 'tete', st, ov.current);
+      } catch (e) {
+        // (le dessin ne doit jamais casser l'écran d'arrivée)
+      }
+      if (hold < 2) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      r.dispose();
+    };
+  }, [tr, run]);
+  if (!ok) return null;
+  return (
+    <div className="relative mt-2 overflow-hidden rounded-lg bg-slate-950">
+      <canvas ref={gl} className="block h-56 w-full sm:h-72" aria-hidden="true" />
+      <canvas ref={ov} className="absolute inset-0 h-full w-full" aria-label="Sprint rejoué en 3D" role="img" />
+      <button
+        type="button"
+        onClick={() => setRun(run + 1)}
+        className="absolute bottom-9 right-2 rounded-full bg-slate-900/85 px-2.5 py-1 text-xs text-sky-300 ring-1 ring-slate-700"
+      >
+        ↺ Revoir en 3D
+      </button>
+    </div>
   );
 }

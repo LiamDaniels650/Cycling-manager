@@ -84,14 +84,24 @@ export function road3(sim) {
     if (k >= n) return (P.alt[n - 1] || 0) + (P.g[n - 1] || 0) * STEP * 10;
     return P.alt[k] || 0;
   };
-  const N = Math.floor((n * STEP * 1000) / DS) + 1;
+  // (la route continue 500 m après la ligne, tout droit : caméras de l'arrivée, décor après l'arche)
+  const N = Math.floor((n * STEP * 1000 + 500) / DS) + 1;
+  const hEnd = Math.atan2(R.ys[n] - R.ys[n - 1], R.xs[n] - R.xs[n - 1]);
   const x = new Float64Array(N),
     z = new Float64Array(N),
     y = new Float64Array(N),
     h = new Float32Array(N);
   const cl = k => clamp(k, 0, n);
   for (let k = 0; k < N; k++) {
-    const f = Math.min(n - 1e-6, (k * DS) / (STEP * 1000)),
+    const fr = (k * DS) / (STEP * 1000);
+    if (fr > n) {
+      const e = (fr - n) * STEP * 1000;
+      x[k] = R.xs[n] + Math.cos(hEnd) * e;
+      z[k] = R.ys[n] + Math.sin(hEnd) * e;
+      y[k] = altP(n);
+      continue;
+    }
+    const f = Math.min(n - 1e-6, fr),
       i = Math.floor(f),
       t = f - i;
     x[k] = cr(R.xs[cl(i - 1)], R.xs[i], R.xs[cl(i + 1)], R.xs[cl(i + 2)], t);
@@ -386,6 +396,90 @@ function bannerTex() {
   return t;
 }
 
+// ---------- réalisation ----------
+// Plans que le joueur peut imposer (bouton « Plan ») ; « auto » : le réalisateur choisit.
+export const SHOTS = [
+  ['auto', '🎬 Plan auto'],
+  ['helico', '🚁 Hélico'],
+  ['moto', '🏍️ Moto'],
+  ['cote', '🎥 Bord de route'],
+  ['large', '🚁 Plan large'],
+];
+// Le réalisateur : un plan dure 7 à 14 s ; la moto sur une attaque, la caméra fixe au sommet d'un col, la moto
+// devant le groupe dans le dernier kilomètre ; sinon une alternance (hélico, bord de route, plan large, moto ;
+// hélico et moto dans les montées). Nouveau groupe filmé : nouveau plan.
+function pickShot(sim, st, G0, fKm, rep, now, gr) {
+  if (st.sprint) return st.sprint.shot;
+  if (rep) return 'helico';
+  if (UI.shot3 && UI.shot3 !== 'auto') return UI.shot3;
+  if (st.shot === 'fixe' && fKm > st.fixKm + 0.025) st.shotUntil = 0;
+  const att = G0.attacker && G0.burst > 0;
+  if (att && st.shot !== 'moto') st.shotUntil = 0;
+  if (st.shot && now < st.shotUntil && st.shotG === G0) return st.shot;
+  const top = (sim.klimbs || []).find(cl => cl.end - fKm > 0.04 && cl.end - fKm < 0.4);
+  const toFin = sim.dist - fKm;
+  let pick,
+    dur = 9000;
+  if (att) {
+    pick = 'moto';
+    dur = 7000;
+  } else if (top && st.fixKm !== top.end) {
+    pick = 'fixe';
+    dur = 15000;
+    st.fixKm = top.end;
+  } else if (toFin < 1.2) pick = Math.floor(now / 9000) % 2 ? 'moto' : 'helico';
+  else {
+    const seq =
+      Math.abs(gr) >= 0.05 ? ['helico', 'moto', 'helico', 'cote'] : ['helico', 'cote', 'large', 'helico', 'moto'];
+    st.shotN = (st.shotN || 0) + 1;
+    pick = seq[st.shotN % seq.length];
+    dur = 10000 + (st.shotN % 3) * 2000;
+  }
+  st.shot = pick;
+  st.shotUntil = now + dur;
+  st.shotG = G0;
+  return pick;
+}
+// Rejeu du sprint (trace du moteur, 09-stage-finish.js) : chaque coureur dans son couloir, en km ; le temps (st.sprint.k,
+// en images de la trace) est donné par le composant qui joue le sprint.
+function sprintRep(st, sim) {
+  const S0 = st.sprint,
+    tr = S0.tr;
+  if (!S0.lat) {
+    const main = tr.riders.map((r, j) => j).filter(j => !tr.riders[j].lo);
+    const st0 = Math.max(
+      0,
+      tr.frames.findIndex(f => Math.min(...f) <= (tr.from || 450))
+    );
+    const order = tr.lanes || main.sort((a, b) => tr.frames[st0][a] - tr.frames[st0][b]);
+    const laneOf = new Map(order.map((j, q) => [j, q]));
+    tr.riders.forEach((r, j) => {
+      if (r.lo) laneOf.set(j, laneOf.get(tr.riders.findIndex(y => y.id === r.of)) ?? 0);
+    });
+    const n = order.length,
+      sp = Math.min(1.05, 6.4 / Math.max(1, n - 1));
+    S0.lat = tr.riders.map((r, j) => ((laneOf.get(j) ?? 0) - (n - 1) / 2) * sp + (r.lo ? 0.35 : 0));
+    S0.tr2 = { ...tr, events: (tr.events || []).map(e => ({ t: e.t, txt: (S0.line && S0.line(e)) || e.txt || '' })) };
+  }
+  const end = tr.frames.length - 1,
+    k = clamp(S0.k || 0, 0, end),
+    i = Math.floor(k),
+    f = k - i;
+  const d = tr.riders.map((_, j) => tr.frames[i][j] + (tr.frames[Math.min(end, i + 1)][j] - tr.frames[i][j]) * f);
+  const jL = d.indexOf(Math.min(...d));
+  const v = i < end ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / (tr.dt || 1)) * 3.6 : 0;
+  return {
+    tr: S0.tr2,
+    km: d.map(x => sim.dist - x / 1000),
+    t: k * (tr.dt || 1),
+    done: k >= end,
+    name: 'Sprint',
+    kind: 'sprint',
+    v,
+    lat: S0.lat,
+  };
+}
+
 // ---------- la vue ----------
 export function createSky3D(canvas) {
   let renderer;
@@ -460,6 +554,137 @@ export function createSky3D(canvas) {
   }
   // état d'affichage de chaque coureur (position du buste, phase du pédalage) : lissé d'une image à l'autre
   const RS = new Map();
+  // voitures (carrosserie aux couleurs de l'équipe ; vitres, pneus et vélos de rechange sur le toit) et motos
+  const vcol = (g, c2) => {
+    const n = g.attributes.position.count,
+      a = new Float32Array(n * 3);
+    const cc = new Color(c2);
+    for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3);
+    g.setAttribute('color', new BufferAttribute(a, 3));
+    return g;
+  };
+  const bx = (w, h, d, x, y, z) => {
+    const g = new BoxGeometry(w, h, d).toNonIndexed();
+    g.translate(x, y, z);
+    return g;
+  };
+  const carPaint = mergeGeometries([bx(4.4, 0.72, 1.82, 0, 0.62, 0), bx(2.1, 0.08, 1.58, -0.45, 1.58, 0)]);
+  const tire = (x, z) => {
+    const g = new CylinderGeometry(0.33, 0.33, 0.24, 10).toNonIndexed();
+    g.rotateX(Math.PI / 2);
+    g.translate(x, 0.33, z);
+    return g;
+  };
+  const rackBike = z => {
+    const w1 = new TorusGeometry(0.3, 0.025, 4, 12).toNonIndexed();
+    w1.translate(-0.95, 2.05, z);
+    const w2 = new TorusGeometry(0.3, 0.025, 4, 12).toNonIndexed();
+    w2.translate(0.05, 2.05, z);
+    const fr = bx(1.0, 0.04, 0.04, -0.45, 2.2, z);
+    return mergeGeometries([w1, w2, fr]);
+  };
+  const carDark = mergeGeometries([
+    vcol(bx(2.2, 0.56, 1.66, -0.4, 1.26, 0), '#1c2733'),
+    vcol(tire(1.4, 0.82), '#111'),
+    vcol(tire(1.4, -0.82), '#111'),
+    vcol(tire(-1.4, 0.82), '#111'),
+    vcol(tire(-1.4, -0.82), '#111'),
+    vcol(bx(0.06, 0.4, 1.4, -0.45, 1.8, 0), '#2b2f36'),
+    vcol(rackBike(0.45), '#222'),
+    vcol(rackBike(0), '#222'),
+    vcol(rackBike(-0.45), '#222'),
+  ]);
+  const motoG = (() => {
+    const w = x => {
+      const g = new TorusGeometry(0.3, 0.07, 5, 14).toNonIndexed();
+      g.translate(x, 0.32, 0);
+      return vcol(g, '#141414');
+    };
+    const pilot = new CapsuleGeometry(0.2, 0.45, 2, 6).toNonIndexed();
+    pilot.rotateZ(-0.3);
+    pilot.translate(0.05, 1.15, 0);
+    const cam = new CapsuleGeometry(0.2, 0.42, 2, 6).toNonIndexed();
+    cam.rotateZ(0.25);
+    cam.translate(-0.55, 1.25, 0);
+    const helm = x => {
+      const g = new SphereGeometry(0.15, 7, 5).toNonIndexed();
+      g.translate(x, 1.62, 0);
+      return vcol(g, '#f5f5f5');
+    };
+    return mergeGeometries([
+      w(0.75),
+      w(-0.75),
+      vcol(bx(1.6, 0.42, 0.4, 0, 0.62, 0), '#2a2f38'),
+      vcol(pilot, '#e8edf2'),
+      vcol(cam, '#e8edf2'),
+      helm(0.12),
+      helm(-0.5),
+      vcol(bx(0.42, 0.3, 0.26, -0.3, 1.55, 0.25), '#111'),
+    ]);
+  })();
+  const V = {
+    body: mk(carPaint, mat('#ffffff'), 60),
+    dark: mk(carDark, new MeshLambertMaterial({ vertexColors: true }), 60),
+    moto: mk(motoG, new MeshLambertMaterial({ vertexColors: true, flatShading: true }), 20),
+  };
+  V.body.instanceColor = new InstancedBufferAttribute(new Float32Array(60 * 3), 3);
+  function placeVehicles(sim, ext) {
+    const R3 = T.R3,
+      P = sim.P;
+    let nc = 0,
+      nm = 0;
+    const at = (im, k, km, lat) => {
+      const q = at3(R3, km, lat);
+      dummy.position.set(q.x - T.ox, q.y - T.oy + 0.02, q.z - T.oz);
+      dummy.rotation.set(0, -q.h, Math.atan(q.gr));
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      im.setMatrixAt(k, dummy.matrix);
+    };
+    const car = (km, lat, col) => {
+      if (nc >= 60 || km < 0.05) return;
+      at(V.body, nc, km, lat);
+      at(V.dark, nc, km, lat);
+      V.body.setColorAt(nc, tmpC.set(col || '#cbd5e1'));
+      nc++;
+    };
+    const moto = (km, lat) => {
+      if (nm >= 20 || km > sim.dist - 0.03) return;
+      at(V.moto, nm++, km, lat);
+    };
+    for (const e of ext) {
+      const hw = P.narrow && P.narrow[clamp(Math.floor(e.rear / STEP), 0, P.n - 1)] ? 2.4 : 4;
+      const side = -(camSide(T, e.rear) || 1) * hw * 0.4;
+      // (plus de voitures dans le dernier kilomètre : elles sont déviées avant la ligne)
+      const noCars = sim.dist - e.rear < 1.1;
+      if (e.n >= 12) {
+        // peloton : voiture rouge de la direction de course, puis les voitures des équipes les plus représentées
+        const cnt = new Map();
+        for (const x of e.xs) cnt.set(x.team, (cnt.get(x.team) || 0) + 1);
+        const teams = [...cnt.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(a => a[0]);
+        if (!noCars) {
+          car(e.rear - 0.028, side, '#c62828');
+          teams.forEach((tm, i) => car(e.rear - 0.042 - i * 0.012, side, tm.color));
+        }
+        // motos des photographes près de la tête
+        moto(e.front + 0.004, -side * 1.9);
+      } else {
+        // petit groupe : voiture neutre jaune et voiture de l'équipe du premier ; moto de la télévision devant
+        if (!noCars) {
+          car(e.rear - 0.022, side, '#f2c94c');
+          car(e.rear - 0.036, side, e.xs[0] && e.xs[0].team.color);
+        }
+        if (T.shot !== 'moto') moto(e.front + 0.022, side * 0.6);
+      }
+    }
+    V.body.count = V.dark.count = nc;
+    V.moto.count = nm;
+    for (const im of [V.body, V.dark, V.moto]) im.instanceMatrix.needsUpdate = true;
+    V.body.instanceColor.needsUpdate = true;
+  }
   const T = { sim: null, ch: null };
   const tmpC = new Color();
   const dummy = new Object3D();
@@ -1143,11 +1368,13 @@ export function createSky3D(canvas) {
       renderer.setSize(W, H, false);
     }
     const frac = fracNow();
-    const G0 = focusGroup(sim, cam, st);
+    let G0 = focusGroup(sim, cam, st);
+    // (rejeu du sprint : la course est finie, plus aucun groupe en route ; un groupe fictif sur la ligne)
+    if (!G0 && st.sprint) G0 = { riders: [], speed: 0, pos: sim.dist, fake: true };
     if (!G0) return;
     st.G0 = G0;
-    let fKm = Math.min(sim.dist, ipos(G0, frac));
-    const rep = replayOf(st);
+    let fKm = G0.fake ? sim.dist : Math.min(sim.dist, ipos(G0, frac));
+    const rep = st.sprint ? sprintRep(st, sim) : replayOf(st);
     if (rep) fKm = Math.min(sim.dist, Math.max(...rep.km));
     frameCam(sim, G0, st, frac, fKm, rep, W);
     // tronçon de décor
@@ -1162,6 +1389,7 @@ export function createSky3D(canvas) {
     const k0 = st.mid - 1.4,
       k1 = st.mid + 1.4;
     const placed = []; // [coureur, point de la route, groupe, maillot jaune, coureur du rejeu]
+    const ext = []; // (étendue de chaque groupe à l'image : pour les voitures et les motos)
     const wp = []; // (position à l'image, alignée sur placed)
     const groups = [];
     const H0 = live(sim)
@@ -1172,12 +1400,15 @@ export function createSky3D(canvas) {
       const gKm = ipos(G, frac);
       if (gKm < k0 - 0.3 || gKm > k1 + 0.3) continue;
       const { xs, n, wid, pts } = layoutGroup(sim, G, gKm, st, nowT, aEase);
-      let front = null;
+      let front = null,
+        rear = Infinity;
       for (const { x, rp } of pts) {
         const p = at3(R3, rp.abs, rp.lat);
         placed.push([x, p, G, x.id === leaderId]);
         if (!front || rp.abs > front.abs) front = { abs: rp.abs, p };
+        rear = Math.min(rear, rp.abs);
       }
+      if (front) ext.push({ G, n, front: front.abs, rear, xs });
       const kind = G === H0 && G !== pelG ? 'tete' : G === pelG ? 'pel' : G.pos > pelG.pos ? 'chasse' : 'retard';
       if (front) groups.push({ front, wid, n, kind, mine: xs.some(y => y.player), G, focus: G === G0 });
     }
@@ -1191,7 +1422,7 @@ export function createSky3D(canvas) {
           r: null,
           _n: r.n,
         };
-        const p = at3(R3, rep.km[j], ((j % 3) - 1) * 0.9);
+        const p = at3(R3, rep.km[j], rep.lat ? rep.lat[j] : ((j % 3) - 1) * 0.9);
         placed.push([x, p, null, false, r]);
       });
     }
@@ -1361,6 +1592,8 @@ export function createSky3D(canvas) {
         T.fans.head.instanceMatrix.needsUpdate = true;
       }
     }
+    // ---- voitures des directeurs sportifs et motos ----
+    placeVehicles(sim, ext);
     // ---- caméra hélicoptère ----
     // (point visé : le milieu du cadrage 2D ; en plan trop large, le groupe filmé lui-même)
     const want3 = st.span > 110 && !rep ? fKm - 0.012 : st.mid;
@@ -1393,20 +1626,83 @@ export function createSky3D(canvas) {
       const ground = at3(R3, st.tk3 + along).y + terrainH(T, st.tk3 + along, lat);
       cy = Math.max(cy, ground + Math.min(12, 2 + dist * 0.25));
     }
-    const cp = new Vector3(cx - T.ox, cy - T.oy, cz - T.oz);
-    if (!T.camP || T.camP.distanceTo(cp) > 600) T.camP = cp.clone();
-    else T.camP.lerp(cp, 0.12);
+    // ---- réalisation : le plan du moment (hélicoptère, moto, côté, plan large, caméra fixe ; sprint) ----
+    const shot = pickShot(sim, st, G0, fKm, rep, nowT, tgt.gr);
+    let cpos = [cx, cy, cz],
+      look = [tgt.x, lookY, tgt.z],
+      fov = 38,
+      ease = 0.12;
+    const S = st.cs >= 0 ? 1 : -1;
+    const ground = (km, lat) => at3(R3, km).y + (Math.abs(lat) > 5 ? terrainH(T, km, lat) : 0);
+    const onRoad = (km, lat, hgt) => {
+      const q = at3(R3, km, lat);
+      return [q.x, Math.max(q.y, ground(km, lat)) + hgt, q.z];
+    };
+    if (shot === 'moto') {
+      // moto devant le groupe, sur le côté, qui filme les coureurs de face
+      const ahead = clamp(0.012 + span3 / 9000, 0.012, 0.03);
+      cpos = onRoad(fKm + ahead, S * 3, 2.1);
+      const q = at3(R3, fKm - 0.006);
+      look = [q.x, q.y + 1.0, q.z];
+      fov = 30;
+      ease = 0.3;
+    } else if (shot === 'cote') {
+      // travelling latéral, à hauteur d'homme, le long du groupe
+      cpos = onRoad(st.tk3, S * 15, 3.2);
+      look = [tgt.x, tgt.y + 1, tgt.z];
+      fov = 34;
+      ease = 0.2;
+    } else if (shot === 'large') {
+      const d2 = clamp(dist * 1.7, 40, 170);
+      cpos = [
+        tgt.x + Math.cos(az) * Math.cos(0.6) * d2,
+        lookY + Math.sin(0.6) * d2,
+        tgt.z + Math.sin(az) * Math.cos(0.6) * d2,
+      ];
+      cpos[1] = Math.max(cpos[1], ground(st.tk3, S * 30) + 30);
+    } else if (shot === 'fixe') {
+      // caméra posée au sommet (ou dans un virage), en léger contrebas du bord de la route : le groupe arrive vers elle
+      cpos = onRoad(st.fixKm, S * 7, 3.4);
+      const q = at3(R3, fKm - 0.004);
+      look = [q.x, q.y + 1, q.z];
+      fov = 24;
+      ease = 1;
+    } else if (shot === 'front') {
+      // sprint : téléobjectif sur la ligne, face aux coureurs (sous la banderole de l'arche)
+      cpos = onRoad(sim.dist + 0.06, 0, 3.2);
+      const q = at3(R3, fKm - 0.01);
+      look = [q.x, q.y + 1, q.z];
+      // (téléobjectif : l'image couvre une dizaine de mètres de haut à la distance du premier, comme à la télévision)
+      const D = Math.max(8, (sim.dist + 0.06 - fKm) * 1000);
+      fov = clamp((2 * Math.atan(5 / D) * 180) / Math.PI, 2.5, 34);
+      ease = 1;
+    } else if (shot === 'ligne') {
+      // sprint : caméra de la ligne d'arrivée, de côté, au ras du sol
+      // (juste après la ligne, au-dessus des barrières et à côté du poteau de l'arche)
+      cpos = onRoad(sim.dist + 0.004, S * (T.wRoad + 2.2), 2.4);
+      const q = at3(R3, sim.dist);
+      look = [q.x, q.y + 0.9, q.z];
+      fov = 34;
+      ease = 1;
+    }
+    const cp = new Vector3(cpos[0] - T.ox, cpos[1] - T.oy, cpos[2] - T.oz);
+    // (changement de plan : coupe franche, comme à la télévision)
+    if (!T.camP || T.camP.distanceTo(cp) > 600 || T.shot !== shot) T.camP = cp.clone();
+    else T.camP.lerp(cp, ease);
+    T.shot = shot;
+    camera.fov = fov;
     camera.position.copy(T.camP);
-    camera.lookAt(tgt.x - T.ox, lookY - T.oy, tgt.z - T.oz);
+    camera.lookAt(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz);
     camera.aspect = W / H;
     // (sur grand écran, le classement des écarts occupe la droite : le groupe est cadré dans la partie libre)
-    const padR = !st.compact && W >= 600 && !rep ? 200 : 0;
+    const padR = !st.compact && W >= 600 && !rep && shot === 'helico' ? 200 : 0;
     if (padR) camera.setViewOffset(W, H, padR / 2, 0, W, H);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     const fk = (T.atm && T.atm.fog) || 1;
-    scene.fog.near = (200 + dist) * fk;
-    scene.fog.far = (1300 + dist * 2) * fk;
+    const camD = T.camP.distanceTo(V2.set(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz));
+    scene.fog.near = (200 + camD) * fk;
+    scene.fog.far = (1300 + camD * 2) * fk;
     // pluie : un bloc de 60 m autour du point visé, qui descend (et revient en haut)
     if (rain.visible) {
       rain.position.set(tgt.x - T.ox - 30, lookY - T.oy - 5, tgt.z - T.oz - 30);
@@ -1491,6 +1787,27 @@ export function createSky3D(canvas) {
     );
     drawLabels(c, labels, used, W);
     drawHud(c, W, H, sim, cam, st, fKm, G0, rep);
+    // (« habillage » télé : le plan en cours, en bas à droite ; RALENTI pendant le ralenti du sprint)
+    const TAG = {
+      helico: '🚁 HÉLICO',
+      moto: '🏍️ MOTO',
+      cote: '🎥 BORD DE ROUTE',
+      large: '🚁 PLAN LARGE',
+      fixe: '📷 CAMÉRA FIXE',
+      front: "📷 LIGNE D'ARRIVÉE",
+      ligne: '⏱️ RALENTI',
+    };
+    const tg = st.sprint && st.sprint.slow ? '⏱️ RALENTI' : TAG[shot];
+    if (tg) {
+      c.font = '700 11px "Barlow Semi Condensed", sans-serif';
+      const tw = c.measureText(tg).width + 14;
+      c.fillStyle = st.sprint && st.sprint.slow ? 'rgba(220,38,38,0.9)' : 'rgba(15,19,26,0.75)';
+      c.fillRect(W - tw - 8, H - 26, tw, 18);
+      c.fillStyle = '#f5f7fa';
+      c.textBaseline = 'middle';
+      c.fillText(tg, W - tw - 1, H - 16.5);
+      c.textBaseline = 'alphabetic';
+    }
   }
   return {
     draw,

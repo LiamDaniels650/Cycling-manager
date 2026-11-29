@@ -661,7 +661,7 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     d'objet (InstancedMesh) ; décor reconstruit par tronçons de 4 km autour de la caméra avec une origine locale
     (précision des flottants). Mesures (rendu logiciel, sans carte graphique) : ≈ 1 ms de calcul par image,
     25 à 60 ms par tronçon de décor (tous les 700 m). three.js ajoute ≈ 560 Ko à la page. Test tests/ui_3d.py
-    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
+    (plat, pavés, montagne, ordinateur et téléphone). Prochaine étape : réglage de qualité.
   - Retransmission en 3D, étape 2 (coureurs) : silhouettes complètes (cadre aux couleurs du vélo de l'équipe, roues,
     guidon, selle ; maillot avec bandes latérales, cuissard, casque, visage, bras et avant-bras jusqu'aux cocottes,
     cuisses, jambes et chaussures), tenue tirée du nom de l'équipe (toujours la même), maillot jaune du leader.
@@ -683,6 +683,17 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     trois derniers kilomètres des cols, public de plus en plus dense jusqu'au sommet, drapeaux qui s'agitent, noms
     des favoris et « ALLEZ » peints sur la route ; relief modéré pour les côtes hors montagne. Tout est tiré
     d'empreintes de l'étape : le décor est le même à chaque visionnage.
+  - Retransmission en 3D, étape 4 (réalisation télé) : un réalisateur choisit le plan (7 à 15 s chacun, coupe
+    franche) : hélicoptère, moto devant le groupe qui filme les coureurs de face, travelling de bord de route,
+    plan large, caméra fixe posée au sommet des cols (le groupe arrive vers elle) ; la moto sur une attaque, la
+    moto et l'hélicoptère dans le dernier kilomètre ; bouton « Plan » pour imposer un plan ; habillage télé (le
+    plan en cours en bas à droite). Voitures et motos : voiture rouge de la direction de course et voitures des
+    équipes les plus représentées derrière le peloton (carrosserie aux couleurs de l'équipe, vélos de rechange sur
+    le toit), voiture neutre jaune et voiture de l'équipe derrière l'échappée, moto de la télévision devant,
+    motos des photographes près de la tête ; plus de voitures dans le dernier kilomètre. Sprint rejoué en 3D sur
+    l'écran d'arrivée (vue 3D choisie), avec la même trace que les couloirs : téléobjectif sur la ligne face aux
+    sprinteurs, puis caméra de la ligne, de côté, au ralenti dans les 35 derniers mètres (« RALENTI ») ; la
+    route continue 500 m après la ligne. Test : le sprint est rejoué en 3D (tests/ui_3d.py).
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le

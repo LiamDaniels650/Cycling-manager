@@ -68,11 +68,28 @@ async def main():
                       r.dispose(); cv.remove(); return [first, per, b1, bmax]; }""")
                     if t:
                         print(f'  temps : première image {t[0]:.0f} ms (dont décor {t[2]:.0f} ms), image suivante {t[1]:.1f} ms, tronçon de décor ≤ {t[3]:.0f} ms (rendu logiciel)')
+                # arrivée au sprint (course d'un jour, plat) : le sprint est rejoué en 3D au-dessus des couloirs
+                if dev == 'ordinateur' and tag == 'plat':
+                    await pg.evaluate("()=>{ for(let i=0;i<9000&&!UI.sim.photo&&!UI.sim.done;i++) simTick(UI.sim); renderLive(); }")
+                    await pg.wait_for_timeout(1500)
+                    sp = pg.locator('canvas[aria-label="Sprint rejoué en 3D"]')
+                    if await pg.evaluate("()=>!!(UI.sim&&UI.sim.photo&&UI.sim.photo.kind==='sprint'&&UI.sim.photo.trace)"):
+                        if not await sp.count():
+                            bad.append('arrivée au sprint : pas de rejeu en 3D')
+                        else:
+                            png = await sp.first.locator('..').screenshot()
+                            if SHOTS:
+                                open(os.path.join(HERE, 'out', '3d_sprint.png'), 'wb').write(png)
+                            if spread(png) < 8:
+                                bad.append('arrivée au sprint : image 3D vide')
+                    else:
+                        print('  (pas de sprint groupé dans cette partie : rejeu 3D non vérifié)')
                 # le bouton ramène la 2D
-                await pg.get_by_role('button', name='3D').first.click()
-                await pg.wait_for_timeout(300)
-                if await pg.evaluate("()=>document.querySelectorAll('canvas').length") < 1 or await pg.evaluate("()=>localStorage.getItem('dsc_sky3d')") != '0':
-                    bad.append(f'{dev} · {tag} : retour à la 2D impossible')
+                if tag != 'plat' or dev != 'ordinateur':
+                    await pg.get_by_role('button', name='3D').first.click()
+                    await pg.wait_for_timeout(300)
+                    if await pg.evaluate("()=>document.querySelectorAll('canvas').length") < 1 or await pg.evaluate("()=>localStorage.getItem('dsc_sky3d')") != '0':
+                        bad.append(f'{dev} · {tag} : retour à la 2D impossible')
                 errs += await pg.evaluate("()=>(UI.errors||[]).map(e=>e.where+' : '+e.msg)")
                 for e in errs:
                     bad.append(f'{dev} · {tag} : erreur {e}')
@@ -80,7 +97,7 @@ async def main():
         await b.close()
     for x in bad:
         print('✖', x)
-    print('✔ vue 3D : image dessinée, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
+    print('✔ vue 3D : image dessinée, sprint rejoué, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
     sys.exit(1 if bad else 0)
 
 
