@@ -1329,7 +1329,7 @@ function q3Pref(v) {
 function q3Eff(pref) {
   if (pref !== 'auto') return pref;
   const order = ['basse', 'moyenne', 'haute'];
-  return order[Math.max(0, order.indexOf(autoTier()) - (UI.q3drop || 0))];
+  return order[clamp(order.indexOf(autoTier()) - (UI.q3drop || 0), 0, 2)];
 }
 const ZOOMS = [0.5, 0.75, 1, 1.15, 1.6, 2.3, 3.5];
 export function Sky({ sim, compact, lite, short }) {
@@ -1390,7 +1390,12 @@ export function Sky({ sim, compact, lite, short }) {
           perf.n = perf.sum = 0;
           perf.t0 = now;
           // (moins de 22 images/s : un cran de qualité en moins ; déjà en basse et moins de 15 : retour à la 2D)
-          if (q3Pref() === 'auto' && avg > 45) {
+          // (au contraire, plus de 50 images/s en continu : un cran de plus, sauf si on a déjà dû baisser)
+          if (q3Pref() === 'auto' && avg < 20 && qe !== 'haute' && !UI.q3down) {
+            UI.q3drop = (UI.q3drop || 0) - 1;
+            setQe(q3Eff('auto'));
+          } else if (q3Pref() === 'auto' && avg > 45) {
+            UI.q3down = true;
             if (qe !== 'basse') {
               UI.q3drop = (UI.q3drop || 0) + 1;
               setQe(q3Eff('auto'));
@@ -1440,7 +1445,8 @@ export function Sky({ sim, compact, lite, short }) {
             key={qe}
             ref={gl}
             className={
-              'block w-full ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]')
+              // (en 3D, un peu plus haute qu'en 2D : sur téléphone, une image trop plate rend les coureurs minuscules)
+              'block w-full ' + (short ? 'h-56' : compact ? 'h-64' : lite ? 'h-56 sm:h-64' : 'h-80 xl:h-[26rem]')
             }
             aria-hidden="true"
           />
@@ -1621,9 +1627,10 @@ export function Sprint3D({ sim, tr, line }) {
       hold = 0,
       raf = 0;
     const loop = now => {
-      const dts = Math.min(0.1, (now - last) / 1000);
+      // (l'heure donnée par le navigateur à l'image peut précéder la précédente mesure : jamais de temps négatif)
+      const dts = clamp((now - last) / 1000, 0, 0.1);
       last = now;
-      const lead = Math.min(...tr.frames[Math.floor(k)]);
+      const lead = Math.min(...tr.frames[clamp(Math.floor(k), 0, end)]);
       const slow = lead < 35;
       k = Math.min(end, k + (dts * SPEED * (slow ? 0.2 : 1)) / dt);
       if (k >= end) hold += dts;

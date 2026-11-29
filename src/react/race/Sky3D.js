@@ -39,6 +39,8 @@ import {
   PlaneGeometry,
   CanvasTexture,
   RepeatWrapping,
+  PCFShadowMap,
+  ACESFilmicToneMapping,
   LineSegments,
   LineBasicMaterial,
   DoubleSide,
@@ -336,6 +338,52 @@ function textTex(lines, bg, fg, w = 256, h = 64, deco) {
   return t;
 }
 
+// Textures de grain : herbe (brins, nuances) et bitume (gravillons), proches du blanc pour ne faire que moduler
+// les couleurs du décor (chaque tronçon a les siennes : elles sont libérées avec lui).
+const TEX = {
+  grass() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#e8e8e8';
+    c.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 1400; i++) {
+      const h = dsHash('g' + i);
+      const x = h % 128,
+        y = (h >>> 7) % 128,
+        l = 72 + ((h >>> 14) % 34);
+      c.strokeStyle = `hsl(${80 + ((h >>> 20) % 30)},${20 + ((h >>> 3) % 25)}%,${l}%)`;
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (((h >>> 9) % 5) - 2), y - 2 - ((h >>> 12) % 4));
+      c.stroke();
+    }
+    const t = new CanvasTexture(cv);
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  },
+  asphalt() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#ededed';
+    c.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 2600; i++) {
+      const h = dsHash('a' + i);
+      const l = 70 + ((h >>> 14) % 40);
+      c.fillStyle = `hsl(220,4%,${l}%)`;
+      c.fillRect(h % 128, (h >>> 7) % 128, 1 + ((h >>> 21) % 2), 1);
+    }
+    const t = new CanvasTexture(cv);
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  },
+};
 // pavés : pierres irrégulières (plus sombres et luisantes sous la pluie) ; une texture répétée
 function cobbleTex(wet) {
   const cv = document.createElement('canvas');
@@ -430,9 +478,10 @@ function pickShot(sim, st, G0, fKm, rep, now, gr) {
     pick = 'fixe';
     dur = 15000;
     st.fixKm = top.end;
-  } else if (toFin < 1.2) {
-    pick = 'helico';
-    dur = 20000;
+  } else if (toFin < 3) {
+    // (final : l'hélicoptère pour voir les trains se placer, la moto pour voir les sprinteurs de face)
+    pick = st.shot === 'helico' ? 'moto' : 'helico';
+    dur = pick === 'moto' ? 7000 : 11000;
   } else {
     // (surtout l'hélicoptère, qui montre tout le groupe ; de temps en temps un plan rapproché, court)
     const seq = Math.abs(gr) >= 0.05 ? ['helico', 'helico', 'moto'] : ['helico', 'large', 'helico', 'cote'];
@@ -491,6 +540,8 @@ function sprintRep(st, sim) {
 export const QUAL = {
   basse: {
     name: 'basse',
+    shadow: 0,
+    grain: false,
     pr: 1,
     aa: false,
     lod: 0,
@@ -505,6 +556,8 @@ export const QUAL = {
   },
   moyenne: {
     name: 'moyenne',
+    shadow: 1024,
+    grain: true,
     pr: 1.5,
     aa: true,
     lod: 1,
@@ -519,7 +572,9 @@ export const QUAL = {
   },
   haute: {
     name: 'haute',
-    pr: 2,
+    shadow: 2048,
+    grain: true,
+    pr: 2.5,
     aa: true,
     lod: 2,
     ext: 13,
@@ -542,6 +597,14 @@ export function createSky3D(canvas, quality = 'haute') {
   }
   if (!renderer.getContext()) return null;
   renderer.outputColorSpace = SRGBColorSpace;
+  // (rendu des couleurs façon télévision : contrastes doux, ciel et maillots qui ne « brûlent » pas)
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  // (vraies ombres portées par le soleil, en qualité moyenne et haute)
+  if (QL.shadow) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+  }
   const scene = new Scene();
   scene.background = SKY.clone();
   scene.fog = new Fog(SKY.clone(), 260, 1500);
@@ -550,6 +613,13 @@ export function createSky3D(canvas, quality = 'haute') {
   scene.add(hemi);
   const sun = new DirectionalLight('#fff3dd', 1.9);
   sun.position.set(-0.5, 1, 0.35);
+  if (QL.shadow) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(QL.shadow, QL.shadow);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun.target);
+  }
   scene.add(sun);
   // pluie : traits qui tombent autour de la caméra
   const rain = (() => {
@@ -569,6 +639,9 @@ export function createSky3D(canvas, quality = 'haute') {
     scene.add(m);
     return m;
   })();
+  // (textures de grain créées une fois par vue et partagées par tous les tronçons : jamais libérées avec eux)
+  const TXS = QL.grain ? { grass: TEX.grass(), asphalt: TEX.asphalt() } : { grass: null, asphalt: null };
+  for (const t of Object.values(TXS)) if (t) t.userData.shared = true;
   let world = new Group(); // (décor du tronçon, à l'origine locale)
   scene.add(world);
   const geos = riderGeos(QL.lod);
@@ -601,6 +674,9 @@ export function createSky3D(canvas, quality = 'haute') {
   };
   I.shadow.renderOrder = 1;
   I.ring.renderOrder = 2;
+  // (avec les vraies ombres, les coureurs les projettent ; sinon une tache sombre sous chaque vélo)
+  for (const k of Object.keys(I)) if (k !== 'shadow' && k !== 'ring') I[k].castShadow = !!QL.shadow;
+  I.shadow.visible = !QL.shadow;
   for (const k of ['frame', 'torso', 'accent', 'shorts', 'helmet', 'arm', 'thigh', 'ring']) {
     I[k].instanceColor = new InstancedBufferAttribute(new Float32Array(I[k].instanceMatrix.count * 3), 3);
   }
@@ -852,7 +928,19 @@ export function createSky3D(canvas, quality = 'haute') {
     tg.setAttribute('position', new Float32BufferAttribute(tv, 3));
     tg.setAttribute('color', new Float32BufferAttribute(tc, 3));
     tg.computeVertexNormals();
-    world.add(new Mesh(tg, new MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+    if (QL.grain) {
+      // (grain de l'herbe : texture répétée tous les 6 m, multipliée par les couleurs du terrain)
+      const pa = tg.attributes.position.array,
+        uvA = new Float32Array((pa.length / 3) * 2);
+      for (let i = 0, j = 0; i < pa.length; i += 3, j += 2) {
+        uvA[j] = ((pa[i] + O.x) / 6) % 1000;
+        uvA[j + 1] = ((pa[i + 2] + O.z) / 6) % 1000;
+      }
+      tg.setAttribute('uv', new BufferAttribute(uvA, 2));
+    }
+    const terr = new Mesh(tg, new MeshLambertMaterial({ vertexColors: true, flatShading: true, map: TXS.grass }));
+    terr.receiveShadow = !!QL.shadow;
+    world.add(terr);
     // sol lointain (sous le terrain, jusqu'à l'horizon)
     const ground = new Mesh(
       new PlaneGeometry(8000, 8000),
@@ -893,7 +981,8 @@ export function createSky3D(canvas, quality = 'haute') {
     // ---- route : bas-côtés, asphalte (ou pavés), lignes ----
     const ribbon = (lo, hi, dy, colF, from = 0, to = kms.length - 1, step = 1) => {
       const v = [],
-        cc = [];
+        cc = [],
+        uvs = [];
       for (let a = from; a < to; a += step) {
         const b = Math.min(to, a + step);
         const ka = kms[a],
@@ -904,14 +993,25 @@ export function createSky3D(canvas, quality = 'haute') {
           p2 = pt(ka, hi(ka), dy),
           p3 = pt(kb, lo(kb), dy),
           p4 = pt(kb, hi(kb), dy);
-        for (const q of [p1, p2, p3, p2, p4, p3]) {
+        const U = [
+          [lo(ka) / 3, ((ka * 1000) / 3) % 1000],
+          [hi(ka) / 3, ((ka * 1000) / 3) % 1000],
+          [lo(kb) / 3, ((kb * 1000) / 3) % 1000],
+          [hi(kb) / 3, ((kb * 1000) / 3) % 1000],
+        ];
+        // (pas de couture quand la coordonnée repart à 0 : le segment garde la même origine)
+        if (U[2][1] < U[0][1]) U[2][1] = U[3][1] = U[0][1] + ((kb - ka) * 1000) / 3;
+        [p1, p2, p3, p2, p4, p3].forEach((q, n) => {
           v.push(q[0], q[1], q[2]);
           cc.push(ca.r, ca.g, ca.b);
-        }
+          const u = U[[0, 1, 2, 1, 3, 2][n]];
+          uvs.push(u[0], u[1]);
+        });
       }
       const g = new BufferGeometry();
       g.setAttribute('position', new Float32BufferAttribute(v, 3));
       g.setAttribute('color', new Float32BufferAttribute(cc, 3));
+      g.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
       g.computeVertexNormals();
       return g;
     };
@@ -984,7 +1084,9 @@ export function createSky3D(canvas, quality = 'haute') {
     );
     yield;
     const roadGeo = mergeGeometries(roadParts);
-    world.add(new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true })));
+    const roadM = new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true, map: TXS.asphalt }));
+    roadM.receiveShadow = !!QL.shadow;
+    world.add(roadM);
     // secteurs pavés : pierres dessinées une à une (texture répétée tous les 2 m), par-dessus la chaussée
     if (P.surf) {
       const v = [],
@@ -1412,7 +1514,7 @@ export function createSky3D(canvas, quality = 'haute') {
       if (o.geometry) o.geometry.dispose();
       // (un objet peut avoir plusieurs matériaux : banderoles, panneaux)
       for (const m of [].concat(o.material || [])) {
-        if (m.map) m.map.dispose();
+        if (m.map && !m.map.userData.shared) m.map.dispose();
         m.dispose();
       }
     });
@@ -1679,7 +1781,9 @@ export function createSky3D(canvas, quality = 'haute') {
         const z = sd ? -1 : 1;
         const k2 = nr * 2 + sd;
         // jambe : pédalier (manivelle de 17 cm), genou trouvé par deux segments de 46 cm
-        const a = rs.ph + sd * Math.PI;
+        // (vu du côté gauche, le vélo va vers la droite : la pédale tourne dans le sens des aiguilles d'une montre,
+        // l'angle décroît ; avant, il croissait et tout le peloton pédalait en arrière)
+        const a = -rs.ph + sd * Math.PI;
         const hip = SCR.a.set(hx, hy - 0.02, 0.1 * z);
         const foot = SCR.b.set(BB[0] + Math.cos(a) * 0.17, BB[1] + Math.sin(a) * 0.17, 0.13 * z);
         const knee = joint(hip, foot, 0.46, 1, 0.3, V1);
@@ -1884,6 +1988,21 @@ export function createSky3D(canvas, quality = 'haute') {
         F.im.setMatrixAt(i, dummy.matrix);
       });
       F.im.instanceMatrix.needsUpdate = true;
+    }
+    if (QL.shadow) {
+      // (ombres : la zone couverte suit le point visé, à la taille du plan)
+      const L0 = V2.set(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz);
+      sun.target.position.copy(L0);
+      sun.position.set(L0.x - 60, L0.y + 120, L0.z + 42);
+      const ext2 = clamp(span3 * 0.75 + 12, 20, 160);
+      const sc2 = sun.shadow.camera;
+      if (sc2.right !== ext2) {
+        sc2.left = sc2.bottom = -ext2;
+        sc2.right = sc2.top = ext2;
+        sc2.near = 1;
+        sc2.far = 400;
+        sc2.updateProjectionMatrix();
+      }
     }
     renderer.render(scene, camera);
     // ---- surimpression : étiquettes, jauges, bandeaux (mêmes dessins que la 2D) ----

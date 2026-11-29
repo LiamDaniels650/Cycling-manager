@@ -711,6 +711,13 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     visait jusqu'à 160 m derrière le peloton, qui sortait de l'image ; (3) cadrage : tout le groupe filmé (sa
     longueur réelle + marge), plus de zoom serré par défaut sur téléphone, vue plus plongeante ; le réalisateur
     reste surtout sur l'hélicoptère (20 s), plans rapprochés courts (6 s) ; pluie dessinée devant la caméra.
+  - Retransmission 3D, réglages pour téléphone (objectif : iPhone 16e fluide et joli) : pédalage dans le bon sens
+    (l'angle de la manivelle tournait à l'envers : tout le peloton pédalait en arrière) ; rendu des couleurs
+    « télé » (ACES) ; vraies ombres portées par le soleil en qualité moyenne et haute (la zone d'ombre suit le plan) ;
+    grain de l'herbe et du bitume (textures créées une fois par vue) ; qualité qui monte d'un cran si l'appareil tient
+    plus de 50 images/s (une seule fois si elle a dû baisser), « haute » jusqu'à 2,5 pixels par point ; vue 3D plus
+    haute dans le final sur téléphone ; dans les 3 derniers km, l'hélicoptère et la moto alternent ; rejeu du sprint :
+    plus de temps négatif entre deux images (pouvait planter).
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
