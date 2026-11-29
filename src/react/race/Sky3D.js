@@ -20,6 +20,7 @@ import {
   Float32BufferAttribute,
   Mesh,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   MeshBasicMaterial,
   InstancedMesh,
   InstancedBufferAttribute,
@@ -35,10 +36,13 @@ import {
   CylinderGeometry,
   ConeGeometry,
   CircleGeometry,
+  IcosahedronGeometry,
   RingGeometry,
   PlaneGeometry,
   CanvasTexture,
   RepeatWrapping,
+  LinearFilter,
+  BackSide,
   PCFShadowMap,
   ACESFilmicToneMapping,
   LineSegments,
@@ -264,6 +268,9 @@ function riderGeos(lod = 2) {
     return g;
   };
   const shoe = new BoxGeometry(0.2, 0.05, 0.065);
+  // lunettes de soleil, sous le casque
+  const glasses = new BoxGeometry(0.05, 0.045, 0.21);
+  glasses.translate(SHO[0] + 0.21, SHO[1] + 0.14, 0);
   const shadow = new CircleGeometry(0.5, 14);
   shadow.rotateX(-Math.PI / 2);
   shadow.scale(1.9, 1, 0.75);
@@ -283,6 +290,7 @@ function riderGeos(lod = 2) {
     thigh: limb(0.08, 0.06),
     shin: limb(0.055, 0.04),
     shoe,
+    glasses,
     shadow,
     ring,
   };
@@ -290,6 +298,98 @@ function riderGeos(lod = 2) {
 // Tenue d'une équipe (tirée de son nom : toujours la même) : maillot, empiècement, cuissard, casque, vélo.
 const KITS = new Map();
 const BIKES = ['#1f2937', '#e5e7eb', '#111827', '#7f1d1d', '#1e3a8a', '#374151', '#f8fafc'];
+// Maillots dessinés : une planche de 8 × 4 cases (une par équipe, plus le maillot jaune), motif tiré du nom de
+// l'équipe : uni avec bande, cerceaux, rayures, moitiés, écharpe, chevron ; épaules et nom de l'équipe en couleur
+// d'accent. Le buste du coureur lit sa case (décalage de texture par instance).
+const ATLAS = { cv: null, tex: null, n: 0, tiles: new Map() };
+const AT_C = 8,
+  AT_R = 4,
+  AT_W = 128;
+function atlasTile(key, k, label, yel) {
+  if (ATLAS.tiles.has(key)) return ATLAS.tiles.get(key);
+  if (!ATLAS.cv) {
+    ATLAS.cv = document.createElement('canvas');
+    ATLAS.cv.width = AT_C * AT_W;
+    ATLAS.cv.height = AT_R * AT_W;
+  }
+  const i = ATLAS.n++ % (AT_C * AT_R);
+  const cx = (i % AT_C) * AT_W,
+    cy = Math.floor(i / AT_C) * AT_W;
+  const c = ATLAS.cv.getContext('2d');
+  const M = '#' + k.main.getHexString(),
+    A = '#' + k.accent.getHexString();
+  const h = dsHash('motif' + key);
+  c.save();
+  c.beginPath();
+  c.rect(cx, cy, AT_W, AT_W);
+  c.clip();
+  c.fillStyle = M;
+  c.fillRect(cx, cy, AT_W, AT_W);
+  c.fillStyle = A;
+  // (dans la case : x = tour du buste, y = du haut (épaules) vers le bas (hanches))
+  const m = yel ? -1 : h % 6;
+  if (m === 0) c.fillRect(cx, cy + AT_W * 0.42, AT_W, AT_W * 0.14);
+  else if (m === 1) for (let y = 0; y < 5; y++) c.fillRect(cx, cy + AT_W * (0.2 + y * 0.16), AT_W, AT_W * 0.07);
+  else if (m === 2) for (let x = 0; x < 8; x++) c.fillRect(cx + x * (AT_W / 8), cy, AT_W / 20, AT_W);
+  else if (m === 3) c.fillRect(cx + AT_W / 2, cy, AT_W / 2, AT_W);
+  else if (m === 4 || m === 5) {
+    c.beginPath();
+    if (m === 4) {
+      c.moveTo(cx, cy + AT_W * 0.2);
+      c.lineTo(cx + AT_W, cy + AT_W * 0.7);
+      c.lineTo(cx + AT_W, cy + AT_W * 0.88);
+      c.lineTo(cx, cy + AT_W * 0.38);
+    } else {
+      for (const o of [0, AT_W / 2]) {
+        c.moveTo(cx + o, cy + AT_W * 0.3);
+        c.lineTo(cx + o + AT_W / 4, cy + AT_W * 0.55);
+        c.lineTo(cx + o + AT_W / 2, cy + AT_W * 0.3);
+        c.lineTo(cx + o + AT_W / 2, cy + AT_W * 0.42);
+        c.lineTo(cx + o + AT_W / 4, cy + AT_W * 0.67);
+        c.lineTo(cx + o, cy + AT_W * 0.42);
+      }
+    }
+    c.fill();
+  }
+  // épaules et col
+  c.fillRect(cx, cy, AT_W, AT_W * 0.12);
+  // nom de l'équipe, devant et dans le dos (le tour du buste se répète)
+  c.fillStyle = m === 3 ? '#f5f7fa' : A;
+  c.font = `800 ${AT_W * 0.13}px "Barlow Semi Condensed", sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (const u of [0.25, 0.75])
+    c.fillText(yel ? 'LEADER' : label.slice(0, 5).toUpperCase(), cx + AT_W * u, cy + AT_W * 0.28);
+  c.restore();
+  if (ATLAS.tex) ATLAS.tex.needsUpdate = true;
+  const t = [(i % AT_C) / AT_C, 1 - (Math.floor(i / AT_C) + 1) / AT_R];
+  ATLAS.tiles.set(key, t);
+  return t;
+}
+function atlasTex() {
+  if (!ATLAS.cv) atlasTile('?', { main: new Color('#cbd5e1'), accent: new Color('#f5f7fa') }, '', false);
+  if (!ATLAS.tex) {
+    ATLAS.tex = new CanvasTexture(ATLAS.cv);
+    ATLAS.tex.colorSpace = SRGBColorSpace;
+    ATLAS.tex.generateMipmaps = false;
+    ATLAS.tex.minFilter = LinearFilter;
+  }
+  return ATLAS.tex;
+}
+// buste : lit sa case de la planche (attribut aTile par instance)
+function jerseyMat() {
+  const m = new MeshLambertMaterial({ map: atlasTex() });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aTile;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = clamp(vMapUv, 0.01, 0.99) * vec2(${(1 / AT_C).toFixed(4)}, ${(1 / AT_R).toFixed(4)}) + aTile;\n#endif`
+      );
+  };
+  m.customProgramCacheKey = () => 'maillot';
+  return m;
+}
 function kitOf(team, yel) {
   const key = (team && (team.short || team.name)) || '?';
   const kk = key + (yel ? '/j' : '');
@@ -314,6 +414,7 @@ function kitOf(team, yel) {
       (h >>> 5) % 3 === 0 ? new Color('#f5f7fa') : yel ? new Color('#facc15') : main.clone().offsetHSL(0, 0, 0.08),
     frame: new Color(BIKES[(h >>> 7) % BIKES.length]),
   };
+  k.tile = atlasTile(kk, k, (team && team.short) || '', yel);
   KITS.set(kk, k);
   return k;
 }
@@ -621,6 +722,61 @@ export function createSky3D(canvas, quality = 'haute') {
     scene.add(sun.target);
   }
   scene.add(sun);
+  // ---- ciel : dôme en dégradé (zénith → horizon, halo autour du soleil), soleil, nuages ----
+  const dome = (() => {
+    const g = new SphereGeometry(4200, 32, 16);
+    g.setAttribute('color', new BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+    const m = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }));
+    m.renderOrder = -10;
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  })();
+  const sunDisc = new Mesh(
+    new CircleGeometry(70, 28),
+    new MeshBasicMaterial({ color: '#fff6dc', fog: false, depthWrite: false, toneMapped: false })
+  );
+  const sunHalo = new Mesh(
+    new CircleGeometry(260, 28),
+    new MeshBasicMaterial({ color: '#fff0c8', fog: false, depthWrite: false, transparent: true, opacity: 0.22 })
+  );
+  sunDisc.renderOrder = sunHalo.renderOrder = -9;
+  scene.add(sunHalo, sunDisc);
+  const clouds = new Group();
+  scene.add(clouds);
+  const cloudM = new MeshLambertMaterial({ color: '#ffffff', flatShading: true, fog: false, emissive: '#6b7480' });
+  for (let q = 0; q < 16; q++) {
+    const parts = [];
+    for (let b = 0; b < 5; b++) {
+      const h = dsHash('nuage' + q + '/' + b);
+      const g = new IcosahedronGeometry(60 + (h % 50), 1);
+      g.scale(1.6, 0.55, 1);
+      g.translate((b - 2) * 70 + (h % 40), (h >>> 6) % 25, ((h >>> 3) % 60) - 30);
+      parts.push(g);
+    }
+    const cm = new Mesh(mergeGeometries(parts), cloudM);
+    const h = dsHash('nuageP' + q);
+    cm.userData = { a: (q / 16) * Math.PI * 2 + (h % 100) / 100, r: 1300 + (h % 1400), y: 170 + ((h >>> 5) % 190) };
+    clouds.add(cm);
+  }
+  const SKYC = { zen: new Color(), hor: new Color(), sun: new Color(), key: '' };
+  // couleurs du ciel peintes sur le dôme (seulement quand elles changent)
+  function paintSky(sunDir, glow) {
+    const key = SKYC.zen.getHexString() + SKYC.hor.getHexString() + sunDir.x.toFixed(2) + sunDir.y.toFixed(2) + glow;
+    if (key === SKYC.key) return;
+    SKYC.key = key;
+    const pos = dome.geometry.attributes.position,
+      col = dome.geometry.attributes.color;
+    const c = new Color(),
+      n = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      n.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
+      c.copy(SKYC.hor).lerp(SKYC.zen, Math.pow(clamp(n.y, 0, 1), 0.35));
+      if (glow) c.lerp(SKYC.sun, glow * Math.pow(Math.max(0, n.dot(sunDir)), 18));
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
   // pluie : traits qui tombent autour de la caméra
   const rain = (() => {
     const N = 1400,
@@ -661,7 +817,7 @@ export function createSky3D(canvas, quality = 'haute') {
     ring: mk(geos.ring, ringM, 60),
     wheels: mk(geos.wheels, mat('#16191f')),
     frame: mk(geos.frame, mat('#ffffff')),
-    torso: mk(geos.torso, mat('#ffffff')),
+    torso: mk(geos.torso, jerseyMat()),
     accent: mk(geos.accent, mat('#ffffff')),
     shorts: mk(geos.shorts, mat('#ffffff')),
     head: mk(geos.head, mat('#d9a882')),
@@ -671,9 +827,46 @@ export function createSky3D(canvas, quality = 'haute') {
     thigh: mk(geos.thigh, mat('#ffffff'), CAP * 2),
     shin: mk(geos.shin, mat('#d9a882'), CAP * 2),
     shoe: mk(geos.shoe, mat('#f1f3f5'), CAP * 2),
+    glasses: mk(geos.glasses, mat('#101418')),
   };
   I.shadow.renderOrder = 1;
   I.ring.renderOrder = 2;
+  const aTile = new InstancedBufferAttribute(new Float32Array(CAP * 2), 2);
+  geos.torso.setAttribute('aTile', aTile);
+  // reflets sur route mouillée : les mêmes coureurs, retournés sous la chaussée (créés à la première pluie)
+  const MIRROR = ['wheels', 'frame', 'torso', 'shorts', 'head', 'helmet', 'arm', 'fore', 'thigh', 'shin'];
+  let MI = null;
+  const mirrors = () => {
+    if (MI) return MI;
+    MI = {};
+    for (const k of MIRROR) {
+      const m0 = I[k].material;
+      const m = k === 'torso' ? jerseyMat() : m0.clone();
+      m.side = DoubleSide;
+      const im = new InstancedMesh(I[k].geometry, m, I[k].instanceMatrix.count);
+      im.frustumCulled = false;
+      im.count = 0;
+      if (I[k].instanceColor) im.instanceColor = I[k].instanceColor;
+      scene.add(im);
+      MI[k] = im;
+    }
+    return MI;
+  };
+  // gerbes d'eau derrière la roue arrière
+  const spray = (() => {
+    const g = new SphereGeometry(0.2, 7, 4);
+    g.scale(1.8, 0.55, 0.9);
+    const im = new InstancedMesh(
+      g,
+      new MeshBasicMaterial({ color: '#e6edf3', transparent: true, opacity: 0.3, depthWrite: false }),
+      CAP
+    );
+    im.frustumCulled = false;
+    im.count = 0;
+    scene.add(im);
+    return im;
+  })();
+  const baseY = new Float32Array(CAP);
   // (avec les vraies ombres, les coureurs les projettent ; sinon une tache sombre sous chaque vélo)
   for (const k of Object.keys(I)) if (k !== 'shadow' && k !== 'ring') I[k].castShadow = !!QL.shadow;
   I.shadow.visible = !QL.shadow;
@@ -973,7 +1166,16 @@ export function createSky3D(canvas, quality = 'haute') {
       }
       const mm = new Mesh(
         mergeGeometries(mg),
-        new MeshLambertMaterial({ color: '#7f97a8', flatShading: true, fog: false, emissive: '#3c4b57' })
+        // (perspective aérienne : les sommets lointains prennent la couleur de l'horizon)
+        new MeshLambertMaterial({
+          color: tmpC
+            .set('#7f97a8')
+            .lerp(new Color(T.atm ? T.atm.sky : '#cfe0ec'), 0.45)
+            .getStyle(),
+          flatShading: true,
+          fog: false,
+          emissive: '#3c4b57',
+        })
       );
       world.add(mm);
     }
@@ -1084,9 +1286,37 @@ export function createSky3D(canvas, quality = 'haute') {
     );
     yield;
     const roadGeo = mergeGeometries(roadParts);
-    const roadM = new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true, map: TXS.asphalt }));
+    // route mouillée (pluie, qualité moyenne ou haute) : brillante et un peu transparente ; dessous, le reflet du ciel
+    // et celui des coureurs (dessinés à l'envers sous la chaussée)
+    const wetRoad = T.wx === 'pluie' && QL.lod >= 1;
+    const roadM = new Mesh(
+      roadGeo,
+      wetRoad
+        ? new MeshPhongMaterial({
+            vertexColors: true,
+            map: TXS.asphalt,
+            transparent: true,
+            opacity: 0.74,
+            shininess: 70,
+            specular: '#59636f',
+          })
+        : new MeshLambertMaterial({ vertexColors: true, map: TXS.asphalt })
+    );
     roadM.receiveShadow = !!QL.shadow;
     world.add(roadM);
+    if (wetRoad) {
+      const sk = new Color('#6f7a86');
+      const under = new Mesh(
+        ribbon(
+          km => -halfW(km) - 0.2,
+          km => halfW(km) + 0.2,
+          -2.6,
+          () => sk
+        ),
+        new MeshBasicMaterial({ vertexColors: true })
+      );
+      world.add(under);
+    }
     // secteurs pavés : pierres dessinées une à une (texture répétée tous les 2 m), par-dessus la chaussée
     if (P.surf) {
       const v = [],
@@ -1559,10 +1789,10 @@ export function createSky3D(canvas, quality = 'haute') {
       /c[ôo]te|mers?\b|digues|polders|bah[ií]a|littoral|plage|lacs?\b/i.test(sim.rc.name + ' ' + (spec.name || ''));
     // ciel, brume et lumière selon la météo
     const A = {
-      pluie: { sky: '#8d98a3', fog: 0.55, sun: 0.55, sunC: '#dfe6ee', hemi: 1.25 },
-      chaleur: { sky: '#d6d4c8', fog: 0.8, sun: 2.3, sunC: '#ffe2a8', hemi: 1.6 },
-      froid: { sky: '#c4cfda', fog: 0.85, sun: 1.4, sunC: '#e8f0ff', hemi: 1.5 },
-    }[T.wx] || { sky: '#b9d3e6', fog: 1, sun: 1.9, sunC: '#fff3dd', hemi: 1.6 };
+      pluie: { sky: '#a3adb6', zen: '#77838f', fog: 0.55, sun: 0.55, sunC: '#dfe6ee', hemi: 1.25 },
+      chaleur: { sky: '#e3dac6', zen: '#86acd2', fog: 0.8, sun: 2.3, sunC: '#ffe2a8', hemi: 1.6 },
+      froid: { sky: '#d3dbe4', zen: '#8eb0d2', fog: 0.85, sun: 1.4, sunC: '#e8f0ff', hemi: 1.5 },
+    }[T.wx] || { sky: '#b4cfe6', zen: '#3f7fc8', fog: 1, sun: 1.9, sunC: '#fff3dd', hemi: 1.6 };
     T.atm = A;
     scene.background.set(A.sky);
     scene.fog.color.set(A.sky);
@@ -1755,9 +1985,10 @@ export function createSky3D(canvas, quality = 'haute') {
       SCR.m.makeTranslation(hx, hy, 0);
       SCR.bm.premultiply(SCR.m);
       const Mb = SCR.m.copy(M).multiply(SCR.bm);
-      for (const k of ['torso', 'accent', 'shorts', 'head', 'helmet']) I[k].setMatrixAt(nr, Mb);
+      for (const k of ['torso', 'accent', 'shorts', 'head', 'helmet', 'glasses']) I[k].setMatrixAt(nr, Mb);
       const kit = kitOf(x.team, yel);
-      I.torso.setColorAt(nr, kit.main);
+      I.torso.setColorAt(nr, WHITE);
+      aTile.setXY(nr, kit.tile[0], kit.tile[1]);
       I.accent.setColorAt(nr, kit.accent);
       I.shorts.setColorAt(nr, kit.shorts);
       I.helmet.setColorAt(nr, kit.helmet);
@@ -1802,11 +2033,42 @@ export function createSky3D(canvas, quality = 'haute') {
         I.arm.setColorAt(k2, kit.main);
       }
       wp[nr] = [px, py, pz];
+      baseY[nr] = py - 0.06;
+      // gerbe d'eau (pluie) : derrière la roue arrière, qui palpite
+      if (T.wx === 'pluie' && sp > 15) {
+        const pul = 0.75 + 0.35 * Math.sin(t * 23 + x.id * 1.3);
+        L.compose(SCR.a.set(-0.95, 0.12, 0), Q.identity(), SCR.s.set(pul, pul, pul));
+        spray.setMatrixAt(nr, L.premultiply(M));
+      } else {
+        L.makeScale(0, 0, 0);
+        spray.setMatrixAt(nr, L);
+      }
       nr++;
     }
     // (états des coureurs qui ne sont plus à l'image : oubliés)
     if (RS.size > 400) for (const [id, r] of RS) if (nowT - r.seen > 5000) RS.delete(id);
-    for (const k of ['wheels', 'frame', 'torso', 'accent', 'shorts', 'head', 'helmet', 'shadow']) {
+    aTile.needsUpdate = true;
+    spray.count = T.wx === 'pluie' ? nr : 0;
+    spray.instanceMatrix.needsUpdate = true;
+    // reflets : chaque matrice retournée autour de la route (plan horizontal sous la roue)
+    const wetR = T.wx === 'pluie' && QL.lod >= 1;
+    if (wetR || MI) {
+      const mi = mirrors();
+      for (const k of MIRROR) {
+        const per = I[k].instanceMatrix.count > CAP ? 2 : 1;
+        const n2 = wetR ? nr * per : 0;
+        mi[k].count = n2;
+        mi[k].visible = wetR;
+        for (let i = 0; i < n2; i++) {
+          I[k].getMatrixAt(i, L);
+          const by = baseY[Math.floor(i / per)];
+          M.set(1, 0, 0, 0, 0, -1, 0, 2 * by, 0, 0, 1, 0, 0, 0, 0, 1);
+          mi[k].setMatrixAt(i, L.premultiply(M));
+        }
+        mi[k].instanceMatrix.needsUpdate = true;
+      }
+    }
+    for (const k of ['wheels', 'frame', 'torso', 'accent', 'shorts', 'head', 'helmet', 'shadow', 'glasses']) {
       I[k].count = nr;
       I[k].instanceMatrix.needsUpdate = true;
       if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
@@ -1964,6 +2226,47 @@ export function createSky3D(canvas, quality = 'haute') {
     if (padR) camera.setViewOffset(W, H, padR / 2, 0, W, H);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // ---- heure de la journée : le soleil baisse et se dore au fil de l'étape (départ vers 13 h, arrivée vers 17 h) ----
+    {
+      const hour = 13 + (sim.t || 0) / 60;
+      const el = (clamp(60 - Math.max(0, hour - 13.3) * 14, 10, 60) * Math.PI) / 180;
+      const az = ((200 + (hour - 13) * 16) * Math.PI) / 180;
+      T.sunDir = (T.sunDir || new Vector3()).set(
+        Math.cos(el) * Math.sin(az),
+        Math.sin(el),
+        Math.cos(el) * Math.cos(az)
+      );
+      const A = T.atm;
+      const gold = clamp((0.45 - el) / 0.3, 0, 1) * (T.wx === 'pluie' ? 0.2 : 1);
+      SKYC.zen.set(A.zen);
+      SKYC.hor.set(A.sky).lerp(tmpC.set('#f2c48d'), gold * 0.55);
+      SKYC.sun.set('#fff1cf').lerp(tmpC.set('#ffb46a'), gold);
+      sun.color.set(A.sunC).lerp(tmpC.set('#ffb46a'), gold * 0.75);
+      sun.intensity = A.sun * (1 - gold * 0.15);
+      hemi.color.set('#e8f1ff').lerp(tmpC.set('#ffe2bd'), gold * 0.6);
+      paintSky(T.sunDir, T.wx === 'pluie' ? 0 : 0.6 + gold * 0.4);
+      scene.fog.color.copy(SKYC.hor);
+      scene.background.copy(SKYC.hor);
+      const cp0 = T.camP;
+      dome.position.copy(cp0);
+      const sd = V2.copy(T.sunDir).multiplyScalar(3800).add(cp0);
+      sunDisc.position.copy(sd);
+      sunHalo.position.copy(V2.copy(T.sunDir).multiplyScalar(3900).add(cp0));
+      sunDisc.lookAt(cp0);
+      sunHalo.lookAt(cp0);
+      sunDisc.visible = sunHalo.visible = T.wx !== 'pluie';
+      sunDisc.material.color.copy(SKYC.sun);
+      // nuages : dérivent lentement autour de la caméra ; sous la pluie, plus bas et gris
+      const wet = T.wx === 'pluie';
+      cloudM.color.set(wet ? '#9aa3ad' : '#ffffff').lerp(tmpC.set('#ffd2a0'), gold * 0.5);
+      clouds.position.set(cp0.x, cp0.y, cp0.z);
+      clouds.children.forEach((cm, q) => {
+        const u = cm.userData;
+        const a = u.a + t * 0.004;
+        cm.position.set(Math.cos(a) * u.r, wet ? u.y * 0.55 : u.y, Math.sin(a) * u.r);
+        cm.visible = wet || q % 2 === 0 || T.wx === 'froid';
+      });
+    }
     const fk = ((T.atm && T.atm.fog) || 1) * QL.fog;
     const camD = T.camP.distanceTo(V2.set(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz));
     scene.fog.near = (200 + camD) * fk;
@@ -1993,7 +2296,7 @@ export function createSky3D(canvas, quality = 'haute') {
       // (ombres : la zone couverte suit le point visé, à la taille du plan)
       const L0 = V2.set(look[0] - T.ox, look[1] - T.oy, look[2] - T.oz);
       sun.target.position.copy(L0);
-      sun.position.set(L0.x - 60, L0.y + 120, L0.z + 42);
+      sun.position.copy(T.sunDir).multiplyScalar(140).add(L0);
       const ext2 = clamp(span3 * 0.75 + 12, 20, 160);
       const sc2 = sun.shadow.camera;
       if (sc2.right !== ext2) {

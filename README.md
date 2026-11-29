@@ -718,6 +718,14 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     plus de 50 images/s (une seule fois si elle a dû baisser), « haute » jusqu'à 2,5 pixels par point ; vue 3D plus
     haute dans le final sur téléphone ; dans les 3 derniers km, l'hélicoptère et la moto alternent ; rejeu du sprint :
     plus de temps négatif entre deux images (pouvait planter).
+  - Retransmission 3D, lumière et matières : vrai ciel (dôme en dégradé du zénith à l'horizon, halo autour du
+    soleil, disque du soleil, nuages bas qui dérivent ; gris et plus nombreux sous la pluie) ; heure de la journée
+    (départ vers 13 h, arrivée vers 17 h : le soleil baisse, les ombres s'allongent, lumière et horizon se dorent
+    dans le final) ; perspective aérienne (les sommets lointains prennent la couleur de l'horizon). Maillots dessinés
+    par équipe sur une planche de motifs (uni avec bande, cerceaux, rayures, moitiés, écharpe, chevron ; épaules et
+    nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
+    moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
+    sous la chaussée ; gerbes d'eau derrière les roues.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
