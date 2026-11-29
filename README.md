@@ -124,6 +124,7 @@ tests/
   long_career.js          15 saisons d'affilée : temps par saison, taille de la sauvegarde, rechargement identique
   ui_clicks.py            navigation par de vrais clics seulement : chaque clic doit changer l'écran
   ui_visual.py            écrans comparés à leurs images de référence (tests/visual ; --update après un changement voulu)
+  ui_3d.py                vue 3D de la course : image dessinée, hasard intact, aucune erreur, retour à la 2D
   properties.js           tests de propriétés (fast-check) : ordres au hasard, rejeu exact, sauvegarde rechargée
   ui_replay.py            une étape jouée avec des ordres, signalée puis rejouée hors du jeu : course identique
   worker_roundtrip.js     Web Worker : un calcul dans un contexte vierge donne exactement le même état qu'en direct
@@ -643,6 +644,25 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
       Worker, tests et interface inchangés ; empreinte identique). Méthode pour convertir un fichier : le déplacer
       dans modules/, ajouter export à ce qui sert ailleurs (tools/deps.js --detail le dit), garder privé le reste ;
       il ne doit rien appeler du moteur classique à son chargement.
+  - Retransmission en 3D (src/react/race/Sky3D.js, three.js), étape 1 : bouton « 3D » sous la vue du ciel (choix
+    gardé dans le navigateur ; la 2D reste par défaut et reprend la main sans WebGL ou si la 3D échoue). La route
+    est posée sur le vrai profil de l'étape (spline par les points du tracé 2D et de l'altitude, un point tous les
+    5 m) ; terrain « low-poly » autour : collines et champs en plaine, versant qui monte d'un côté et vallée de
+    l'autre en montagne, roche et neige en altitude, forêts sous 1 900 m, montagnes à l'horizon ; pavés, routes
+    étroites (maisons), lignes de rive et médiane ; arches de la flamme rouge, de l'arrivée (damier), des sommets
+    (pois) et du sprint, panneaux des derniers kilomètres, barrières et public dans le final et en haut des cols.
+    Coureurs : vélo, maillot aux couleurs de l'équipe (leader en jaune), casque, jambes qui pédalent (genou calculé
+    à chaque image), ombre ; mes coureurs et le leader cerclés au sol. Ils sont exactement à la place qu'ils ont
+    dans la 2D : placement des groupes, cadrage, rejeu des moments, bandeaux, étiquettes et jauges sont désormais
+    des fonctions communes (layoutGroup, frameCam, replayOf, drawHud, drawGroupTags, drawLabels, drawGauge).
+    Caméra « hélicoptère » de trois quarts avant, qui glisse lentement autour du groupe, toujours du côté de la
+    vallée en montagne et jamais sous le relief ; la largeur de l'image couvre la même longueur que la 2D (plan
+    large limité à 110 m : au-delà les coureurs ne seraient que des points). Un seul appel de dessin par type
+    d'objet (InstancedMesh) ; décor reconstruit par tronçons de 4 km autour de la caméra avec une origine locale
+    (précision des flottants). Mesures (rendu logiciel, sans carte graphique) : ≈ 1 ms de calcul par image,
+    25 à 60 ms par tronçon de décor (tous les 700 m). three.js ajoute ≈ 560 Ko à la page. Test tests/ui_3d.py
+    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : silhouettes plus fines et trains
+    d'équipe, décor selon le terrain, réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le

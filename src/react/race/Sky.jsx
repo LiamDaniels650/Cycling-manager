@@ -4,6 +4,7 @@
 // et quelques sons (cloche, foule, radio), désactivables. Dessin sur un canevas, à son propre rythme d'images :
 // la position des groupes est interpolée entre deux pas de la simulation.
 import { useEffect, useRef, useState } from 'react';
+import { createSky3D } from './Sky3D.js';
 
 const CAMS = [
   ['auto', '🎬 Réalisateur'],
@@ -13,7 +14,7 @@ const CAMS = [
 ];
 // Tracé de la route (mètres) : un cap qui dérive, des lacets dans les montées, des virages plus serrés sur les
 // routes étroites. Déterministe (empreinte de l'étape), calculé une fois par étape.
-function roadOf(sim) {
+export function roadOf(sim) {
   if (sim._road) return sim._road;
   const P = sim.P,
     n = P.n;
@@ -51,7 +52,7 @@ function at(R, km) {
   return [R.xs[i] + (R.xs[i + 1] - R.xs[i]) * t, R.ys[i] + (R.ys[i + 1] - R.ys[i]) * t, R.hd[i]];
 }
 // Moments forts montrés sur la route : icône, couleur du cercle (alpha remplacé), libellé sans coureur.
-const SKY_EV = {
+export const SKY_EV = {
   chute: ['💥', 'rgba(239,68,68,A)', 'chute'],
   crevaison: ['🔧', 'rgba(251,191,36,A)', 'crevaison'],
   meca: ['⚙️', 'rgba(251,191,36,A)', 'ennui mécanique'],
@@ -60,11 +61,11 @@ const SKY_EV = {
   reprise: ['🔁', 'rgba(148,163,184,A)', 'échappée reprise'],
   moment: ['🎬', 'rgba(244,114,182,A)', 'moment décisif'],
 };
-const fracNow = () =>
+export const fracNow = () =>
   clamp((UI.acc || 0) + ((performance.now() - (UI.loopT || performance.now())) / 1000) * (SPEEDS[UI.speed] || 0), 0, 1);
-const live = sim => sim.groups.filter(G => G.riders.some(x => !x.fin && !x.dnf));
+export const live = sim => sim.groups.filter(G => G.riders.some(x => !x.fin && !x.dnf));
 // Groupe suivi par la caméra.
-function focusGroup(sim, cam, st) {
+export function focusGroup(sim, cam, st) {
   const L = live(sim);
   if (!L.length) return null;
   const head = L.slice().sort((a, b) => b.pos - a.pos)[0];
@@ -170,27 +171,54 @@ function beep() {
   o.stop(c.currentTime + 0.12);
 }
 
-function draw(cv, sim, cam, st) {
-  if (!cv || !sim || !sim.P) return;
-  const dpr = window.devicePixelRatio || 1;
-  const W = cv.clientWidth,
-    H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
+// État du rejeu d'un moment décisif ouvert (positions de chaque coureur montré, en km), ou null.
+// Placement des coureurs dans leur groupe (commun aux vues 2D et 3D) : rangs selon la taille du groupe, file à vive
+// allure, éventail en bordure ; chaque coureur glisse en douceur vers sa place (≈ 0,5 s), une jonction se voit.
+// Renvoie, pour chacun, sa position sur la route (rp.abs, km) et son décalage latéral (rp.lat, m).
+export function layoutBegin(sim, st) {
+  const nowT = performance.now();
+  const aEase = st.rpT ? 1 - Math.exp(-Math.min(200, nowT - st.rpT) / 450) : 1;
+  st.rpT = nowT;
+  if (!st.rp || st.rpSim !== sim) {
+    st.rp = new Map();
+    st.rpSim = sim;
   }
-  const c = cv.getContext('2d');
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const R = roadOf(sim);
-  const frac = fracNow();
-  const G0 = focusGroup(sim, cam, st);
-  if (!G0) return;
-  st.G0 = G0;
-  let fKm = Math.min(sim.dist, ipos(G0, frac));
-  // moment décisif ouvert (col, descente, secteur pavé, bordure) : on le rejoue ici, sur la route, coureur par
-  // coureur et mètre par mètre (les dix premiers et vos coureurs), au rythme du rejeu du panneau ; sinon la vue ne
-  // montrait qu'un groupe compact puis ses morceaux apparus d'un coup au sommet
-  let rep = null;
+  return { nowT, aEase };
+}
+export function layoutGroup(sim, G, gKm, st, nowT, aEase) {
+  // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
+  const xs = G.riders
+    .filter(x => !x.fin && !x.dnf)
+    .sort((a, b) => Math.round(b.pos / 15) - Math.round(a.pos / 15) || a.id - b.id);
+  const n = xs.length;
+  // le peloton est plus long que large ; à vive allure (ou quand une équipe roule à bloc) il s'étire en file
+  const hard = G.speed > 50 || G.riders.some(y => y.work >= 0.92);
+  let wid = n <= 3 ? 1 : n <= 10 ? 2 : clamp(Math.ceil(Math.sqrt(n) * 0.75), 3, 8);
+  if (hard && wid > 2) wid = Math.max(2, Math.ceil(wid * 0.55));
+  const ech = sim.echelon && sim.echelon.T && G.expo && sim.P.wind && sim.t < sim.echelon.until;
+  const pts = xs.map((x, k) => {
+    const row = Math.floor(k / wid),
+      col = k % wid;
+    const back = row * (wid === 1 ? 2.2 : 1.7) + ((x.id * 37) % 7) * 0.08;
+    let lat = (col - (wid - 1) / 2) * 0.95 + (((x.id * 53) % 9) - 4) * 0.05;
+    if (ech) lat += row * 0.55 - 3; // éventail en diagonale, contre le vent
+    const tOff = -back / 1000;
+    let rp = st.rp.get(x.id);
+    if (!rp || Math.abs(rp.abs - (gKm + tOff)) > 0.6) rp = { off: tOff, lat, G };
+    else {
+      if (rp.G !== G) rp.off = rp.abs - gKm; // il change de groupe : il part d'où il était
+      rp.off += (tOff - rp.off) * aEase;
+      rp.lat += (lat - rp.lat) * aEase;
+    }
+    rp.G = G;
+    rp.abs = gKm + rp.off;
+    rp.seen = nowT;
+    st.rp.set(x.id, rp);
+    return { x, rp };
+  });
+  return { xs, n, wid, pts };
+}
+export function replayOf(st) {
   const RM = st.repM;
   if (RM && RM.end != null && RM.tr && RM.tr.frames && RM.tr.frames.length > 1) {
     const tr = RM.tr;
@@ -217,9 +245,219 @@ function draw(cv, sim, cam, st) {
     // vitesse du premier (m/s entre deux images du rejeu → km/h)
     const jL = d.indexOf(Math.min(...d));
     const vL = i < endI ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / dt) * 3.6 : 0;
-    rep = { tr, km: d.map(v => RM.end - v / 1000), t: kk * dt, done: kk >= endI, name: RM.name, kind: RM.kind, v: vL };
-    fKm = Math.min(sim.dist, Math.max(...rep.km));
+    return { tr, km: d.map(v => RM.end - v / 1000), t: kk * dt, done: kk >= endI, name: RM.name, kind: RM.kind, v: vL };
   }
+  return null;
+}
+
+// Bandeaux par-dessus l'image (communs aux vues 2D et 3D) : km restants, pente, vent, vitesse, caméra ; rejeu ou
+// dernière action marquante en bas ; sons.
+export function drawHud(c, W, H, sim, cam, st, fKm, G0, rep) {
+  const P = sim.P;
+  const iAt = km => clamp(Math.floor(km / STEP), 0, P.n - 1);
+  const gF = P.g[iAt(fKm)] || 0;
+  // bandeau du haut : km restants, pente (couleur selon la difficulté), vent (sens par rapport à la route, qui va
+  // vers la droite de l'image), vitesse du groupe, caméra
+  const kmL = Math.max(0, sim.dist - fKm);
+  c.fillStyle = 'rgba(15,19,26,0.82)';
+  c.fillRect(0, 0, W, 28);
+  c.textBaseline = 'middle';
+  let hx = 10;
+  c.fillStyle = '#f5f7fa';
+  c.font = '700 18px "Barlow Semi Condensed", sans-serif';
+  const kmT = kmL < 10 ? kmL.toFixed(1).replace('.', ',') : String(Math.round(kmL));
+  c.fillText(kmT, hx, 14);
+  hx += c.measureText(kmT).width + 3;
+  c.font = '11px "Barlow", sans-serif';
+  c.fillStyle = '#95a1b3';
+  c.fillText('km', hx, 15);
+  hx += 26;
+  const gcol = gF >= 6 ? '#f26b6f' : gF >= 3 ? '#ff9d52' : gF <= -3 ? '#7dd3fc' : '#d4dae2';
+  c.fillStyle = gcol;
+  c.font = '600 15px "Barlow Semi Condensed", sans-serif';
+  const gT = (gF >= 0.5 ? '↗ ' : gF <= -0.5 ? '↘ ' : '→ ') + Math.abs(gF).toFixed(1).replace('.', ',') + ' %';
+  c.fillText(gT, hx, 14);
+  hx += c.measureText(gT).width + 22;
+  // vent
+  const hw = typeof headwindAt === 'function' ? headwindAt(sim, fKm) : 0;
+  const cross = P.expo && P.expo[iAt(fKm)] && (P.wind || 0) >= 2;
+  const wk = cross ? 'côté' : Math.abs(hw) < 1 ? 'faible' : hw > 0 ? 'face' : 'dos';
+  if (W > 360) {
+    c.save();
+    c.translate(hx + 8, 14);
+    c.rotate(wk === 'face' ? Math.PI : wk === 'côté' ? Math.PI / 2 : 0);
+    c.strokeStyle = wk === 'côté' ? '#7dd3fc' : '#b9c2cf';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-7, 0);
+    c.lineTo(6, 0);
+    c.moveTo(2, -4);
+    c.lineTo(6, 0);
+    c.lineTo(2, 4);
+    c.stroke();
+    c.restore();
+    c.fillStyle = wk === 'côté' ? '#7dd3fc' : '#d4dae2';
+    c.font = '12px "Barlow", sans-serif';
+    c.fillText(
+      `vent ${wk === 'faible' ? 'faible' : 'de ' + wk}${wk !== 'faible' && wk !== 'côté' ? ' ' + Math.round(Math.abs(hw) * 3.6) + ' km/h' : ''}`,
+      hx + 20,
+      15
+    );
+  }
+  const cl = (CAMS.find(a => a[0] === cam) || [cam, 'Groupe choisi'])[1].replace(/^\S+ /, '');
+  c.font = '600 14px "Barlow Semi Condensed", sans-serif';
+  const spT = `${rep ? Math.round(rep.v || 0) : G0.speed ? Math.round(G0.speed) : 0} km/h`;
+  const spW = c.measureText(spT).width;
+  c.fillStyle = '#f5f7fa';
+  c.fillText(spT, W - spW - 10, 14);
+  if (W > 520) {
+    c.font = '11px "Barlow", sans-serif';
+    const cw = c.measureText(cl).width;
+    c.fillStyle = '#95a1b3';
+    c.fillText(cl, W - spW - cw - 22, 15);
+  }
+  c.textBaseline = 'alphabetic';
+  // bandeau d'événement (bas de l'image) : la dernière action marquante, pendant une minute et demie de course
+  // (pendant un rejeu : son commentaire, au moment où il se produit, puis le verdict)
+  if (rep) {
+    const evR = (rep.tr.events || []).filter(e => e.t <= rep.t && rep.t - e.t < 12).slice(-1)[0];
+    const lines = [`🎬 Rejeu au détail : ${rep.name}`];
+    const txt = rep.done ? rep.tr.endLbl || 'Fin du moment' : evR ? evR.txt.replace(/<[^>]+>/g, '') : '';
+    c.font = '600 13px "Barlow Semi Condensed", sans-serif';
+    const w0 = c.measureText(lines[0]).width + 20;
+    c.fillStyle = 'rgba(242,201,76,0.95)';
+    c.beginPath();
+    c.roundRect ? c.roundRect(10, 34, w0, 22, 5) : c.rect(10, 34, w0, 22);
+    c.fill();
+    c.fillStyle = '#0f131a';
+    c.fillText(lines[0], 20, 50);
+    if (txt) {
+      c.font = '600 14px "Barlow Semi Condensed", sans-serif';
+      const t2 = txt.length > 70 ? txt.slice(0, 68) + '…' : txt;
+      const tw = Math.min(W - 20, c.measureText(t2).width + 24);
+      c.fillStyle = 'rgba(15,19,26,0.92)';
+      c.beginPath();
+      c.roundRect ? c.roundRect(10, H - 40, tw, 28, 5) : c.rect(10, H - 40, tw, 28);
+      c.fill();
+      c.fillStyle = '#f2c94c';
+      c.fillRect(10, H - 40, 4, 28);
+      c.fillStyle = '#f5f7fa';
+      c.fillText(t2, 22, H - 21);
+    }
+  }
+  const evL = rep
+    ? null
+    : (sim.skyEv || []).filter(e => sim.t - e.t <= 1.5 && (e.mine || e.fav || e.kind !== 'attaque')).slice(-1)[0];
+  if (evL) {
+    const S1 = SKY_EV[evL.kind] || SKY_EV.moment;
+    const who = evL.id != null ? sim.runners.find(z => z.id === evL.id) : null;
+    const txt = `${S1[0]}  ${S1[2].charAt(0).toUpperCase() + S1[2].slice(1)}${who ? ' : ' + riderName(who.r) + ' (' + who.team.short + ')' : ''}`;
+    c.font = '600 14px "Barlow Semi Condensed", sans-serif';
+    const tw = c.measureText(txt).width + 24;
+    c.fillStyle = evL.mine ? 'rgba(157,23,77,0.92)' : 'rgba(15,19,26,0.9)';
+    c.beginPath();
+    c.roundRect ? c.roundRect(10, H - 40, tw, 28, 5) : c.rect(10, H - 40, tw, 28);
+    c.fill();
+    c.fillStyle = S1[1].replace('A)', '1)');
+    c.fillRect(10, H - 40, 4, 28);
+    c.fillStyle = '#f5f7fa';
+    c.fillText(txt, 22, H - 21);
+  }
+  // sons : cloche au dernier kilomètre et à l'arrivée de la tête, foule dans le final et en haut des cols
+  if (UI.skySound) {
+    const L = live(sim);
+    const head = L.slice().sort((a, b) => b.pos - a.pos)[0];
+    const hk = head ? sim.dist - head.pos : 99;
+    if (hk <= 1 && !st.bell1) {
+      st.bell1 = true;
+      bell();
+    }
+    if (sim.finish.length && !st.bell2) {
+      st.bell2 = true;
+      bell();
+    }
+    const nearTop = (sim.klimbs || []).some(cl2 => fKm > cl2.end - 1.5 && fKm < cl2.end + 0.1);
+    crowd(kmL < 3 ? 1 : nearTop ? 0.7 : gF >= 6 ? 0.35 : 0.05);
+    if (sim.ask && sim.ask !== st.ask) {
+      st.ask = sim.ask;
+      beep();
+    }
+  } else if (AUD.gain) AUD.gain.gain.value = 0;
+}
+
+// Étiquettes des groupes à l'écran (sx, sy : leur tête) : rôle, effectif, écart annoncé ; liseré de couleur (jaune :
+// tête ; blanc : peloton ; bleu : contre ; gris : retardataires) et bord rose s'il y a l'un de vos coureurs.
+const KCOL = { tete: '#f2c94c', pel: '#e8ecf1', chasse: '#7dd3fc', retard: '#95a1b3' };
+export function drawGroupTags(c, sim, tags, used, W, padR, H0, rpx) {
+  for (const g of tags.sort((a, b) => b.focus - a.focus)) {
+    const { sx, sy } = g;
+    if (sx < -60 || sx > W + 60) continue;
+    const xs0 = g.G.riders.filter(x => !x.fin && !x.dnf);
+    const nm =
+      g.kind === 'tete'
+        ? g.n === 1
+          ? riderName(xs0[0].r)
+          : `Échappée · ${g.n}`
+        : g.kind === 'pel'
+          ? `Peloton · ${g.n}`
+          : g.n === 1
+            ? riderName(xs0[0].r)
+            : `${g.kind === 'chasse' ? 'Contre' : 'Groupe'} · ${g.n}`;
+    const gap = g.G === H0 ? '' : boardGapTxt(sim, H0, g.G);
+    c.font = '600 12px "Barlow Semi Condensed", sans-serif';
+    const w1 = c.measureText(nm).width;
+    c.font = '12px "Barlow Semi Condensed", sans-serif';
+    const w2 = gap ? c.measureText(gap).width + 8 : 0;
+    const w = w1 + w2 + 16;
+    let yy = sy - 18 - rpx * 1.4;
+    if (yy < 30) yy = sy + 26 + rpx;
+    const x0 = Math.max(4, Math.min(W - padR - w - 4, sx - w / 2));
+    if (used.some(u => Math.abs(u[0] - (x0 + w / 2)) < (u[2] + w) / 2 && Math.abs(u[1] - yy) < 18)) continue;
+    used.push([x0 + w / 2, yy, w]);
+    c.fillStyle = 'rgba(15,19,26,0.88)';
+    c.beginPath();
+    c.roundRect ? c.roundRect(x0, yy - 13, w, 19, 4) : c.rect(x0, yy - 13, w, 19);
+    c.fill();
+    if (g.mine) {
+      c.strokeStyle = '#f472b6';
+      c.lineWidth = 1.2;
+      c.stroke();
+    }
+    c.fillStyle = KCOL[g.kind];
+    c.fillRect(x0, yy - 13, 4, 19);
+    c.fillStyle = '#f5f7fa';
+    c.font = '600 12px "Barlow Semi Condensed", sans-serif';
+    c.fillText(nm, x0 + 10, yy + 1);
+    if (gap) {
+      c.fillStyle = g.kind === 'tete' ? '#f2c94c' : '#b9c2cf';
+      c.font = '12px "Barlow Semi Condensed", sans-serif';
+      c.fillText(gap, x0 + 10 + w1 + 6, yy + 1);
+    }
+  }
+}
+// Petites étiquettes à l'écran (noms, repères, icônes d'incident), sans chevauchement.
+export function drawLabels(c, labels, used, W) {
+  for (const [sx, sy, t, col, kind] of labels) {
+    if (sx < -40 || sx > W + 40) continue;
+    const yy =
+      kind === 'grp' ? sy - 18 : kind === true ? sy - 8 : kind === 'mk' ? sy - 12 : kind === 'ev' ? sy + 26 : sy + 14;
+    const wNear = kind === 'grp' || kind === 'ev' ? 90 : 60;
+    if (used.some(u => Math.abs(u[0] - sx) < wNear && Math.abs(u[1] - yy) < 13)) continue;
+    used.push([sx, yy]);
+    c.font = kind === 'grp' ? 'bold 11px sans-serif' : kind === 'mk' ? 'bold 10px sans-serif' : '10px sans-serif';
+    const w = c.measureText(t).width;
+    if (kind === 'grp' || kind === 'ev') {
+      c.fillStyle = kind === 'ev' ? 'rgba(127,29,29,0.8)' : 'rgba(15,23,42,0.75)';
+      c.fillRect(sx - w / 2 - 4, yy - 11, w + 8, 15);
+    }
+    c.fillStyle = col;
+    c.fillText(t, sx - w / 2, yy);
+  }
+}
+
+// Cadrage commun aux vues 2D et 3D : longueur filmée (st.span, m) et milieu de l'image (st.mid, km), lissés ; plan
+// élargi quand un autre groupe est tout proche ; rejeu : du dernier au premier des coureurs montrés.
+export function frameCam(sim, G0, st, frac, fKm, rep, W) {
   // zoom : la caméra cadre le groupe suivi (sa longueur réelle, quelques rangs de coureurs) avec de la marge
   const nG = G0.riders.filter(x => !x.fin && !x.dnf).length;
   const hardG = G0.speed > 50 || G0.riders.some(y => y.work >= 0.92);
@@ -275,6 +513,45 @@ function draw(cv, sim, cam, st) {
   }
   st.lastG = G0;
   st.mid = fKm + st.off;
+}
+
+// Jauge au-dessus d'un de mes coureurs en gros plan : réserves (barre) et effort du moment (pastille).
+export function drawGauge(c, x, bx, by) {
+  const e = clamp(x.energy / 100, 0, 1);
+  c.fillStyle = 'rgba(10,14,20,0.85)';
+  c.fillRect(bx - 1, by - 1, 18, 5);
+  c.fillStyle = e > 0.5 ? '#4ade80' : e > 0.25 ? '#facc15' : '#f43f5e';
+  c.fillRect(bx, by, 16 * e, 3);
+  const I = x.I || 0;
+  c.fillStyle = I < 0.6 ? '#34d399' : I < 0.8 ? '#fde047' : I < 0.95 ? '#fb923c' : '#f43f5e';
+  c.beginPath();
+  c.arc(bx + 21, by + 1.5, 2.5, 0, Math.PI * 2);
+  c.fill();
+}
+
+function draw(cv, sim, cam, st) {
+  if (!cv || !sim || !sim.P) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth,
+    H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+  }
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const R = roadOf(sim);
+  const frac = fracNow();
+  const G0 = focusGroup(sim, cam, st);
+  if (!G0) return;
+  st.G0 = G0;
+  let fKm = Math.min(sim.dist, ipos(G0, frac));
+  // moment décisif ouvert (col, descente, secteur pavé, bordure) : on le rejoue ici, sur la route, coureur par
+  // coureur et mètre par mètre (les dix premiers et vos coureurs), au rythme du rejeu du panneau ; sinon la vue ne
+  // montrait qu'un groupe compact puis ses morceaux apparus d'un coup au sommet
+  const rep = replayOf(st);
+  if (rep) fKm = Math.min(sim.dist, Math.max(...rep.km));
+  frameCam(sim, G0, st, frac, fKm, rep, W);
   // (sur grand écran, le classement des écarts occupe la droite de l'image : on cadre dans la partie libre)
   const padR = !st.compact && W >= 600 && !rep ? 200 : 0;
   const CX = (W - padR) / 2;
@@ -443,47 +720,15 @@ function draw(cv, sim, cam, st) {
   // positions affichées des coureurs : elles suivent exactement leur groupe, mais glissent en douceur vers leur
   // place dans le groupe (≈ 0,5 s) ; une jonction se voit (les coureurs rejoignent l'autre groupe au lieu d'y être
   // téléportés) et les échanges de place dans le peloton ne sautent plus
-  const nowT = performance.now();
-  const aEase = st.rpT ? 1 - Math.exp(-Math.min(200, nowT - st.rpT) / 450) : 1;
-  st.rpT = nowT;
-  if (!st.rp || st.rpSim !== sim) {
-    st.rp = new Map();
-    st.rpSim = sim;
-  }
+  const { nowT, aEase } = layoutBegin(sim, st);
   for (const G of rep ? [] : live(sim)) {
     const gKm = ipos(G, frac);
     if (gKm < k0 - 0.3 || gKm > k1 + 0.3) continue;
-    // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
-    const xs = G.riders
-      .filter(x => !x.fin && !x.dnf)
-      .sort((a, b) => Math.round(b.pos / 15) - Math.round(a.pos / 15) || a.id - b.id);
-    const n = xs.length;
-    // le peloton est plus long que large ; à vive allure (ou quand une équipe roule à bloc) il s'étire en file
-    const hard = G.speed > 50 || G.riders.some(y => y.work >= 0.92);
-    let wid = n <= 3 ? 1 : n <= 10 ? 2 : clamp(Math.ceil(Math.sqrt(n) * 0.75), 3, 8);
-    if (hard && wid > 2) wid = Math.max(2, Math.ceil(wid * 0.55));
-    const ech = sim.echelon && sim.echelon.T && G.expo && sim.P.wind && sim.t < sim.echelon.until;
+    const { xs, n, wid, pts: lay } = layoutGroup(sim, G, gKm, st, nowT, aEase);
     let front = null,
       rear = null;
     const pts = [];
-    xs.forEach((x, k) => {
-      const row = Math.floor(k / wid),
-        col = k % wid;
-      const back = row * (wid === 1 ? 2.2 : 1.7) + ((x.id * 37) % 7) * 0.08;
-      let lat = (col - (wid - 1) / 2) * 0.95 + (((x.id * 53) % 9) - 4) * 0.05;
-      if (ech) lat += row * 0.55 - 3; // éventail en diagonale, contre le vent
-      const tOff = -back / 1000;
-      let rp = st.rp.get(x.id);
-      if (!rp || Math.abs(rp.abs - (gKm + tOff)) > 0.6) rp = { off: tOff, lat, G };
-      else {
-        if (rp.G !== G) rp.off = rp.abs - gKm; // il change de groupe : il part d'où il était
-        rp.off += (tOff - rp.off) * aEase;
-        rp.lat += (lat - rp.lat) * aEase;
-      }
-      rp.G = G;
-      rp.abs = gKm + rp.off;
-      rp.seen = nowT;
-      st.rp.set(x.id, rp);
+    lay.forEach(({ x, rp }) => {
       const [x0, y0, h] = at(R, rp.abs);
       const px = x0 + Math.cos(h + 1.5708) * rp.lat,
         py = y0 + Math.sin(h + 1.5708) * rp.lat;
@@ -591,214 +836,31 @@ function draw(cv, sim, cam, st) {
     const [sx, sy] = toScr(px, py);
     if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
     st.hits.push([sx, sy, x.id]);
-    if (det && x.player) {
-      const e = clamp(x.energy / 100, 0, 1);
-      const bx = sx - 8,
-        by = sy - 0.9 * sc - 6;
-      c.fillStyle = 'rgba(10,14,20,0.85)';
-      c.fillRect(bx - 1, by - 1, 18, 5);
-      c.fillStyle = e > 0.5 ? '#4ade80' : e > 0.25 ? '#facc15' : '#f43f5e';
-      c.fillRect(bx, by, 16 * e, 3);
-      const I = x.I || 0;
-      c.fillStyle = I < 0.6 ? '#34d399' : I < 0.8 ? '#fde047' : I < 0.95 ? '#fb923c' : '#f43f5e';
-      c.beginPath();
-      c.arc(bx + 21, by + 1.5, 2.5, 0, Math.PI * 2);
-      c.fill();
-    }
+    if (det && x.player) drawGauge(c, x, sx - 8, sy - 0.9 * sc - 6);
   }
   const used = [];
   // étiquettes des groupes : rôle, effectif, écart annoncé ; liseré de couleur (jaune : tête ; blanc : peloton ;
   // bleu : contre ; gris : retardataires) et bord rose s'il y a l'un de vos coureurs
-  const KCOL = { tete: '#f2c94c', pel: '#e8ecf1', chasse: '#7dd3fc', retard: '#95a1b3' };
-  for (const g of groups.sort((a, b) => b.focus - a.focus)) {
-    const [sx, sy] = toScr(g.front[0], g.front[1]);
-    if (sx < -60 || sx > W + 60) continue;
-    const xs0 = g.G.riders.filter(x => !x.fin && !x.dnf);
-    const nm =
-      g.kind === 'tete'
-        ? g.n === 1
-          ? riderName(xs0[0].r)
-          : `Échappée · ${g.n}`
-        : g.kind === 'pel'
-          ? `Peloton · ${g.n}`
-          : g.n === 1
-            ? riderName(xs0[0].r)
-            : `${g.kind === 'chasse' ? 'Contre' : 'Groupe'} · ${g.n}`;
-    const gap = g.G === H0 ? '' : boardGapTxt(sim, H0, g.G);
-    c.font = '600 12px "Barlow Semi Condensed", sans-serif';
-    const w1 = c.measureText(nm).width;
-    c.font = '12px "Barlow Semi Condensed", sans-serif';
-    const w2 = gap ? c.measureText(gap).width + 8 : 0;
-    const w = w1 + w2 + 16;
-    let yy = sy - 18 - rpx * 1.4;
-    if (yy < 30) yy = sy + 26 + rpx;
-    const x0 = Math.max(4, Math.min(W - padR - w - 4, sx - w / 2));
-    if (used.some(u => Math.abs(u[0] - (x0 + w / 2)) < (u[2] + w) / 2 && Math.abs(u[1] - yy) < 18)) continue;
-    used.push([x0 + w / 2, yy, w]);
-    c.fillStyle = 'rgba(15,19,26,0.88)';
-    c.beginPath();
-    c.roundRect ? c.roundRect(x0, yy - 13, w, 19, 4) : c.rect(x0, yy - 13, w, 19);
-    c.fill();
-    if (g.mine) {
-      c.strokeStyle = '#f472b6';
-      c.lineWidth = 1.2;
-      c.stroke();
-    }
-    c.fillStyle = KCOL[g.kind];
-    c.fillRect(x0, yy - 13, 4, 19);
-    c.fillStyle = '#f5f7fa';
-    c.font = '600 12px "Barlow Semi Condensed", sans-serif';
-    c.fillText(nm, x0 + 10, yy + 1);
-    if (gap) {
-      c.fillStyle = g.kind === 'tete' ? '#f2c94c' : '#b9c2cf';
-      c.font = '12px "Barlow Semi Condensed", sans-serif';
-      c.fillText(gap, x0 + 10 + w1 + 6, yy + 1);
-    }
-  }
-  for (const [x, y, t, col, kind] of labels) {
-    const [sx, sy] = toScr(x, y);
-    if (sx < -40 || sx > W + 40) continue;
-    const yy =
-      kind === 'grp' ? sy - 18 : kind === true ? sy - 8 : kind === 'mk' ? sy - 12 : kind === 'ev' ? sy + 26 : sy + 14;
-    const wNear = kind === 'grp' || kind === 'ev' ? 90 : 60;
-    if (used.some(u => Math.abs(u[0] - sx) < wNear && Math.abs(u[1] - yy) < 13)) continue;
-    used.push([sx, yy]);
-    c.font = kind === 'grp' ? 'bold 11px sans-serif' : kind === 'mk' ? 'bold 10px sans-serif' : '10px sans-serif';
-    const w = c.measureText(t).width;
-    if (kind === 'grp' || kind === 'ev') {
-      c.fillStyle = kind === 'ev' ? 'rgba(127,29,29,0.8)' : 'rgba(15,23,42,0.75)';
-      c.fillRect(sx - w / 2 - 4, yy - 11, w + 8, 15);
-    }
-    c.fillStyle = col;
-    c.fillText(t, sx - w / 2, yy);
-  }
-  // bandeau du haut : km restants, pente (couleur selon la difficulté), vent (sens par rapport à la route, qui va
-  // vers la droite de l'image), vitesse du groupe, caméra
-  const kmL = Math.max(0, sim.dist - fKm);
-  c.fillStyle = 'rgba(15,19,26,0.82)';
-  c.fillRect(0, 0, W, 28);
-  c.textBaseline = 'middle';
-  let hx = 10;
-  c.fillStyle = '#f5f7fa';
-  c.font = '700 18px "Barlow Semi Condensed", sans-serif';
-  const kmT = kmL < 10 ? kmL.toFixed(1).replace('.', ',') : String(Math.round(kmL));
-  c.fillText(kmT, hx, 14);
-  hx += c.measureText(kmT).width + 3;
-  c.font = '11px "Barlow", sans-serif';
-  c.fillStyle = '#95a1b3';
-  c.fillText('km', hx, 15);
-  hx += 26;
-  const gcol = gF >= 6 ? '#f26b6f' : gF >= 3 ? '#ff9d52' : gF <= -3 ? '#7dd3fc' : '#d4dae2';
-  c.fillStyle = gcol;
-  c.font = '600 15px "Barlow Semi Condensed", sans-serif';
-  const gT = (gF >= 0.5 ? '↗ ' : gF <= -0.5 ? '↘ ' : '→ ') + Math.abs(gF).toFixed(1).replace('.', ',') + ' %';
-  c.fillText(gT, hx, 14);
-  hx += c.measureText(gT).width + 22;
-  // vent
-  const hw = typeof headwindAt === 'function' ? headwindAt(sim, fKm) : 0;
-  const cross = P.expo && P.expo[iAt(fKm)] && (P.wind || 0) >= 2;
-  const wk = cross ? 'côté' : Math.abs(hw) < 1 ? 'faible' : hw > 0 ? 'face' : 'dos';
-  if (W > 360) {
-    c.save();
-    c.translate(hx + 8, 14);
-    c.rotate(wk === 'face' ? Math.PI : wk === 'côté' ? Math.PI / 2 : 0);
-    c.strokeStyle = wk === 'côté' ? '#7dd3fc' : '#b9c2cf';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(-7, 0);
-    c.lineTo(6, 0);
-    c.moveTo(2, -4);
-    c.lineTo(6, 0);
-    c.lineTo(2, 4);
-    c.stroke();
-    c.restore();
-    c.fillStyle = wk === 'côté' ? '#7dd3fc' : '#d4dae2';
-    c.font = '12px "Barlow", sans-serif';
-    c.fillText(
-      `vent ${wk === 'faible' ? 'faible' : 'de ' + wk}${wk !== 'faible' && wk !== 'côté' ? ' ' + Math.round(Math.abs(hw) * 3.6) + ' km/h' : ''}`,
-      hx + 20,
-      15
-    );
-  }
-  const cl = (CAMS.find(a => a[0] === cam) || [cam, 'Groupe choisi'])[1].replace(/^\S+ /, '');
-  c.font = '600 14px "Barlow Semi Condensed", sans-serif';
-  const spT = `${rep ? Math.round(rep.v || 0) : G0.speed ? Math.round(G0.speed) : 0} km/h`;
-  const spW = c.measureText(spT).width;
-  c.fillStyle = '#f5f7fa';
-  c.fillText(spT, W - spW - 10, 14);
-  if (W > 520) {
-    c.font = '11px "Barlow", sans-serif';
-    const cw = c.measureText(cl).width;
-    c.fillStyle = '#95a1b3';
-    c.fillText(cl, W - spW - cw - 22, 15);
-  }
-  c.textBaseline = 'alphabetic';
-  // bandeau d'événement (bas de l'image) : la dernière action marquante, pendant une minute et demie de course
-  // (pendant un rejeu : son commentaire, au moment où il se produit, puis le verdict)
-  if (rep) {
-    const evR = (rep.tr.events || []).filter(e => e.t <= rep.t && rep.t - e.t < 12).slice(-1)[0];
-    const lines = [`🎬 Rejeu au détail : ${rep.name}`];
-    const txt = rep.done ? rep.tr.endLbl || 'Fin du moment' : evR ? evR.txt.replace(/<[^>]+>/g, '') : '';
-    c.font = '600 13px "Barlow Semi Condensed", sans-serif';
-    const w0 = c.measureText(lines[0]).width + 20;
-    c.fillStyle = 'rgba(242,201,76,0.95)';
-    c.beginPath();
-    c.roundRect ? c.roundRect(10, 34, w0, 22, 5) : c.rect(10, 34, w0, 22);
-    c.fill();
-    c.fillStyle = '#0f131a';
-    c.fillText(lines[0], 20, 50);
-    if (txt) {
-      c.font = '600 14px "Barlow Semi Condensed", sans-serif';
-      const t2 = txt.length > 70 ? txt.slice(0, 68) + '…' : txt;
-      const tw = Math.min(W - 20, c.measureText(t2).width + 24);
-      c.fillStyle = 'rgba(15,19,26,0.92)';
-      c.beginPath();
-      c.roundRect ? c.roundRect(10, H - 40, tw, 28, 5) : c.rect(10, H - 40, tw, 28);
-      c.fill();
-      c.fillStyle = '#f2c94c';
-      c.fillRect(10, H - 40, 4, 28);
-      c.fillStyle = '#f5f7fa';
-      c.fillText(t2, 22, H - 21);
-    }
-  }
-  const evL = rep
-    ? null
-    : (sim.skyEv || []).filter(e => sim.t - e.t <= 1.5 && (e.mine || e.fav || e.kind !== 'attaque')).slice(-1)[0];
-  if (evL) {
-    const S1 = SKY_EV[evL.kind] || SKY_EV.moment;
-    const who = evL.id != null ? sim.runners.find(z => z.id === evL.id) : null;
-    const txt = `${S1[0]}  ${S1[2].charAt(0).toUpperCase() + S1[2].slice(1)}${who ? ' : ' + riderName(who.r) + ' (' + who.team.short + ')' : ''}`;
-    c.font = '600 14px "Barlow Semi Condensed", sans-serif';
-    const tw = c.measureText(txt).width + 24;
-    c.fillStyle = evL.mine ? 'rgba(157,23,77,0.92)' : 'rgba(15,19,26,0.9)';
-    c.beginPath();
-    c.roundRect ? c.roundRect(10, H - 40, tw, 28, 5) : c.rect(10, H - 40, tw, 28);
-    c.fill();
-    c.fillStyle = S1[1].replace('A)', '1)');
-    c.fillRect(10, H - 40, 4, 28);
-    c.fillStyle = '#f5f7fa';
-    c.fillText(txt, 22, H - 21);
-  }
-  // sons : cloche au dernier kilomètre et à l'arrivée de la tête, foule dans le final et en haut des cols
-  if (UI.skySound) {
-    const L = live(sim);
-    const head = L.slice().sort((a, b) => b.pos - a.pos)[0];
-    const hk = head ? sim.dist - head.pos : 99;
-    if (hk <= 1 && !st.bell1) {
-      st.bell1 = true;
-      bell();
-    }
-    if (sim.finish.length && !st.bell2) {
-      st.bell2 = true;
-      bell();
-    }
-    const nearTop = (sim.klimbs || []).some(cl2 => fKm > cl2.end - 1.5 && fKm < cl2.end + 0.1);
-    crowd(kmL < 3 ? 1 : nearTop ? 0.7 : gF >= 6 ? 0.35 : 0.05);
-    if (sim.ask && sim.ask !== st.ask) {
-      st.ask = sim.ask;
-      beep();
-    }
-  } else if (AUD.gain) AUD.gain.gain.value = 0;
+  drawGroupTags(
+    c,
+    sim,
+    groups.map(g => {
+      const [sx, sy] = toScr(g.front[0], g.front[1]);
+      return { ...g, sx, sy };
+    }),
+    used,
+    W,
+    padR,
+    H0,
+    rpx
+  );
+  drawLabels(
+    c,
+    labels.map(([x, y, ...r]) => [...toScr(x, y), ...r]),
+    used,
+    W
+  );
+  drawHud(c, W, H, sim, cam, st, fKm, G0, rep);
 }
 
 // Ce que montre la caméra, en clair : le groupe, son écart, qui roule, vos coureurs, les favoris, le terrain, le dernier
@@ -1161,29 +1223,66 @@ function drawRider(c, x, px, py, h, sc, yel, t) {
   c.fill();
   c.restore();
 }
+// Choix de la vue 3D (gardé dans le navigateur ; lecture seule sans argument).
+function sky3dPref(on) {
+  try {
+    if (on === undefined) return !UI.sky3dOff && localStorage.getItem('dsc_sky3d') === '1';
+    localStorage.setItem('dsc_sky3d', on ? '1' : '0');
+  } catch (e) {
+    // (stockage indisponible : le choix vaut pour cette session)
+  }
+  return !!on;
+}
 const ZOOMS = [0.5, 0.75, 1, 1.15, 1.6, 2.3, 3.5];
 export function Sky({ sim, compact, lite, short }) {
   const ref = useRef(null);
   const [cam, setCam] = useState(UI.skyCam || 'auto');
   const [snd, setSnd] = useState(!!UI.skySound);
   const st = useRef({});
+  // vue 3D (three.js) : choix gardé d'une course à l'autre ; sans WebGL, ou si elle échoue, la 2D reprend la main
+  const [v3, setV3] = useState(sky3dPref);
+  const gl = useRef(null);
+  const r3 = useRef(null);
   useEffect(() => {
-    let raf = 0;
+    if (!v3) return undefined;
+    const r = gl.current && createSky3D(gl.current);
+    if (!r) {
+      UI.sky3dOff = true;
+      setV3(false);
+      return undefined;
+    }
+    r3.current = r;
+    return () => {
+      r.dispose();
+      r3.current = null;
+    };
+  }, [v3]);
+  useEffect(() => {
+    let raf = 0,
+      fails = 0;
     const loop = () => {
       try {
         st.current.compact = compact;
         const S0 = UI.sim;
         st.current.repM = S0 && UI.momOpen != null && S0.momentTraces ? S0.momentTraces[UI.momOpen] : null;
         st.current.repK = UI.momOpen + ':' + (UI.momRe || 0);
-        draw(ref.current, UI.sim, cam, st.current);
+        if (v3 && r3.current) r3.current.draw(UI.sim, cam, st.current, ref.current);
+        else if (!v3) draw(ref.current, UI.sim, cam, st.current);
+        fails = 0;
       } catch (e) {
-        // (le dessin ne doit jamais casser l'écran de course)
+        // (le dessin ne doit jamais casser l'écran de course ; une 3D qui échoue sans arrêt laisse la place à la 2D)
+        if (v3 && ++fails > 20) {
+          if (typeof errCapture === 'function') errCapture('vue 3D', e);
+          UI.sky3dOff = true;
+          setV3(false);
+          return;
+        }
       }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [cam]);
+  }, [cam, v3]);
   useEffect(
     () => () => {
       if (AUD.gain) AUD.gain.gain.value = 0;
@@ -1195,11 +1294,22 @@ export function Sky({ sim, compact, lite, short }) {
   return (
     <section className="overflow-hidden rounded-lg bg-slate-900">
       <div className="relative">
+        {v3 ? (
+          <canvas
+            ref={gl}
+            className={
+              'block w-full ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]')
+            }
+            aria-hidden="true"
+          />
+        ) : null}
         <canvas
           ref={ref}
           className={
-            'block w-full cursor-pointer ' +
-            (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]')
+            'w-full cursor-pointer ' +
+            (v3
+              ? 'absolute inset-0 h-full'
+              : 'block ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]'))
           }
           role="img"
           aria-label="Retransmission vue du ciel : touchez un coureur pour ouvrir sa fiche"
@@ -1276,6 +1386,22 @@ export function Sky({ sim, compact, lite, short }) {
             </button>
           ))}
         </span>
+        {UI.sky3dOff && !v3 ? null : (
+          <button
+            type="button"
+            onClick={() => {
+              sky3dPref(!v3);
+              setV3(!v3);
+            }}
+            className={
+              'min-h-8 rounded-full px-2.5 text-xs font-semibold ring-1 ' +
+              (v3 ? 'bg-sky-500 text-slate-950 ring-sky-400' : 'bg-slate-800 text-slate-200 ring-slate-700')
+            }
+            title={v3 ? 'Revenir à la vue du ciel en 2D' : 'Retransmission en 3D : la route sur son vrai relief'}
+          >
+            3D
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {

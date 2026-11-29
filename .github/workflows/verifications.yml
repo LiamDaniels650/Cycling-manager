@@ -39,9 +39,10 @@ jobs:
         run: node tools/build_react.mjs
       - name: Interface (affichage sans effet sur le hasard, parcours sans erreur)
         run: |
-          pip install playwright
+          pip install playwright pillow
           python3 tests/ui_rng_react.py
           python3 tests/ui_replay.py
           python3 tests/ui_clicks.py
           python3 tests/ui_errors.py
+          python3 tests/ui_3d.py
           python3 tests/ui_smoke_react.py

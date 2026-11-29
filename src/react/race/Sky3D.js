@@ -1,0 +1,979 @@
+// Retransmission en 3D (three.js) : la route de l'étape posée sur son vrai relief (profil du moteur, mètre par mètre),
+// le terrain autour (collines, montagnes, forêts, champs), les repères (kilomètres, flamme rouge, sommets, sprint,
+// arrivée), le public, et les coureurs de chaque groupe à la place exacte qu'ils ont dans la vue 2D (placement
+// commun : layoutGroup). Une caméra « hélicoptère » suit le groupe filmé, avec le même cadrage que la 2D.
+// Rien ici ne touche à la simulation ni à son hasard : le décor est tiré d'empreintes de l'étape (dsHash).
+// Style « low-poly » : facettes, couleurs unies, pas de textures lourdes ; un seul appel de dessin par type d'objet
+// (InstancedMesh), pour tenir 60 images par seconde avec 180 coureurs, téléphones compris.
+// Grandes coordonnées : la route d'une étape fait jusqu'à 250 km ; la scène est reconstruite par tronçons de
+// quelques kilomètres autour de la caméra, avec une origine locale (sinon la précision des flottants tremble).
+import {
+  WebGLRenderer,
+  Scene,
+  PerspectiveCamera,
+  Color,
+  Fog,
+  HemisphereLight,
+  DirectionalLight,
+  BufferGeometry,
+  BufferAttribute,
+  Float32BufferAttribute,
+  Mesh,
+  MeshLambertMaterial,
+  MeshBasicMaterial,
+  InstancedMesh,
+  InstancedBufferAttribute,
+  Object3D,
+  Matrix4,
+  Vector3,
+  Quaternion,
+  Euler,
+  TorusGeometry,
+  BoxGeometry,
+  CapsuleGeometry,
+  SphereGeometry,
+  CylinderGeometry,
+  ConeGeometry,
+  CircleGeometry,
+  RingGeometry,
+  PlaneGeometry,
+  CanvasTexture,
+  DoubleSide,
+  Group,
+  SRGBColorSpace,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  roadOf,
+  live,
+  fracNow,
+  focusGroup,
+  layoutBegin,
+  layoutGroup,
+  replayOf,
+  frameCam,
+  drawHud,
+  drawGroupTags,
+  drawLabels,
+  drawGauge,
+  SKY_EV,
+} from './Sky.jsx';
+
+const DS = 5; // pas de la route échantillonnée (m)
+const CH_BACK = 1.6,
+  CH_FWD = 2.6; // tronçon construit autour de la caméra (km)
+const SKY = new Color('#b9d3e6');
+const WHITE = new Color('#ffffff');
+
+// ---------- route en 3D : spline passant par les points du tracé 2D et du profil d'altitude ----------
+function cr(p0, p1, p2, p3, t) {
+  const t2 = t * t,
+    t3 = t2 * t;
+  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+export function road3(sim) {
+  if (sim._road3) return sim._road3;
+  const R = roadOf(sim),
+    P = sim.P,
+    n = R.n;
+  const altP = k => {
+    if (k <= 0) return P.alt[0] || 0;
+    if (k >= n) return (P.alt[n - 1] || 0) + (P.g[n - 1] || 0) * STEP * 10;
+    return P.alt[k] || 0;
+  };
+  const N = Math.floor((n * STEP * 1000) / DS) + 1;
+  const x = new Float64Array(N),
+    z = new Float64Array(N),
+    y = new Float64Array(N),
+    h = new Float32Array(N);
+  const cl = k => clamp(k, 0, n);
+  for (let k = 0; k < N; k++) {
+    const f = Math.min(n - 1e-6, (k * DS) / (STEP * 1000)),
+      i = Math.floor(f),
+      t = f - i;
+    x[k] = cr(R.xs[cl(i - 1)], R.xs[i], R.xs[cl(i + 1)], R.xs[cl(i + 2)], t);
+    z[k] = cr(R.ys[cl(i - 1)], R.ys[i], R.ys[cl(i + 1)], R.ys[cl(i + 2)], t);
+    // (altitude : interpolation douce, sans dépasser les points du profil)
+    const a1 = altP(i),
+      a2 = altP(i + 1),
+      s = t * t * (3 - 2 * t);
+    y[k] = a1 + (a2 - a1) * (0.5 * t + 0.5 * s);
+  }
+  for (let k = 0; k < N; k++) {
+    const a = Math.max(0, k - 1),
+      b = Math.min(N - 1, k + 1);
+    h[k] = Math.atan2(z[b] - z[a], x[b] - x[a]);
+  }
+  sim._road3 = { x, z, y, h, N };
+  return sim._road3;
+}
+// Point de la route au kilomètre km, décalé de lat mètres sur le côté : x, y, z (monde), cap, pente.
+function at3(R3, km, lat = 0) {
+  const f = clamp((km * 1000) / DS, 0, R3.N - 1.001),
+    i = Math.floor(f),
+    t = f - i;
+  const x = R3.x[i] + (R3.x[i + 1] - R3.x[i]) * t,
+    z = R3.z[i] + (R3.z[i + 1] - R3.z[i]) * t,
+    y = R3.y[i] + (R3.y[i + 1] - R3.y[i]) * t;
+  let h = R3.h[i];
+  const dh = Math.atan2(Math.sin(R3.h[i + 1] - h), Math.cos(R3.h[i + 1] - h));
+  h += dh * t;
+  const gr = (R3.y[i + 1] - R3.y[i]) / DS;
+  return { x: x - Math.sin(h) * lat, y, z: z + Math.cos(h) * lat, h, gr };
+}
+
+// ---------- terrain ----------
+// bruit de valeur lissé (déterministe, à partir d'une graine d'étape)
+function noise2(seed, x, y) {
+  const xi = Math.floor(x),
+    yi = Math.floor(y),
+    xf = x - xi,
+    yf = y - yi;
+  const r = (a, b) => (((Math.imul(a * 374761393 + b * 668265263 + seed, 1274126177) >>> 0) % 10000) / 10000) * 2 - 1;
+  const u = xf * xf * (3 - 2 * xf),
+    v = yf * yf * (3 - 2 * yf);
+  const a = r(xi, yi),
+    b = r(xi + 1, yi),
+    c = r(xi, yi + 1),
+    d = r(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const sstep = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+// Relief à côté de la route : d (m, signé) depuis l'axe, au kilomètre km. En montagne, un versant monte d'un côté et
+// la vallée tombe de l'autre (le côté change d'un lacet à l'autre) ; ailleurs, des collines douces.
+function terrainH(T, km, d) {
+  const P = T.sim.P;
+  const i = clamp(Math.floor(km / STEP), 0, P.n - 1);
+  const g = Math.abs(P.g[i] || 0);
+  const mt = Math.max(T.mount, sstep(3, 8, g) * 0.8);
+  const ad = Math.abs(d);
+  const far = sstep(T.wRoad + 2, 70, ad);
+  const sideSeed = dsHash(T.key + 'side' + Math.floor(km / 1.5));
+  const up = (sideSeed & 1 ? 1 : -1) * Math.sign(d);
+  const wall = mt * (up > 0 ? ad * 0.42 : -ad * 0.22) * far;
+  const hills =
+    (noise2(T.seed, km * 9, d / 70) * (4 + 30 * mt) + noise2(T.seed + 7, km * 30, d / 25) * (1 + 6 * mt)) * far;
+  return -0.25 * sstep(T.wRoad, T.wRoad + 3, ad) + wall + hills;
+}
+
+// Côté de la route où se tient la caméra (+1 : à gauche du sens de la course) : celui de la vallée en montagne et
+// dans les côtes (le versant ne cache pas la route), sinon toujours le même.
+function camSide(T, km) {
+  const P = T.sim.P;
+  const g = Math.abs(P.g[clamp(Math.floor(km / STEP), 0, P.n - 1)] || 0);
+  if (T.mount <= 0.15 && g < 3) return 1;
+  return dsHash(T.key + 'side' + Math.floor(km / 1.5)) & 1 ? -1 : 1;
+}
+
+// ---------- géométries des coureurs (mètres ; x : vers l'avant, y : en haut, z : à gauche) ----------
+function seg(a, b, r, geo) {
+  // cylindre/capsule de a à b
+  const A = new Vector3(...a),
+    B = new Vector3(...b);
+  const len = A.distanceTo(B);
+  const g = geo || new CylinderGeometry(r, r, len, 5, 1);
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  g.applyMatrix4(new Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), q, new Vector3(1, 1, 1)));
+  return g;
+}
+function riderGeos() {
+  // vélo : deux roues, cadre, guidon (gris très foncé)
+  const wheel = x => {
+    const g = new TorusGeometry(0.33, 0.028, 4, 16);
+    g.translate(x, 0.34, 0);
+    return g;
+  };
+  const bike = mergeGeometries([
+    wheel(-0.5),
+    wheel(0.5),
+    seg([-0.5, 0.34, 0], [0.0, 0.32, 0], 0.025),
+    seg([0.0, 0.32, 0], [-0.12, 0.86, 0], 0.03),
+    seg([-0.12, 0.82, 0], [0.42, 0.84, 0], 0.03),
+    seg([0.0, 0.32, 0], [0.42, 0.8, 0], 0.035),
+    seg([0.5, 0.34, 0], [0.42, 0.9, 0], 0.025),
+    seg([0.42, 0.92, -0.2], [0.42, 0.92, 0.2], 0.022),
+    seg([-0.5, 0.34, 0], [-0.12, 0.84, 0], 0.02),
+  ]);
+  // maillot : buste penché, bras jusqu'au guidon
+  const torso = new CapsuleGeometry(0.16, 0.36, 3, 8);
+  torso.scale(1, 1, 0.85);
+  torso.rotateZ(-1.15);
+  torso.translate(0.08, 1.12, 0);
+  const jersey = mergeGeometries([
+    torso,
+    seg([0.28, 1.24, 0.17], [0.44, 0.94, 0.2], 0.05),
+    seg([0.28, 1.24, -0.17], [0.44, 0.94, -0.2], 0.05),
+  ]);
+  const helmet = new SphereGeometry(0.13, 8, 6);
+  helmet.scale(1.25, 0.85, 1);
+  helmet.translate(0.38, 1.4, 0);
+  // jambe : segment unitaire (de 0 à 1 sur y), orienté à chaque image de la hanche au genou puis au pied
+  const limb = r => {
+    const g = new CylinderGeometry(r * 0.85, r, 1, 5, 1);
+    g.translate(0, 0.5, 0);
+    return g;
+  };
+  const shadow = new CircleGeometry(0.55, 12);
+  shadow.rotateX(-Math.PI / 2);
+  shadow.scale(1.7, 1, 1);
+  const ring = new RingGeometry(0.85, 1.05, 24);
+  ring.rotateX(-Math.PI / 2);
+  ring.scale(1.4, 1, 1);
+  return { bike, jersey, helmet, thigh: limb(0.075), shin: limb(0.055), shadow, ring };
+}
+
+// ---------- textures de texte (banderoles, panneaux) ----------
+function textTex(lines, bg, fg, w = 256, h = 64, deco) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, w, h);
+  if (deco) deco(c, w, h);
+  c.fillStyle = fg;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `700 ${Math.round(h * 0.52)}px "Barlow Semi Condensed", sans-serif`;
+  c.fillText(lines, w / 2, h / 2 + 2);
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+// ---------- la vue ----------
+export function createSky3D(canvas) {
+  let renderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    return null; // (pas de WebGL : la vue 2D reste)
+  }
+  if (!renderer.getContext()) return null;
+  renderer.outputColorSpace = SRGBColorSpace;
+  const scene = new Scene();
+  scene.background = SKY.clone();
+  scene.fog = new Fog(SKY.clone(), 260, 1500);
+  const camera = new PerspectiveCamera(38, 1, 0.5, 9000);
+  scene.add(new HemisphereLight('#e8f1ff', '#4a5a3a', 1.6));
+  const sun = new DirectionalLight('#fff3dd', 1.9);
+  sun.position.set(-0.5, 1, 0.35);
+  scene.add(sun);
+  const world = new Group(); // (décor du tronçon, à l'origine locale)
+  scene.add(world);
+  const geos = riderGeos();
+  const mat = c => new MeshLambertMaterial({ color: c });
+  const CAP = 260;
+  const mk = (g, m, cap = CAP) => {
+    const im = new InstancedMesh(g, m, cap);
+    im.frustumCulled = false;
+    im.count = 0;
+    scene.add(im);
+    return im;
+  };
+  const shadowM = new MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28, depthWrite: false });
+  const ringM = new MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false });
+  const I = {
+    shadow: mk(geos.shadow, shadowM),
+    ring: mk(geos.ring, ringM, 60),
+    bike: mk(geos.bike, mat('#1b1f26')),
+    jersey: mk(geos.jersey, mat('#ffffff')),
+    helmet: mk(geos.helmet, mat('#ffffff')),
+    thigh: mk(geos.thigh, mat('#15181d'), CAP * 2),
+    shin: mk(geos.shin, mat('#d6a57f'), CAP * 2),
+  };
+  I.shadow.renderOrder = 1;
+  I.ring.renderOrder = 2;
+  for (const k of ['jersey', 'helmet', 'ring']) {
+    I[k].instanceColor = new InstancedBufferAttribute(new Float32Array(I[k].instanceMatrix.count * 3), 3);
+  }
+  const T = { sim: null, ch: null };
+  const tmpC = new Color();
+  const dummy = new Object3D();
+  dummy.rotation.order = 'YZX';
+  const M = new Matrix4(),
+    L = new Matrix4(),
+    Q = new Quaternion(),
+    V1 = new Vector3(),
+    V2 = new Vector3(),
+    UP = new Vector3(0, 1, 0),
+    ONE = new Vector3(1, 1, 1);
+
+  // --- tronçon de décor autour du kilomètre c ---
+  function buildChunk(sim, c) {
+    for (const ch of [...world.children]) {
+      world.remove(ch);
+      ch.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        // (un objet peut avoir plusieurs matériaux : banderoles, panneaux)
+        for (const m of [].concat(o.material || [])) {
+          if (m.map) m.map.dispose();
+          m.dispose();
+        }
+      });
+    }
+    const R3 = T.R3;
+    const k0 = Math.max(0, c - CH_BACK),
+      k1 = Math.min(sim.dist + 0.4, c + CH_FWD);
+    const o = at3(R3, c);
+    T.ox = o.x;
+    T.oy = o.y;
+    T.oz = o.z;
+    T.ch = { c, k0, k1 };
+    const P = sim.P;
+    const iAt = km => clamp(Math.floor(km / STEP), 0, P.n - 1);
+    const kms = [];
+    for (let m = Math.ceil((k0 * 1000) / DS) * DS; m <= k1 * 1000; m += DS) kms.push(m / 1000);
+    // largeur de la route (m, demi-largeur) : route normale, route étroite
+    const halfW = km => (P.narrow && P.narrow[iAt(km)] ? 2.4 : 4);
+    // courbure : le terrain du côté intérieur d'un virage serré est raccourci (sinon il passerait sur la route)
+    const curv = kms.map(km => {
+      const a = at3(R3, km - 0.01),
+        b = at3(R3, km + 0.01);
+      return Math.atan2(Math.sin(b.h - a.h), Math.cos(b.h - a.h)) / 20;
+    });
+    // (point de l'axe calculé une fois par kilomètre utilisé ; le décalage latéral se fait ensuite à la main)
+    const base = new Map();
+    const pt = (km, lat, dy) => {
+      let b = base.get(km);
+      if (!b) base.set(km, (b = at3(R3, km)));
+      return [b.x - Math.sin(b.h) * lat - T.ox, b.y - T.oy + dy, b.z + Math.cos(b.h) * lat - T.oz];
+    };
+    // ---- terrain : bandes de part et d'autre de la route ----
+    const OFF = [0, 1.5, 3.5, 7, 13, 22, 36, 56, 85, 125, 180, 260, 360];
+    const tv = [],
+      tc = [];
+    const col = new Color();
+    const grassA = new Color('#5f8f45'),
+      grassB = new Color('#7aa257'),
+      field = new Color('#b9b067'),
+      rock = new Color('#8a8478'),
+      snow = new Color('#eef2f5'),
+      forest = new Color('#3e6b38');
+    const colorAt = (km, d, yAbs, slope) => {
+      const nz = noise2(T.seed + 3, km * 14, d / 40);
+      col.copy(grassA).lerp(grassB, 0.5 + nz * 0.5);
+      if (T.mount < 0.4 && Math.abs(d) > 15 && noise2(T.seed + 9, km * 6, d / 90) > 0.25) col.lerp(field, 0.75);
+      if (T.mount > 0.3 && Math.abs(d) > 20 && yAbs < 1900) col.lerp(forest, 0.35);
+      if (slope > 0.7 || yAbs > 2000) col.lerp(rock, clamp((yAbs - 1700) / 500, slope > 0.7 ? 0.6 : 0, 1));
+      if (yAbs > 2550) col.lerp(snow, clamp((yAbs - 2550) / 250, 0, 0.9));
+      return col;
+    };
+    // (grille calculée une fois : un point tous les 15 m et par distance à la route, de chaque côté)
+    const TS = 3;
+    for (const side of [-1, 1]) {
+      const grid = [];
+      for (let a = 0; a < kms.length; a += TS) {
+        const km = kms[a];
+        const w = halfW(km);
+        const inner = Math.sign(curv[a]) === side && Math.abs(curv[a]) > 1e-5;
+        const lim = inner ? Math.max(8, 0.85 / Math.abs(curv[a])) : 1e9;
+        grid.push(
+          OFF.map((o, q) => {
+            const d = side * Math.min(w + o, lim + o * 0.05);
+            const hh = q === 0 ? -0.12 : terrainH(T, km, d);
+            return { km, d, hh, p: pt(km, d, hh) };
+          })
+        );
+      }
+      for (let a = 0; a < grid.length - 1; a++) {
+        for (let q = 0; q < OFF.length - 1; q++) {
+          const A = grid[a][q],
+            B = grid[a][q + 1],
+            C = grid[a + 1][q],
+            D = grid[a + 1][q + 1];
+          // (sens des triangles : face visible vers le haut)
+          const tri = side > 0 ? [A.p, B.p, C.p, B.p, D.p, C.p] : [A.p, C.p, B.p, B.p, C.p, D.p];
+          const slope = Math.abs(B.hh - A.hh) / Math.max(1, Math.abs(B.d - A.d));
+          const cc = colorAt(A.km, (A.d + B.d) / 2, T.oy + (A.p[1] + B.p[1]) / 2, slope);
+          for (const v of tri) {
+            tv.push(v[0], v[1], v[2]);
+            tc.push(cc.r, cc.g, cc.b);
+          }
+        }
+      }
+    }
+    const tg = new BufferGeometry();
+    tg.setAttribute('position', new Float32BufferAttribute(tv, 3));
+    tg.setAttribute('color', new Float32BufferAttribute(tc, 3));
+    tg.computeVertexNormals();
+    world.add(new Mesh(tg, new MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+    // sol lointain (sous le terrain, jusqu'à l'horizon)
+    const ground = new Mesh(
+      new PlaneGeometry(8000, 8000),
+      new MeshLambertMaterial({ color: T.mount > 0.4 ? '#56784a' : '#6a9150' })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -40 - T.mount * 120;
+    world.add(ground);
+    // montagnes à l'horizon (étapes de montagne) : couleur déjà mêlée au ciel, hors brouillard
+    if (T.mount > 0.25) {
+      const mg = [];
+      for (let q = 0; q < 26; q++) {
+        const hq = dsHash(T.key + 'mt' + q + Math.floor(c / 4));
+        const ang = (q / 26) * Math.PI * 2 + ((hq % 100) / 100) * 0.2;
+        const r = 2200 + (hq % 1400);
+        const hgt = (400 + ((hq >>> 7) % 900)) * (0.6 + T.mount * 0.6);
+        const g = new ConeGeometry(500 + ((hq >>> 3) % 500), hgt, 5 + (hq % 3), 1);
+        g.rotateY((hq % 360) * 0.0174);
+        g.translate(Math.cos(ang) * r, hgt / 2 - 120, Math.sin(ang) * r);
+        mg.push(g);
+      }
+      const mm = new Mesh(
+        mergeGeometries(mg),
+        new MeshLambertMaterial({ color: '#7f97a8', flatShading: true, fog: false, emissive: '#3c4b57' })
+      );
+      world.add(mm);
+    }
+    // ---- route : bas-côtés, asphalte (ou pavés), lignes ----
+    const ribbon = (lo, hi, dy, colF, from = 0, to = kms.length - 1, step = 1) => {
+      const v = [],
+        cc = [];
+      for (let a = from; a < to; a += step) {
+        const b = Math.min(to, a + step);
+        const ka = kms[a],
+          kb = kms[b];
+        const ca = colF(ka);
+        if (!ca) continue;
+        const p1 = pt(ka, lo(ka), dy),
+          p2 = pt(ka, hi(ka), dy),
+          p3 = pt(kb, lo(kb), dy),
+          p4 = pt(kb, hi(kb), dy);
+        for (const q of [p1, p2, p3, p2, p4, p3]) {
+          v.push(q[0], q[1], q[2]);
+          cc.push(ca.r, ca.g, ca.b);
+        }
+      }
+      const g = new BufferGeometry();
+      g.setAttribute('position', new Float32BufferAttribute(v, 3));
+      g.setAttribute('color', new Float32BufferAttribute(cc, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    const asphalt = new Color('#4a4e55'),
+      cobble = new Color('#8b857c'),
+      gravel = new Color('#8f8a7a'),
+      white = new Color('#eef2f5');
+    const roadGeo = mergeGeometries([
+      ribbon(
+        km => -halfW(km) - 1.2,
+        km => -halfW(km),
+        0.02,
+        () => gravel
+      ),
+      ribbon(
+        km => halfW(km),
+        km => halfW(km) + 1.2,
+        0.02,
+        () => gravel
+      ),
+      ribbon(
+        km => -halfW(km),
+        km => halfW(km),
+        0.06,
+        km => (P.surf && P.surf[iAt(km)] ? cobble : asphalt)
+      ),
+      // lignes de rive et ligne médiane en pointillés (pas sur les pavés ni les routes étroites)
+      ribbon(
+        km => -halfW(km) + 0.25,
+        km => -halfW(km) + 0.4,
+        0.08,
+        km => (P.surf && P.surf[iAt(km)] ? null : white)
+      ),
+      ribbon(
+        km => halfW(km) - 0.4,
+        km => halfW(km) - 0.25,
+        0.08,
+        km => (P.surf && P.surf[iAt(km)] ? null : white)
+      ),
+      ribbon(
+        () => -0.07,
+        () => 0.07,
+        0.08,
+        km =>
+          (P.surf && P.surf[iAt(km)]) || (P.narrow && P.narrow[iAt(km)]) || Math.round(km * 1000) % 10 >= 4
+            ? null
+            : white
+      ),
+    ]);
+    // pavés : semis de petites dalles plus claires
+    world.add(new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true })));
+    // ---- arbres, maisons, public ----
+    const trees = [],
+      houses = [],
+      fans = [];
+    for (let a = 0; a < kms.length; a += 2) {
+      const km = kms[a];
+      const yAbs = R3.y[Math.round((km * 1000) / DS)] || 0;
+      for (const side of [-1, 1]) {
+        const hs = dsHash(T.key + 't' + Math.round(km * 1000) + side);
+        const dens = T.mount > 0.3 ? (yAbs < 1800 ? 0.55 : yAbs < 2100 ? 0.15 : 0) : 0.18;
+        if ((hs % 1000) / 1000 < dens) {
+          const d = side * (halfW(km) + 4 + ((hs >>> 10) % 170));
+          const inner = Math.sign(curv[a]) === side && Math.abs(curv[a]) > 1e-5;
+          // (pas d'arbre entre la caméra et la route : son côté reste dégagé sur 60 m)
+          const camClear = side === camSide(T, km) && Math.abs(d) < 60;
+          if (!camClear && (!inner || Math.abs(d) < 0.7 / Math.abs(curv[a]))) trees.push([km, d, hs]);
+        }
+        if (P.narrow && P.narrow[iAt(km)] && hs % 9 === 2) houses.push([km, side * (halfW(km) + 6 + (hs % 6)), hs]);
+      }
+      // public : dernier kilomètre (barrières), haut des cols, sprint intermédiaire
+      const toEnd = sim.dist - km;
+      const nearTop = (sim.klimbs || []).some(cl => km > cl.end - 1.2 && km <= cl.end + 0.05);
+      const dens = toEnd < 0 ? 0 : toEnd < 0.3 ? 4 : toEnd < 1 ? 2 : nearTop ? 1.4 : toEnd < 3 ? 0.4 : 0;
+      for (let q = 0; q < Math.floor(dens + ((dsHash('f' + km) % 10) / 10 < dens % 1 ? 1 : 0)); q++) {
+        const hq = dsHash(T.key + 'fan' + Math.round(km * 1000) + q);
+        const side = hq & 1 ? 1 : -1;
+        fans.push([
+          km + ((hq >>> 4) % 10) / 1000,
+          side * (halfW(km) + (toEnd < 1 ? 1.8 : 0.9) + ((hq >>> 8) % 25) / 10),
+          hq,
+        ]);
+      }
+    }
+    if (trees.length) {
+      const cone = new ConeGeometry(1, 1, 6, 1);
+      cone.translate(0, 0.62, 0);
+      const trunk = new CylinderGeometry(0.12, 0.15, 0.3, 5);
+      trunk.translate(0, 0.15, 0);
+      const tcol = (g, c2) => {
+        const n = g.attributes.position.count,
+          a = new Float32Array(n * 3);
+        const cc = new Color(c2);
+        for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3);
+        g.setAttribute('color', new BufferAttribute(a, 3));
+        return g;
+      };
+      const tg2 = mergeGeometries([tcol(cone, '#ffffff'), tcol(trunk, '#6b4f35')]);
+      const im = new InstancedMesh(
+        tg2,
+        new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+        trees.length
+      );
+      im.instanceColor = new InstancedBufferAttribute(new Float32Array(trees.length * 3), 3);
+      trees.forEach(([km, d, hs], i) => {
+        const p = pt(km, d, terrainH(T, km, d));
+        const s = 5 + ((hs >>> 3) % 60) / 10;
+        dummy.position.set(p[0], p[1], p[2]);
+        dummy.rotation.set(0, (hs % 628) / 100, 0);
+        dummy.scale.set(s * 0.32, s * (T.mount > 0.3 ? 1.5 : 1.1), s * 0.32);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        tmpC
+          .set(T.mount > 0.3 ? '#2f5a34' : (hs >>> 5) % 3 ? '#3f7a3c' : '#5a8a3a')
+          .offsetHSL(0, 0, ((hs % 20) - 10) / 200);
+        im.setColorAt(i, tmpC);
+      });
+      world.add(im);
+    }
+    if (houses.length) {
+      const body = new BoxGeometry(1, 1, 1);
+      body.translate(0, 0.5, 0);
+      const roof = new ConeGeometry(0.8, 0.5, 4, 1);
+      roof.rotateY(Math.PI / 4);
+      roof.translate(0, 1.25, 0);
+      const hc = (g, c2) => {
+        const n = g.attributes.position.count,
+          a = new Float32Array(n * 3);
+        const cc = new Color(c2);
+        for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3);
+        g.setAttribute('color', new BufferAttribute(a, 3));
+        return g;
+      };
+      const hg = mergeGeometries([hc(body.toNonIndexed(), '#e9dfcf'), hc(roof.toNonIndexed(), '#a4553b')]);
+      const im = new InstancedMesh(
+        hg,
+        new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+        houses.length
+      );
+      houses.forEach(([km, d, hs], i) => {
+        const p = pt(km, d, terrainH(T, km, d) - 0.2);
+        const q = at3(R3, km);
+        dummy.position.set(p[0], p[1], p[2]);
+        dummy.rotation.set(0, -q.h, 0);
+        dummy.scale.set(7 + (hs % 5), 5 + (hs % 4), 6);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      });
+      world.add(im);
+    }
+    if (fans.length) {
+      const fg = new CapsuleGeometry(0.22, 1.0, 2, 6);
+      fg.translate(0, 0.72, 0);
+      const im = new InstancedMesh(fg, new MeshLambertMaterial({ color: '#fff' }), fans.length);
+      im.instanceColor = new InstancedBufferAttribute(new Float32Array(fans.length * 3), 3);
+      const FC = ['#e5484d', '#f2c94c', '#3b82f6', '#f5f7fa', '#a3e635', '#f97316', '#111827', '#ec4899'];
+      fans.forEach(([km, d, hs], i) => {
+        const p = pt(km, d, 0);
+        dummy.position.set(p[0], p[1], p[2]);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        im.setColorAt(i, tmpC.set(FC[(hs >>> 3) % FC.length]));
+      });
+      world.add(im);
+      T.fans = { im, list: fans };
+    } else T.fans = null;
+    // barrières du dernier kilomètre
+    const fin = sim.dist;
+    if (fin - 1 < k1 && fin > k0) {
+      const bars = [];
+      for (const side of [-1, 1]) {
+        const lo = Math.max(k0, fin - 1),
+          hi = Math.min(k1, fin + 0.1);
+        for (let km = lo; km < hi; km += 0.0025) {
+          const w = halfW(km) + 0.9;
+          bars.push(seg(pt(km, side * w, 0.55), pt(km + 0.0025, side * w, 0.55), 0.5, new BoxGeometry(0.06, 2.5, 1.1)));
+        }
+      }
+      if (bars.length) world.add(new Mesh(mergeGeometries(bars), new MeshLambertMaterial({ color: '#e5e9ee' })));
+    }
+    // ---- repères : arches et panneaux ----
+    const arch = (km, tex, color, w = 1.0) => {
+      if (km < k0 || km > k1) return;
+      const q = at3(R3, km);
+      const half = halfW(km) + 1.6;
+      const grp = new Group();
+      const pm = new MeshLambertMaterial({ color });
+      for (const s of [-1, 1]) {
+        const post = new Mesh(new BoxGeometry(0.35, 5.6, 0.35), pm);
+        post.position.set(0, 2.8, s * half);
+        grp.add(post);
+      }
+      // (la banderole barre la route : ses grandes faces regardent vers l'avant et l'arrière)
+      const tm = new MeshBasicMaterial({ map: tex });
+      const ban = new Mesh(new BoxGeometry(0.3, 1.3 * w, half * 2 + 0.4), [tm, tm, pm, pm, pm, pm]);
+      ban.position.set(0, 5.3, 0);
+      grp.add(ban);
+      grp.position.set(q.x - T.ox, q.y - T.oy, q.z - T.oz);
+      grp.rotation.y = -q.h;
+      world.add(grp);
+    };
+    const checker = (c2, w, h) => {
+      const s = h / 4;
+      for (let x = 0; x < w / s; x++)
+        for (let y = 0; y < 4; y++) {
+          c2.fillStyle = (x + y) % 2 ? '#111' : '#fff';
+          c2.fillRect(x * s, y * s, s, s);
+        }
+    };
+    const dots = (c2, w, h) => {
+      c2.fillStyle = '#d42a2a';
+      for (let x = 8; x < w; x += 22)
+        for (let y = 8; y < h; y += 22) {
+          c2.beginPath();
+          c2.arc(x + ((y / 22) % 2) * 11, y, 6, 0, Math.PI * 2);
+          c2.fill();
+        }
+    };
+    arch(fin, textTex('', '#fff', '#111', 256, 64, checker), '#1d2430', 1.2);
+    arch(fin - 1, textTex('1 KM', '#d42a2a', '#fff'), '#b91c1c');
+    for (const cl of sim.klimbs || []) arch(cl.end, textTex('', '#fff', '#d42a2a', 256, 64, dots), '#f5f5f5');
+    if (sim.isp) arch(sim.isp.at, textTex('SPRINT', '#16a34a', '#fff'), '#15803d');
+    // panneaux kilométriques (10 derniers km, puis tous les 5 km)
+    for (let k = Math.ceil(fin - k1); k <= fin - k0; k++) {
+      if (k <= 1 || (k > 10 && k % 5)) continue;
+      const km = fin - k;
+      const q = at3(R3, km, halfW(km) + 1.5);
+      const sm = new MeshBasicMaterial({ map: textTex(`${k} km`, '#f5f7fa', '#111', 128, 64) }),
+        gm = mat('#ddd');
+      const sign = new Mesh(new BoxGeometry(0.1, 0.9, 1.6), [sm, sm, gm, gm, gm, gm]);
+      sign.position.set(q.x - T.ox, q.y - T.oy + 2.1, q.z - T.oz);
+      sign.rotation.y = -q.h;
+      const post = new Mesh(new CylinderGeometry(0.05, 0.05, 2, 5), mat('#888'));
+      post.position.set(q.x - T.ox, q.y - T.oy + 1, q.z - T.oz);
+      world.add(sign, post);
+    }
+  }
+
+  function setupSim(sim) {
+    T.sim = sim;
+    T.R3 = road3(sim);
+    T.key = sim.rc.key + '/' + sim.rc.si;
+    T.seed = dsHash(T.key + 'terrain');
+    const maxAlt = Math.max(...Array.from(sim.P.alt.slice(0, sim.P.n)));
+    const steep = Array.from(sim.P.g.slice(0, sim.P.n)).filter(g => g >= 6).length / Math.max(1, sim.P.n);
+    T.mount = clamp(Math.max((maxAlt - 600) / 1200, steep * 6), 0, 1);
+    T.wRoad = 4;
+    T.ch = null;
+    T.camP = null;
+  }
+
+  // --- une image ---
+  function draw(sim, cam, st, ov) {
+    if (!sim || !sim.P) return;
+    if (T.sim !== sim) setupSim(sim);
+    const R3 = T.R3;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth,
+      H = canvas.clientHeight;
+    if (!W || !H) return;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+    }
+    const frac = fracNow();
+    const G0 = focusGroup(sim, cam, st);
+    if (!G0) return;
+    st.G0 = G0;
+    let fKm = Math.min(sim.dist, ipos(G0, frac));
+    const rep = replayOf(st);
+    if (rep) fKm = Math.min(sim.dist, Math.max(...rep.km));
+    frameCam(sim, G0, st, frac, fKm, rep, W);
+    // tronçon de décor
+    if (!T.ch || Math.abs(st.mid - T.ch.c) > 0.7) {
+      const t0 = performance.now();
+      buildChunk(sim, st.mid);
+      T.buildMs = performance.now() - t0;
+    }
+    // ---- coureurs ----
+    const { nowT, aEase } = layoutBegin(sim, st);
+    const leaderId = sim.stageRace && sim.rc.gc ? gcCached(sim.rc).arr[0] : null;
+    const k0 = st.mid - 1.4,
+      k1 = st.mid + 1.4;
+    const placed = []; // [coureur, point de la route, groupe, maillot jaune, coureur du rejeu]
+    const wp = []; // (position à l'image, alignée sur placed)
+    const groups = [];
+    const H0 = live(sim)
+      .slice()
+      .sort((a, b) => b.pos - a.pos)[0];
+    const pelG = sim.pel && live(sim).includes(sim.pel) ? sim.pel : H0;
+    for (const G of rep ? [] : live(sim)) {
+      const gKm = ipos(G, frac);
+      if (gKm < k0 - 0.3 || gKm > k1 + 0.3) continue;
+      const { xs, n, wid, pts } = layoutGroup(sim, G, gKm, st, nowT, aEase);
+      let front = null;
+      for (const { x, rp } of pts) {
+        const p = at3(R3, rp.abs, rp.lat);
+        placed.push([x, p, G, x.id === leaderId]);
+        if (!front || rp.abs > front.abs) front = { abs: rp.abs, p };
+      }
+      const kind = G === H0 && G !== pelG ? 'tete' : G === pelG ? 'pel' : G.pos > pelG.pos ? 'chasse' : 'retard';
+      if (front) groups.push({ front, wid, n, kind, mine: xs.some(y => y.player), G, focus: G === G0 });
+    }
+    if (rep) {
+      const ids = new Map(sim.runners.map(x => [x.id, x]));
+      rep.tr.riders.forEach((r, j) => {
+        const x = (r.id != null && ids.get(r.id)) || {
+          id: -1 - j,
+          team: { color: r.c },
+          player: r.me,
+          r: null,
+          _n: r.n,
+        };
+        const p = at3(R3, rep.km[j], ((j % 3) - 1) * 0.9);
+        placed.push([x, p, null, false, r]);
+      });
+    }
+    const play = (SPEEDS[UI.speed] || 0) > 0;
+    const t = nowT / 1000;
+    let nr = 0,
+      nRing = 0;
+    for (const [x, p, G, yel] of placed) {
+      if (nr >= CAP) break;
+      const px = p.x - T.ox,
+        py = p.y - T.oy + 0.06,
+        pz = p.z - T.oz;
+      dummy.position.set(px, py, pz);
+      dummy.rotation.set(0, -p.h, Math.atan(p.gr));
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      M.copy(dummy.matrix);
+      I.bike.setMatrixAt(nr, M);
+      I.jersey.setMatrixAt(nr, M);
+      I.helmet.setMatrixAt(nr, M);
+      const jc = yel ? '#facc15' : (x.team && x.team.color) || '#cbd5e1';
+      I.jersey.setColorAt(nr, tmpC.set(jc));
+      I.helmet.setColorAt(nr, tmpC.set(jc).lerp(WHITE, 0.35));
+      // ombre portée (à plat sur la route)
+      dummy.rotation.set(0, -p.h, 0);
+      dummy.position.set(px + 0.25, py - 0.03, pz + 0.18);
+      dummy.updateMatrix();
+      I.shadow.setMatrixAt(nr, dummy.matrix);
+      if ((x.player || yel) && nRing < 60) {
+        dummy.position.set(px, py - 0.02, pz);
+        dummy.updateMatrix();
+        I.ring.setMatrixAt(nRing, dummy.matrix);
+        I.ring.setColorAt(nRing, tmpC.set(x.player ? '#f472b6' : '#facc15'));
+        nRing++;
+      }
+      // jambes : pédalier (manivelle de 17 cm), genou trouvé par deux segments de 45 cm
+      const sp = (G && G.speed) || 38;
+      const ph = (play ? t * (sp / 40) * 9.4 : 0) + x.id * 1.7;
+      for (const s of [0, 1]) {
+        const a = ph + s * Math.PI;
+        const side = s ? -0.11 : 0.11;
+        const hip = V1.set(-0.12, 0.9, side);
+        const foot = V2.set(0.02 + Math.cos(a) * 0.17, 0.32 + Math.sin(a) * 0.17, side * 1.2);
+        const d = hip.distanceTo(foot);
+        const lt = 0.46;
+        const mid = hip.clone().add(foot).multiplyScalar(0.5);
+        const off = Math.sqrt(Math.max(0, lt * lt - (d / 2) * (d / 2)));
+        // (le genou part vers l'avant)
+        const dir = foot.clone().sub(hip).normalize();
+        const perp = new Vector3(-dir.y, dir.x, 0).normalize();
+        if (perp.x < 0) perp.multiplyScalar(-1);
+        const knee = mid.add(perp.multiplyScalar(off));
+        const put = (im, A, B, k) => {
+          const len = A.distanceTo(B);
+          Q.setFromUnitVectors(UP, B.clone().sub(A).normalize());
+          L.compose(A, Q, V1.clone().set(1, len, 1));
+          im.setMatrixAt(k, L.premultiply(M));
+        };
+        put(I.thigh, hip.clone(), knee, nr * 2 + s);
+        put(I.shin, knee, foot.clone(), nr * 2 + s);
+      }
+      wp[nr] = [px, py, pz];
+      nr++;
+    }
+    for (const k of ['bike', 'jersey', 'helmet', 'shadow']) {
+      I[k].count = nr;
+      I[k].instanceMatrix.needsUpdate = true;
+      if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
+    }
+    for (const k of ['thigh', 'shin']) {
+      I[k].count = nr * 2;
+      I[k].instanceMatrix.needsUpdate = true;
+    }
+    I.ring.count = nRing;
+    I.ring.instanceMatrix.needsUpdate = true;
+    I.ring.instanceColor.needsUpdate = true;
+    // public qui s'agite quand la course passe
+    if (T.fans && play) {
+      const near = placed.length ? placed[0][1] : null;
+      if (near) {
+        T.fans.list.forEach(([km, d, hs], i) => {
+          if (Math.abs(km - fKm) > 0.15) return;
+          const q = at3(R3, km, d);
+          dummy.position.set(q.x - T.ox, q.y - T.oy + Math.abs(Math.sin(t * 9 + hs)) * 0.25, q.z - T.oz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
+          dummy.updateMatrix();
+          T.fans.im.setMatrixAt(i, dummy.matrix);
+        });
+        T.fans.im.instanceMatrix.needsUpdate = true;
+      }
+    }
+    // ---- caméra hélicoptère ----
+    // (point visé : le milieu du cadrage 2D ; en plan trop large, le groupe filmé lui-même)
+    const want3 = st.span > 110 && !rep ? fKm - 0.012 : st.mid;
+    st.tk3 = st.tk3 == null || Math.abs(st.tk3 - want3) > 0.5 ? want3 : st.tk3 + (want3 - st.tk3) * 0.08;
+    const tgt = at3(R3, st.tk3);
+    st.h3 = st.h3 == null ? tgt.h : st.h3 + Math.atan2(Math.sin(tgt.h - st.h3), Math.cos(tgt.h - st.h3)) * 0.03;
+    const zf = st.zf || 1;
+    // (plan large limité : au-delà, les coureurs ne seraient plus que des points ; la 2D montre mieux les grands écarts)
+    const span3 = Math.min(st.span, 110);
+    // (comme en 2D, la largeur de l'image couvre la longueur filmée : distance selon l'objectif et le format)
+    const aspect = W / H;
+    const dist = clamp((span3 / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect)) * 1.1 + 6, 10, 150);
+    const el = clamp(0.36 + span3 / 1400 + T.mount * 0.12 - (zf > 1.5 ? 0.06 : 0), 0.26, 0.8); // angle de plongée (rad)
+    // (de trois quarts avant, d'un côté puis de l'autre, en glissant lentement autour du groupe)
+    // côté de la caméra : celui de la vallée en montagne (le versant ne cache pas la route), sinon à gauche
+    const want = camSide(T, st.tk3);
+    st.cs = st.cs == null ? want : st.cs + (want - st.cs) * 0.02;
+    const az = st.h3 + st.cs * (0.95 + Math.sin(t / 23) * 0.35);
+    const lookY = tgt.y + 1;
+    const cx = tgt.x + Math.cos(az) * Math.cos(el) * dist,
+      cz = tgt.z + Math.sin(az) * Math.cos(el) * dist;
+    let cy = lookY + Math.sin(el) * dist;
+    // jamais sous le relief (versant d'une montagne entre la caméra et la route)
+    {
+      const dx = cx - tgt.x,
+        dz = cz - tgt.z;
+      const along = (dx * Math.cos(tgt.h) + dz * Math.sin(tgt.h)) / 1000,
+        lat = -dx * Math.sin(tgt.h) + dz * Math.cos(tgt.h);
+      const ground = at3(R3, st.tk3 + along).y + terrainH(T, st.tk3 + along, lat);
+      cy = Math.max(cy, ground + 12);
+    }
+    const cp = new Vector3(cx - T.ox, cy - T.oy, cz - T.oz);
+    if (!T.camP || T.camP.distanceTo(cp) > 600) T.camP = cp.clone();
+    else T.camP.lerp(cp, 0.12);
+    camera.position.copy(T.camP);
+    camera.lookAt(tgt.x - T.ox, lookY - T.oy, tgt.z - T.oz);
+    camera.aspect = W / H;
+    // (sur grand écran, le classement des écarts occupe la droite : le groupe est cadré dans la partie libre)
+    const padR = !st.compact && W >= 600 && !rep ? 200 : 0;
+    if (padR) camera.setViewOffset(W, H, padR / 2, 0, W, H);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    scene.fog.near = 200 + dist;
+    scene.fog.far = 1300 + dist * 2;
+    renderer.render(scene, camera);
+    // ---- surimpression : étiquettes, jauges, bandeaux (mêmes dessins que la 2D) ----
+    if (!ov) return;
+    if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) {
+      ov.width = Math.round(W * dpr);
+      ov.height = Math.round(H * dpr);
+    }
+    const c = ov.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const V = new Vector3();
+    const toScr = (x, y, z) => {
+      V.set(x, y, z).project(camera);
+      if (V.z > 1) return null;
+      return [(V.x * 0.5 + 0.5) * W, (-V.y * 0.5 + 0.5) * H];
+    };
+    const pxPerM = (() => {
+      const a = toScr(tgt.x - T.ox, lookY - T.oy, tgt.z - T.oz),
+        b = toScr(tgt.x - T.ox, lookY - T.oy + 1, tgt.z - T.oz);
+      return a && b ? Math.abs(a[1] - b[1]) : 4;
+    })();
+    const det = pxPerM >= 9;
+    const labels = [];
+    st.hits = [];
+    const evOf = new Map((sim.skyEv || []).filter(e => e.id != null && sim.t - e.t <= 3).map(e => [e.id, e]));
+    placed.forEach(([x, , G, , rr], i) => {
+      if (!wp[i]) return;
+      const s = toScr(wp[i][0], wp[i][1] + 1.0, wp[i][2]);
+      if (!s || s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) return;
+      if (x.id >= 0) st.hits.push([s[0], s[1], x.id]);
+      const me = x.player;
+      const nm = rr ? rr.n : x.r ? riderName(x.r) : '';
+      if (rr) labels.push([s[0], s[1] - 4, nm, me ? '#fbcfe8' : '#e2e8f0', false]);
+      else {
+        if (det && me) drawGauge(c, x, s[0] - 8, s[1] - pxPerM * 0.9 - 8);
+        if (me && st.span < 420) labels.push([s[0], s[1] - 6, nm, '#fbcfe8', false]);
+        else if (sim.favs.has(x.id) && st.span < 170) labels.push([s[0], s[1] - 6, '★ ' + nm, '#e2e8f0', false]);
+        else if (det && G && G.riders.length <= 12) labels.push([s[0], s[1] - 6, nm, '#cbd5e1', false]);
+        if (G && G.attacker === x && G.burst > 0) labels.push([s[0], s[1] - 22, '⚡', '#fde047', true]);
+        else if (evOf.has(x.id) && evOf.get(x.id).kind !== 'reprise')
+          labels.push([s[0], s[1] - 22, (SKY_EV[evOf.get(x.id).kind] || SKY_EV.moment)[0], '#fde68a', true]);
+      }
+    });
+    const used = [];
+    drawGroupTags(
+      c,
+      sim,
+      groups
+        .map(g => {
+          const p = g.front.p;
+          const s = toScr(p.x - T.ox, p.y - T.oy + 1.6, p.z - T.oz);
+          return s ? { ...g, sx: s[0], sy: s[1] } : null;
+        })
+        .filter(Boolean),
+      used,
+      W,
+      padR,
+      H0,
+      Math.max(4, pxPerM)
+    );
+    drawLabels(c, labels, used, W);
+    drawHud(c, W, H, sim, cam, st, fKm, G0, rep);
+  }
+  return {
+    draw,
+    stats: () => ({ buildMs: T.buildMs }),
+    dispose() {
+      renderer.dispose();
+      renderer.forceContextLoss && renderer.forceContextLoss();
+    },
+  };
+}
+// (pour les tests : mesure du temps de calcul d'une image, tests/ui_3d.py)
+if (typeof window !== 'undefined') window.createSky3DForTest = createSky3D;
