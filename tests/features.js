@@ -1044,6 +1044,16 @@ check(
     `bordure : ${pel.riders.length} devant sur ${n0}, ${sim.groups.length - g0} groupe(s) piégé(s)`
   );
   check(!!bt && bt.tr.frames.length === 91 && bt.tr.riders.length >= 4, 'bordure : rejeu de la cassure');
+  // bordure qui naît de la course : vent de côté fort sur toute l'étape, une équipe profite d'un rival mal placé
+  {
+    const rc2 = startRace(fi, aiSelect(S.teams[0], S.cal[fi], prepareRaceSpecs(S.cal[fi])));
+    Object.assign(rc2.orders, autoOrders(0, rc2.specs[rc2.si], rc2));
+    const s2 = newStageSim(rc2);
+    s2.P = { ...s2.P, wind: 3, expo: new Uint8Array(s2.P.n).fill(1) };
+    for (let k = 0; k < 600 && !s2.done && !s2.echelonT; k++) simTick(s2);
+    const why = (s2.log || []).find(l => /Bordure : .* mal placé/.test(l.txt));
+    check(!!s2.echelonT && !!why, `bordure : déclenchée par un rival mal placé (${why ? why.txt : 'aucune'})`);
+  }
   // sprint intermédiaire disputé : les prétendants passent devant
   const G = sim.groups.slice().sort((a, b) => b.riders.length - a.riders.length)[0];
   G.riders

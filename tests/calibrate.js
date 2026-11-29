@@ -188,9 +188,12 @@ function measureStage(rc, spec, cal, out) {
     add('dernier_' + ty + '_min', res[res.length - 1].gap / 60);
     add('abandons_etape', out.sim.runners.filter(x => x.dnf).length);
     if (ty === 'plat') add('groupe_sprint', res.filter(e => e.gap < 1).length);
-    // bordures par étape plate ou pavée balayée par le vent (force 2 ou plus) : pour information
-    if ((spec.type === 'plat' || spec.type === 'paves') && out.sim && (out.sim.P.wind || 0) >= 2)
-      add('bordures_etape_ventee', out.ech || 0);
+    // étapes plates ou pavées balayées par le vent (force 2 ou plus) : part de celles qui ont connu au moins une
+    // bordure, et nombre moyen de bordures (pour information)
+    if ((spec.type === 'plat' || spec.type === 'paves') && out.sim && (out.sim.P.wind || 0) >= 2) {
+      add('bordure_etape_ventee', out.ech ? 1 : 0);
+      add('bordure_nombre_moyen', out.ech || 0);
+    }
     if (ty === 'plat' && out.sim) {
       const b = breakRecord(out.sim);
       if (b && b.n <= 10 && b.max >= 30) {
@@ -324,6 +327,7 @@ async function runList(seeds) {
 // Valeur comparée au réel : la moyenne pour un taux (échappées, victoires en solitaire…), sinon la médiane.
 const isRate = k =>
   k.startsWith('echap_') ||
+  k.startsWith('bordure_') ||
   k.startsWith('solo_') ||
   k.startsWith('favori_') ||
   k === 'kom_vainqueur_top10_gc' ||

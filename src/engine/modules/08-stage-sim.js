@@ -659,17 +659,34 @@ function tickRoadEvents(sim) {
       continue;
     if (sim.echelonT && sim.t - sim.echelonT < 70) continue;
     const teams = [...new Set(G.riders.map(x => x.team))];
+    // (hors du premier éventail : rang de placement sous ce seuil)
+    const fanCut = 100 * (1 - Math.min(1, 24 / G.riders.length));
+    const keyOf = U => sim.teamLeader[U.id] || sim.teamSprinter[U.id];
     for (const T of teams) {
       const mates = G.riders.filter(
         x => x.team === T && ['control', 'protect', 'leadout', 'free'].includes(effOrder(x)) && x.energy > 40
       );
       if (mates.length < 3) continue;
+      // la bordure naît de ce qu'on voit : des équipiers rouleurs placés devant, un leader à l'abri dans l'éventail,
+      // et des rivaux (favoris, leaders, sprinteurs) mal placés qu'on peut piéger
+      const front = mates.filter(x => x.pos >= fanCut);
+      const own = keyOf(T);
+      const ownOk = !own || own.g !== G || own.pos >= fanCut - 10;
+      const rivals = G.riders.filter(x => x.team !== T && (sim.favs.has(x.id) || keyOf(x.team) === x));
+      const caught = rivals.filter(x => x.pos < fanCut).length;
+      const opp = rivals.length ? caught / rivals.length : 0.3;
       const want =
-        (sim.teamSprinter[T.id] || sim.teamLeader[T.id] ? 1 : 0.4) *
+        (own ? 1 : 0.4) *
         styleMul(T, 'att') *
-        (T.style === 'sprint' || T.style === 'gc' ? 1.2 : 1);
+        (T.style === 'sprint' || T.style === 'gc' ? 1.2 : 1) *
+        clamp(front.length / 3, 0.3, 1.6) *
+        (0.4 + 1.4 * opp) *
+        (ownOk ? 1 : 0.25);
       if (sim.P.wind >= 2 && rnd() < 0.0011 * Math.pow(sim.P.wind, 1.6) * want) {
-        echelon(sim, G, T);
+        const tgt = rivals
+          .filter(x => x.pos < fanCut)
+          .sort((a, b) => (sim.favs.has(b.id) ? 1 : 0) - (sim.favs.has(a.id) ? 1 : 0))[0];
+        echelon(sim, G, T, tgt ? `${riderName(tgt.r)} est mal placé, ${T.name} en profite` : null);
         break;
       }
     }

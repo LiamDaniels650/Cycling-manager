@@ -254,6 +254,8 @@ export function tickPhysics(sim) {
           T = ld && ld.g === G ? (G.nextSurf || G.nextClimb ? 84 : 78) : 55;
         } else if (eo === 'save') T = 22;
         else T = 45 + x.r.amb / 5;
+        // vent de côté : tout le monde veut être dans le premier éventail (derrière, c'est la bordure du trottoir)
+        if (ex >= 2 && eo !== 'save' && T < 80) T = Math.min(80, T + 6 * ex);
         const up = (3 + (x.r.s.plc || 65) / 22) * (n > 60 ? 0.6 : 1);
         const before = x.pos;
         x.pos = clamp(x.pos + clamp(T - x.pos, -8, up) + gauss() * 3, 0, 100);
@@ -282,6 +284,8 @@ export function tickPhysics(sim) {
       for (const y of G.riders)
         if (ESCORT_ORD.has(effOrder(y)) && y.energy > 8) mates.set(y.team, (mates.get(y.team) || 0) + 1);
     const shelterK = g < 3 ? 0.012 : g < 6 ? 0.006 : 0.003;
+    // (rang à partir duquel on est hors du premier éventail, en position 0-100 dans le groupe)
+    const fanCut = 100 * (1 - Math.min(1, 24 / Math.max(1, n)));
     for (const x of G.riders) {
       let need;
       if (G.attacker === x && G.burst >= 0 && G.burstL === L) need = L;
@@ -293,6 +297,10 @@ export function tickPhysics(sim) {
           need *= 1 - Math.min(4, mates.get(x.team)) * shelterK;
         if (big) {
           let pm = 0.07 * Math.pow(x.pos / 100, 2) * (1 + ex * 0.5);
+          // vent de côté fort : la largeur de la route n'abrite qu'un éventail d'une vingtaine de coureurs ; derrière,
+          // la file s'étire dans la bordure du bord de route, chacun prend le vent de travers (jusqu’à +0,8 % par
+          // force de vent pour les derniers). Bien se placer devant coûte (frotter), rester derrière aussi.
+          if (ex >= 2) pm += 0.008 * ex * clamp((fanCut - x.pos) / 40, 0, 1);
           const esc = (escN.get(x.team) || 0) - (isEsc(x) ? 1 : 0) > 0;
           if (esc) pm *= 0.45;
           need *= 1 + pm;

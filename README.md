@@ -726,6 +726,13 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Placement face au vent et bordures qui naissent de la course : en vent de côté fort, la route n'abrite qu'un
+    éventail d'une vingtaine de coureurs ; derrière, la file s'étire au bord de la route et chacun prend le vent de
+    travers (jusqu'à +0,8 % d'effort par force de vent pour les derniers). Tout le peloton cherche donc à remonter
+    (ce qui coûte aussi). Une équipe de l'ordinateur ne déclenche plus une bordure au hasard : elle le fait quand ses
+    rouleurs sont devant, que son leader est à l'abri et que des favoris, leaders ou sprinteurs adverses sont mal
+    placés ; le commentaire dit qui elle cherche à piéger. Sur 12 saisons : 49 % des étapes ventées ont une bordure
+    (57 % avant), 0,7 bordure par étape ventée (1,0 avant). Mesures « bordure_* » ajoutées au banc pour information.
   - Outils de réalisme : `node tools/realism.js` (bilan lisible de toutes les mesures du banc face au cyclisme réel :
     docs/REALISME.md, 45/45 sur 30 saisons, 4 près du bord) ; `node tools/autocalib.js --sens` (carte des leviers :
     docs/SENSIBILITE.md), `--tune` (recherche automatique de réglages, mêmes graines) et `--apply`. Le banc accepte

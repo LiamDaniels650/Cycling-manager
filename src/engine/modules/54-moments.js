@@ -386,7 +386,7 @@ export function echelonAsk(sim) {
    dans la bordure ; sinon il recule. Ceux de l'éventail tiennent la roue (les rouleurs de T paient l'effort). Au bout
    de 90 s, la course se casse là où l'écart dépasse 4 m : deux ou trois groupes (deuxième bordure par grand vent).
    Les équipes dont le leader est piégé le ramènent (équipiers qui attendent). Rejeu de la vraie simulation. */
-export function echelonSplit(sim, G, T) {
+export function echelonSplit(sim, G, T, why) {
   const sc = G.riders
     .filter(x => !x.fin && !x.dnf)
     .map(x => [
@@ -483,6 +483,7 @@ export function echelonSplit(sim, G, T) {
     `🌬️ BORDURE ! ${T.name} met le peloton en éventail : ${front.length} devant, ${trapped.length} piégés derrière${third.length ? ' (deuxième bordure : trois groupes)' : ''}.${mineB.length ? ' Piégés : ' + mineB.map(x => riderName(x.r)).join(', ') + '.' : ''}${mineF.length ? ' Devant : ' + mineF.map(x => riderName(x.r)).join(', ') + '.' : ''}`,
     mineB.length ? 'bad' : 'att'
   );
+  if (why) commentLog(sim, `Bordure : ${why}.`);
   for (const x of [...jumped].filter(x => x.player || sim.favs.has(x.id)))
     log(sim, `🌬️ ${riderName(x.r)} saute dans la bordure à la force des jambes !`, x.player ? 'me' : 'info');
   for (const [U, ld, n] of rescue.slice(0, 2))
@@ -500,7 +501,7 @@ export function echelonSplit(sim, G, T) {
     .concat(groups[2] ? groups[2].slice(0, 2) : []);
   const ridersR = [...new Set(pick)];
   const L0 = 1350;
-  ev.push({ t: 2, txt: `🌬️ ${T.name} accélère, vent de côté : l'éventail se forme.` });
+  ev.push({ t: 2, txt: `🌬️ ${T.name} accélère, vent de côté : l'éventail se forme.${why ? ' (' + why + ')' : ''}` });
   if (jumped.size)
     ev.push({ t: 15, txt: `💪 ${jumped.size} coureur${jumped.size > 1 ? 's sautent' : ' saute'} dans la bordure.` });
   ev.push({ t: 35, txt: `✂️ La cassure : ${trapped.length} coureurs piégés.` });

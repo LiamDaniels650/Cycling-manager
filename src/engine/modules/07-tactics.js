@@ -966,8 +966,8 @@ export function tryEchelon(sim) {
   return null;
 }
 // Coupe un groupe en bordure : les mieux placés passent, les autres sont piégés.
-export function echelon(sim, G, T) {
-  echelonSplit(sim, G, T); // au détail : 54-moments.js
+export function echelon(sim, G, T, why) {
+  echelonSplit(sim, G, T, why); // au détail : 54-moments.js
 }
 // Intérêt d'une attaque (gain attendu − coût) : chance de tenir jusqu'à l'arrivée (supériorité physique, pente,
 // distance restante), valeur de la victoire (temps au général pour un leader), fraîcheur (jus, réserves).
