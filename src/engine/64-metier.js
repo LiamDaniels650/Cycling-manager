@@ -104,7 +104,6 @@ function tvEndSeason() {
 function isOlympicYear(season) {
   return season % 4 === 0;
 }
-const MEDAL = ['🥇 Médaille d’or', '🥈 Médaille d’argent', '🥉 Médaille de bronze'];
 function olympicAfter(rc) {
   const cal = S.cal[rc.calIdx];
   const gcl = gcList(rc);

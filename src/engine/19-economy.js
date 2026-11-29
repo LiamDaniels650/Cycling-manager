@@ -114,11 +114,6 @@ function finAdd(k, v) {
 // coût annuel du staff par niveau (k€) : un vrai choix économique (entraîneurs, médecins, recruteurs)
 const STAFF_COST = [0, 100, 225, 400, 625, 900];
 const STAFF_LBL = { coach: 'Entraîneurs', doctor: 'Médecins & kinés', scout: 'Recruteurs' };
-const STAFF_DESC = {
-  coach: 'Progression des coureurs et des jeunes, gestion de la forme.',
-  doctor: "Récupération entre les étapes, blessures moins longues, moins d'abandons après chute.",
-  scout: 'Précision des estimations (caractéristiques et potentiel) des coureurs adverses et des jeunes.',
-};
 // Coût hebdomadaire du staff.
 function staffWeekly() {
   return (sum(Object.values(S.staff).map(l => STAFF_COST[l])) + MECA_COST[S.meca || 1]) / LAST_WEEK;

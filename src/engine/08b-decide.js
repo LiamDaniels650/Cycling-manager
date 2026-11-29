@@ -272,23 +272,23 @@ function decideRider(sim, x, ctx) {
   }
   // leader / libre : attaques dans le final
   if ((eo === 'leader' || eo === 'free') && G.riders.length > 1 && sim.t - x.lastAtt > 7 && x.energy > 28) {
-    let window = 0;
+    let atkWin = 0; // (fenêtre d'attaque : 0 = pas le moment)
     const t = sim.spec.type;
     if (t === 'montagne' || t === 'sommet' || t === 'vallonne' || t === 'punch') {
       const lc = sim.lastClimb,
         pc = sim.prevClimb;
       const start = x.att === 'loin' && pc ? pc.start : lc ? lc.start : sim.dist - 10;
-      if (G.pos >= start - 0.5 && g >= 3.5) window = 1;
-      if (t === 'punch' && kmLeft < 1.6) window = 1.5;
-      if (t === 'vallonne' && kmLeft < 12 && kmLeft > 2) window = Math.max(window, 0.4);
+      if (G.pos >= start - 0.5 && g >= 3.5) atkWin = 1;
+      if (t === 'punch' && kmLeft < 1.6) atkWin = 1.5;
+      if (t === 'vallonne' && kmLeft < 12 && kmLeft > 2) atkWin = Math.max(atkWin, 0.4);
     } else if (t === 'paves') {
-      if (surf && kmLeft < 70) window = g >= 3 && !sim.stageRace ? R.murAttack : 0.6; // mur pavé : le moment de partir
-      if (kmLeft < 15) window = Math.max(window, 0.5);
+      if (surf && kmLeft < 70) atkWin = g >= 3 && !sim.stageRace ? R.murAttack : 0.6; // mur pavé : le moment de partir
+      if (kmLeft < 15) atkWin = Math.max(atkWin, 0.5);
     } else if (t === 'plat') {
       // (un leader du général n'attaque pas dans le final d'une étape de sprint : rien à gagner, tout à perdre)
-      if (kmLeft < 8 && kmLeft > 1.5 && !(sim.stageRace && eo === 'leader')) window = 0.15;
+      if (kmLeft < 8 && kmLeft > 1.5 && !(sim.stageRace && eo === 'leader')) atkWin = 0.15;
     }
-    if (window > 0) {
+    if (atkWin > 0) {
       const capX = cap(x, g, surf);
       let best = 0; // meilleure capacité parmi les autres coureurs du groupe
       for (const y of G.riders)
@@ -312,7 +312,7 @@ function decideRider(sim, x, ctx) {
       if (sim.stageRace && eo === 'leader' && leaderGcRank(sim.rc, x.id) === 1) p *= 0.5;
       p *= util;
       p *= styleMul(x.team, 'att');
-      p *= window;
+      p *= atkWin;
       if (rnd() < p * dtMin) {
         doAttack(sim, x);
         return;

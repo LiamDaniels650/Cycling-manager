@@ -45,6 +45,7 @@ case "$1" in
     node tests/features.js | grep -v '^✔' | tail -3
     node tests/worker_roundtrip.js | tail -1
     node tests/properties.js | tail -1
+    node tools/deps.js --check | tail -1
     node tests/finals.js | tail -1
     bash tests/regress.sh | tail -1
     node tests/bias.js | tail -1
@@ -79,7 +80,7 @@ case "$1" in
   accept)
     build; node tests/fingerprint.js 17 | tail -1 > tests/baseline/fingerprint.txt
     bash tests/regress.sh update; echo "Empreinte : $(cat tests/baseline/fingerprint.txt)" ;;
-  fmt) prettier --write src/engine/*.js src/ui/*.js src/react/*.js src/react/*.jsx src/react/*/*.js src/react/*/*.jsx tests/*.js tools/*.js tools/*.mjs >/dev/null; echo "Formaté." ;;
+  fmt) prettier --write src/engine/*.js src/engine/modules/*.js src/ui/*.js src/react/*.js src/react/*.jsx src/react/*/*.js src/react/*/*.jsx tests/*.js tools/*.js tools/*.mjs >/dev/null; echo "Formaté." ;;
   reglages) python3 tools/reglages.py ;;
   adjoint) Q=1 node tests/adjoint.js "${2:-8}" "${3:-11}" ;;
   react) node tools/build_react.mjs ;;

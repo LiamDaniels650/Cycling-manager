@@ -5,7 +5,7 @@
    série de hasard de l'étape, et rejoués à l'identique), notés dans la radio et dans sim.reflexLog pour le bilan.
    Ils passent par les ordres habituels (teamOrder, applyRadio en « consigne ») : les coureurs peuvent désobéir. */
 
-const REFLEX = {
+export const REFLEX = {
   chase: {
     ico: '🚴',
     lbl: 'Si l’échappée (sans nous) a plus de … d’avance, toute l’équipe roule',
@@ -49,16 +49,16 @@ const REFLEX = {
   },
 };
 // Texte d'un réflexe avec son seuil.
-function reflexTxt(k, v) {
+export function reflexTxt(k, v) {
   const R = REFLEX[k];
   return R.lbl.replace('…', R.p ? `${v} ${R.u}` : '');
 }
 // Réflexes de l'étape en cours (null : aucun réglé).
-function reflexOf(rc) {
+export function reflexOf(rc) {
   return (rc && rc.reflexes && rc.reflexes[rc.si]) || null;
 }
 // Proposition de l'adjoint, selon l'étape et les consignes (store : l'enregistre pour l'étape). Sans hasard.
-function reflexAuto(rc, store = true) {
+export function reflexAuto(rc, store = true) {
   const spec = rc.specs[rc.si];
   const t = spec.type;
   const ids = rc.sel[0].filter(id => !rc.out[id]);
@@ -76,7 +76,7 @@ function reflexAuto(rc, store = true) {
   return R;
 }
 // Active, désactive ou règle un réflexe de l'étape en cours (v : seuil, true, ou false pour l'enlever).
-function reflexSet(rc, k, v) {
+export function reflexSet(rc, k, v) {
   const R = { ...(reflexOf(rc) || reflexAuto(rc, false)) };
   if (v === false || v == null) delete R[k];
   else R[k] = v;
@@ -85,7 +85,7 @@ function reflexSet(rc, k, v) {
   return R;
 }
 // À chaque pas de la course : les réflexes dont la condition est remplie se déclenchent.
-function reflexTick(sim) {
+export function reflexTick(sim) {
   const R = sim.reflex;
   if (!R || S.car) return;
   const T = S.teams[0];

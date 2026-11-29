@@ -18,13 +18,16 @@ de `src/ui` + application React de `src/react`). Il n'y a plus qu'une interface 
 interface : c'est la couche qui relie l'écran au moteur (sauvegardes, Web Worker, boucle de la course en direct,
 actions du joueur) ; React s'en sert partout, elle ne se supprime pas.
 
-Trois règles d'architecture, vérifiées par des tests :
+Règles d'architecture, vérifiées par des tests :
 - l'affichage ne touche jamais au hasard de la partie (garde dans App.jsx, qui rétablit la série et signale l'écran
   fautif ; tests/ui_rng_react.py parcourt tous les écrans) ;
 - le Web Worker ne reçoit que l'état S, la série aléatoire et le compteur d'identifiants ; ce qui se déduit de l'état
   est recalculé par stateRestored() (98-worker.js) au chargement, dans le Worker et au retour ; tests/worker_roundtrip.js
   compare un calcul fait dans un contexte vierge à un calcul fait sur place, état et données dérivées compris ;
 - toute sauvegarde passe par saveText() (01-core.js) ;
+- le moteur ne touche ni à l'interface ni à la page (window, document, UI, render…), et n'accumule pas de code mort :
+  tools/deps.js --check, à chaque envoi ;
+- un module du moteur (src/engine/modules) ne dépend du moteur classique qu'à l'appel, jamais à son chargement ;
 - le calibrage et le détecteur d'anomalies tournent chaque semaine dans GitHub Actions (workflow « Calibrage »,
   lançable à la main) : échec si une mesure sort du réel ou si une règle du détecteur dépasse nettement son seuil.
 
@@ -89,8 +92,10 @@ src/
     76-ttpacing.js        contre-la-montre : allures, limite du jour, réserve et défaillances, intermédiaires
     77-fresh.js           fraîcheur mentale sur la saison, coupure
     78-tactics-review.js  bilan tactique d'une étape et d'une course par étapes
-    80-reflexes.js        réflexes de l'équipe : plan de course conditionnel réglé au briefing, appliqué en course
-    79-journal.js         journal de partie ; actions du joueur en course (liveAct), notées pour rejouer l'étape
+    modules/              modules ES (exports explicites, fonctions internes privées), regroupés par esbuild et
+                          ajoutés après le moteur classique (tools/bundle_modules.mjs) ; migration progressive
+      journal.js          journal de partie ; actions du joueur en course (liveAct), notées pour rejouer l'étape
+      reflexes.js         réflexes de l'équipe : plan de course conditionnel réglé au briefing, appliqué en course
     98-worker.js          Web Worker : état dérivé recalculé à chaque reprise (stateRestored), traitement des demandes
     99-migration.js       mise à niveau des anciennes sauvegardes (champ S.v) — toujours en dernier
   ui/                     couche d'application (entre l'écran React et le moteur)
@@ -102,6 +107,7 @@ src/
     05-office.js          marché, gestion, messages, options, export de la sauvegarde
     06-help.js            premiers pas (bulles d'aide par écran) et guide du directeur sportif
     07-home.js            accueil : choses à traiter, rivaux, navigation
+    09-errors.js          erreurs JavaScript notées (journal, signalement), bandeau ; écran de secours : ErrorBoundary.jsx
   react/                  l'interface (React, Tailwind)
 tests/
   season_report.js        une saison complète simulée, résultats course par course
@@ -112,6 +118,8 @@ tests/
   ui_auto_react.py        chaque bouton « Auto » cliqué pour de vrai, appel radio, DS automatique
   ui_worker.py            simulation d'une course dans un Web Worker (même résultat qu'en direct)
   ui_rng_react.py         l'affichage ne touche pas au hasard (tous les écrans, en saison, en course, en carrière)
+  ui_errors.py            une erreur de la page et un écran qui plante : notés, signalables, écran de secours
+  long_career.js          15 saisons d'affilée : temps par saison, taille de la sauvegarde, rechargement identique
   ui_clicks.py            navigation par de vrais clics seulement : chaque clic doit changer l'écran
   ui_visual.py            écrans comparés à leurs images de référence (tests/visual ; --update après un changement voulu)
   properties.js           tests de propriétés (fast-check) : ordres au hasard, rejeu exact, sauvegarde rechargée
@@ -607,7 +615,25 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     Les échappées, mieux suivies par des poursuivants qui voient le vrai écart, réussissaient un peu moins : marges
     réajustées (favChaseK 1,2 → 1,6 pour les favoris qui visent l'étape en côte et en vallonné, hillyChaseK 1,35 →
     1,6, nouveau punchChaseK 1,9 pour les équipes de sprinteur-puncheur sur une arrivée en côte, hillyFavK 1,15 pour les favoris en vallonné).
-  - Plan de course à réflexes (80-reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
+  - Technique :
+    - performances mesurées (profil d'une saison, chronomètres par étape de la boucle) : pas de point chaud, le
+      moteur est déjà sobre (capacités calculées une fois par groupe et par pas) ; ≈ 40 s par saison sur le
+      serveur, ≈ 1 s par étape de course simulée sur un téléphone moyen (processeur bridé ×4), enregistrement
+      24 ms. Le vrai gain (×2 à ×3) demanderait de simplifier les courses sans coureur du joueur, donc de
+      recalibrer : décision laissée en suspens. Banc tests/long_career.js (./dev.sh longue) : 15 saisons, temps
+      stable (40 à 48 s), sauvegarde 1,96 Mo (+88 Ko par saison), partie rechargée identique ;
+    - capture des erreurs (src/ui/09-errors.js, ErrorBoundary.jsx) : erreurs de la page, des promesses, de
+      l'affichage et du Web Worker notées une fois par session, au journal de partie et dans le rapport de
+      signalement (message, endroit, pile d'appels) ; bandeau « Signaler cette erreur » ; un écran qui plante
+      affiche un message et « Revenir à l'accueil » au lieu d'une page blanche (test tests/ui_errors.py) ;
+    - modules : carte des dépendances (tools/deps.js : 85 fichiers, 833 liens, un grand cycle de 82 fichiers ;
+      cinq variables partagées réaffectées hors de leur fichier : S, _sd, _rid, STAGE_DONE, RACE_BY_NAME) ; code
+      mort supprimé (4 déclarations) ; garde-fou en CI (pas de nouvelle fuite de couche ni de code mort) ; premiers
+      modules ES (src/engine/modules : journal, réflexes), regroupés par esbuild et exposés comme avant (Web
+      Worker, tests et interface inchangés ; empreinte identique). Méthode pour convertir un fichier : le déplacer
+      dans modules/, ajouter export à ce qui sert ailleurs (tools/deps.js --detail le dit), garder privé le reste ;
+      il ne doit rien appeler du moteur classique à son chargement.
+  - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
     leader lâché (15 s ou plus), toute l'équipe devant à l'entrée d'une zone de vent de côté et au pied de la
@@ -689,7 +715,7 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
       derrière (sauf s'il touche un de mes coureurs).
   - Journal de partie, signalement et rejeu exact :
     - toutes les actions du joueur en course (radio, marquage, ordres d'équipe, négociations, alliances, réponses
-      aux moments décisifs, ordres de final) passent par liveAct (79-journal.js) : exécutées dans le hasard de
+      aux moments décisifs, ordres de final) passent par liveAct (modules/journal.js) : exécutées dans le hasard de
       l'étape et notées avec leur instant ; avec l'état au départ de l'étape, l'étape se rejoue à l'identique (les
       ordres de final tiraient auparavant dans le hasard de la partie) ;
     - bouton « 🚩 Signaler » en course (met la course en pause), sur le bilan d'étape et dans les options : un

@@ -158,7 +158,6 @@ function gearStageSeconds(spec, gear) {
 
 // --- Mécaniciens et ennuis mécaniques ---
 const MECA_COST = [0, 0, 60, 140, 240, 360];
-const MECA_DESC = 'Ennuis mécaniques moins fréquents (déraillement, roue voilée) et dépannages plus rapides.';
 // (le poste est tenu par une personne : 67-staff.js)
 function setMeca(l) {
   return crewSetLevel('meca', clamp(l, 1, 5));

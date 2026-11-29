@@ -56,7 +56,8 @@ const cat = (dir, skip = []) =>
 // (bridge.js) ; tous les appels internes à render() disparaissaient et l'écran ne se redessinait plus. Rien n'est
 // renommé : tout reste global et lisible par nom (le Web Worker reprend le texte du moteur tel quel).
 const compact = src => esbuild.transformSync(src, { minifyWhitespace: true, target: 'es2020' }).code;
-const engineSrc = "'use strict';\n" + cat('src/engine');
+const { bundleModules } = await import('./bundle_modules.mjs');
+const engineSrc = "'use strict';\n" + cat('src/engine') + bundleModules(); // (modules du moteur : tools/bundle_modules.mjs)
 const appSrc = "'use strict';\n" + cat('src/ui', []); // couche d'application (src/ui)
 const engine = compact(engineSrc);
 const appLayer = compact(appSrc);

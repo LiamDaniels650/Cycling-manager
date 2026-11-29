@@ -7,14 +7,14 @@
    de mes coureurs, ordres donnés, signalements. Lecture seule pour la simulation. */
 
 const JOURNAL_MAX = 300;
-function journalAdd(kind, txt, data) {
+export function journalAdd(kind, txt, data) {
   if (!S) return;
   S.journal = S.journal || [];
   S.journal.push({ s: S.season, w: S.week, k: kind, txt, ...(data ? { d: data } : {}) });
   if (S.journal.length > JOURNAL_MAX) S.journal.splice(0, S.journal.length - JOURNAL_MAX);
 }
 // Une action du joueur pendant l'étape. Renvoie un texte à afficher (ou rien). Toujours dans la série de l'étape.
-function liveAct(sim, a) {
+export function liveAct(sim, a) {
   (sim.rec = sim.rec || []).push({ t: sim.t, ...a });
   return withSeed(sim, () => liveAct0(sim, a));
 }
@@ -63,7 +63,7 @@ function markOrder(sim, x, tid) {
   } else log(sim, `📻 → ${nm} : marque ${tg} — « ${radioReply(x, 'no')} »`, 'bad');
 }
 // Ordre radio collectif à mes coureurs encore en course.
-function teamOrder(sim, k) {
+export function teamOrder(sim, k) {
   const mine = sim.runners.filter(x => x.player && !x.fin && !x.dnf);
   if (k === 'echelon') {
     const e = tryEchelon(sim);
@@ -107,15 +107,15 @@ function teamOrder(sim, k) {
   log(sim, `📻 → Équipe : ${L[k]} — ${ok} ok${no ? `, ${no} refus` : ''}.`, no ? 'bad' : 'me');
 }
 // Empreintes pour vérifier un rejeu : groupes de la course (position, effectif), résultat d'une étape (10 premiers).
-function simCheck(sim) {
+export function simCheck(sim) {
   return sim.groups.map(G => [Math.round(G.pos * 1000) / 1000, G.riders.length]);
 }
-function stageCheck(rc) {
+export function stageCheck(rc) {
   const st = rc.stageRes[rc.stageRes.length - 1];
   return st && st.res ? st.res.slice(0, 10).map(e => [e.id, Math.round(e.time * 10) / 10]) : null;
 }
 // Bilan d'une étape pour le journal : mes coureurs (place, écart) et l'évolution de mon meilleur au général.
-function journalStage(rc, st, gc0) {
+export function journalStage(rc, st, gc0) {
   if (!st || !st.res) return;
   const mine = st.res
     .map((e, k) => ({ e, k }))

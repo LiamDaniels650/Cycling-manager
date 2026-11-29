@@ -619,7 +619,6 @@ function alumniList() {
       wins: (a.r.palm || []).filter(p => p.k === 1 && !/espoirs/i.test(p.e) && p.s > a.s - 1).length,
     }));
 }
-const ACA_MAX = 8;
 // Génère un jeune du vivier.
 function genYouthRider(age) {
   const arch = pick(Object.keys(ARCH));
