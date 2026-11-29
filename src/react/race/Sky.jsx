@@ -186,29 +186,84 @@ export function layoutBegin(sim, st) {
   return { nowT, aEase };
 }
 export function layoutGroup(sim, G, gKm, st, nowT, aEase) {
-  // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
-  const xs = G.riders
-    .filter(x => !x.fin && !x.dnf)
-    .sort((a, b) => Math.round(b.pos / 15) - Math.round(a.pos / 15) || a.id - b.id);
-  const n = xs.length;
+  const xs0 = G.riders.filter(x => !x.fin && !x.dnf);
+  const n = xs0.length;
   // le peloton est plus long que large ; à vive allure (ou quand une équipe roule à bloc) il s'étire en file
   const hard = G.speed > 50 || G.riders.some(y => y.work >= 0.92);
   let wid = n <= 3 ? 1 : n <= 10 ? 2 : clamp(Math.ceil(Math.sqrt(n) * 0.75), 3, 8);
   if (hard && wid > 2) wid = Math.max(2, Math.ceil(wid * 0.55));
   const ech = sim.echelon && sim.echelon.T && G.expo && sim.P.wind && sim.t < sim.echelon.until;
+  // ordre (affichage seulement) : ceux qui roulent devant, puis les autres selon leur placement, coéquipiers voisins
+  // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
+  const bucket = x => Math.round(x.pos / 15);
+  const tk = x => (x.team && x.team.short) || '';
+  const byPlace = (a, b) => bucket(b) - bucket(a) || (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0) || a.id - b.id;
+  const workers = xs0.filter(x => x.work > 0);
+  let train, rest;
+  if (n <= 10) {
+    // petit groupe (échappée, contre) : les relayeurs tournent (un relais par minute de course), les autres
+    // restent dans les roues, derrière
+    train = workers.slice().sort((a, b) => a.id - b.id);
+    if (train.length >= 2) {
+      const k = Math.floor(sim.t || 0) % train.length;
+      train = train.slice(k).concat(train.slice(0, k));
+    }
+    rest = xs0.filter(x => !(x.work > 0)).sort(byPlace);
+  } else {
+    // peloton : le train de l'équipe qui roule (ses hommes à la file, l'équipe la plus nombreuse en tête d'abord)
+    const nT = new Map();
+    for (const x of workers) nT.set(tk(x), (nT.get(tk(x)) || 0) + 1);
+    train = workers
+      .slice()
+      .sort(
+        (a, b) =>
+          nT.get(tk(b)) - nT.get(tk(a)) ||
+          (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0) ||
+          b.work - a.work ||
+          a.id - b.id
+      );
+    rest = xs0.filter(x => !(x.work > 0)).sort(byPlace);
+  }
+  const xs = train.concat(rest);
+  // rangées : le train en file (deux de front s'il est long), puis, pour un peloton, une goutte : étroite derrière
+  // le train, pleine au premier tiers, effilée vers la queue
+  const slots = [];
+  {
+    const tw = n <= 10 ? Math.min(wid, train.length > 3 ? 2 : 1) : train.length > 8 ? 2 : 1;
+    let row = 0,
+      back = 0;
+    for (let i = 0; i < train.length; i += tw, row++) {
+      const w = Math.min(tw, train.length - i);
+      for (let c = 0; c < w; c++) slots.push([back, (c - (w - 1) / 2) * 0.95, row]);
+      back += tw === 1 ? 2.2 : 1.8;
+    }
+    const R = Math.max(1, Math.ceil(rest.length / Math.max(1, wid * 0.82)));
+    let r = 0;
+    for (let i = 0; i < rest.length; r++, row++) {
+      const f = R > 1 ? r / (R - 1) : 0;
+      const shape = n <= 10 || hard ? 1 : f < 0.3 ? 0.55 + (0.45 * f) / 0.3 : 1 - 0.45 * Math.max(0, (f - 0.6) / 0.4);
+      const w = Math.min(rest.length - i, Math.max(1, Math.round(wid * shape)));
+      for (let c = 0; c < w; c++) slots.push([back, (c - (w - 1) / 2) * 0.95, row]);
+      back += wid === 1 ? 2.2 : 1.7;
+      i += w;
+    }
+  }
   const pts = xs.map((x, k) => {
-    const row = Math.floor(k / wid),
-      col = k % wid;
-    const back = row * (wid === 1 ? 2.2 : 1.7) + ((x.id * 37) % 7) * 0.08;
-    let lat = (col - (wid - 1) / 2) * 0.95 + (((x.id * 53) % 9) - 4) * 0.05;
-    if (ech) lat += row * 0.55 - 3; // éventail en diagonale, contre le vent
+    const [b0, l0, row] = slots[k];
+    const back = b0 + ((x.id * 37) % 7) * 0.08;
+    let lat = l0 + (((x.id * 53) % 9) - 4) * 0.05;
+    // éventail en diagonale contre le vent, sur la largeur de la route ; les suivants en file dans le caniveau
+    if (ech) lat = row < 9 ? l0 * 0.3 + row * 0.75 - 3 : 3.3 + (((x.id * 53) % 9) - 4) * 0.03;
     const tOff = -back / 1000;
     let rp = st.rp.get(x.id);
     if (!rp || Math.abs(rp.abs - (gKm + tOff)) > 0.6) rp = { off: tOff, lat, G };
     else {
       if (rp.G !== G) rp.off = rp.abs - gKm; // il change de groupe : il part d'où il était
-      rp.off += (tOff - rp.off) * aEase;
-      rp.lat += (lat - rp.lat) * aEase;
+      // (un coureur qui recule dans le groupe, comme un relayeur qui a fini son relais, s'écarte sur le côté au lieu
+      // de passer à travers les autres)
+      const side = tOff - rp.off < -0.0015 ? 1.1 : 0;
+      rp.off += (tOff - rp.off) * aEase * (side ? 0.5 : 1);
+      rp.lat += (lat + side - rp.lat) * aEase;
     }
     rp.G = G;
     rp.abs = gKm + rp.off;

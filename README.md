@@ -661,8 +661,18 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     d'objet (InstancedMesh) ; décor reconstruit par tronçons de 4 km autour de la caméra avec une origine locale
     (précision des flottants). Mesures (rendu logiciel, sans carte graphique) : ≈ 1 ms de calcul par image,
     25 à 60 ms par tronçon de décor (tous les 700 m). three.js ajoute ≈ 560 Ko à la page. Test tests/ui_3d.py
-    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : silhouettes plus fines et trains
-    d'équipe, décor selon le terrain, réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
+    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : décor selon le terrain, réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
+  - Retransmission en 3D, étape 2 (coureurs) : silhouettes complètes (cadre aux couleurs du vélo de l'équipe, roues,
+    guidon, selle ; maillot avec bandes latérales, cuissard, casque, visage, bras et avant-bras jusqu'aux cocottes,
+    cuisses, jambes et chaussures), tenue tirée du nom de l'équipe (toujours la même), maillot jaune du leader.
+    Positions : assis ; en danseuse (pente raide et gros effort, attaque, sprint final ; les grimpeurs se lèvent de
+    temps en temps), vélo qui se balance ; recroquevillé et roue libre dans les descentes rapides ; transitions
+    lissées. Cadence réaliste (≈ 90 tours/min, moins en montée et en danseuse), inclinaison dans les virages selon
+    la vitesse et le rayon. Placement des groupes (commun à la 2D) : le train de l'équipe qui roule en file devant le
+    peloton, coéquipiers voisins, peloton en goutte (étroit derrière le train, plein au premier tiers, effilé vers
+    la queue) ; dans une échappée, les relayeurs tournent (un relais par minute de course) et celui qui a fini son
+    relais s'écarte et redescend sur le côté ; bordure : éventail sur la largeur de la route puis file dans le
+    caniveau. Noms au-dessus des casques. Toujours ≈ 1 à 2 ms de calcul par image.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le

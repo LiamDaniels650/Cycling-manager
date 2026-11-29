@@ -179,50 +179,122 @@ function seg(a, b, r, geo) {
   g.applyMatrix4(new Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), q, new Vector3(1, 1, 1)));
   return g;
 }
+// Points du coureur, repère du vélo (m) : roues, boîtier de pédalier, selle, cocottes du guidon ; repère du buste
+// (assis) : hanche, épaules. Le buste pivote autour de la hanche (assis, en danseuse, recroquevillé en descente).
+const HIP = [-0.11, 0.95],
+  SHO = [0.29, 1.28],
+  BB = [0.02, 0.3],
+  HAND = [0.47, 0.95];
 function riderGeos() {
-  // vélo : deux roues, cadre, guidon (gris très foncé)
   const wheel = x => {
-    const g = new TorusGeometry(0.33, 0.028, 4, 16);
+    const g = new TorusGeometry(0.33, 0.026, 4, 18);
     g.translate(x, 0.34, 0);
     return g;
   };
-  const bike = mergeGeometries([
+  const hub = x => {
+    const g = new CylinderGeometry(0.05, 0.05, 0.08, 6);
+    g.rotateX(Math.PI / 2);
+    g.translate(x, 0.34, 0);
+    return g;
+  };
+  // roues, guidon, selle, tige de selle (gris très foncé)
+  const wheels = mergeGeometries([
     wheel(-0.5),
     wheel(0.5),
-    seg([-0.5, 0.34, 0], [0.0, 0.32, 0], 0.025),
-    seg([0.0, 0.32, 0], [-0.12, 0.86, 0], 0.03),
-    seg([-0.12, 0.82, 0], [0.42, 0.84, 0], 0.03),
-    seg([0.0, 0.32, 0], [0.42, 0.8, 0], 0.035),
-    seg([0.5, 0.34, 0], [0.42, 0.9, 0], 0.025),
-    seg([0.42, 0.92, -0.2], [0.42, 0.92, 0.2], 0.022),
-    seg([-0.5, 0.34, 0], [-0.12, 0.84, 0], 0.02),
+    hub(-0.5),
+    hub(0.5),
+    seg([0.42, 0.93, -0.21], [0.42, 0.93, 0.21], 0.018),
+    seg([0.42, 0.93, 0.21], [0.5, 0.86, 0.21], 0.016),
+    seg([0.42, 0.93, -0.21], [0.5, 0.86, -0.21], 0.016),
+    seg([-0.2, 0.93, 0], [0.0, 0.93, 0], 0.035),
+    seg([-0.1, 0.8, 0], [-0.1, 0.92, 0], 0.014),
   ]);
-  // maillot : buste penché, bras jusqu'au guidon
-  const torso = new CapsuleGeometry(0.16, 0.36, 3, 8);
-  torso.scale(1, 1, 0.85);
-  torso.rotateZ(-1.15);
-  torso.translate(0.08, 1.12, 0);
-  const jersey = mergeGeometries([
-    torso,
-    seg([0.28, 1.24, 0.17], [0.44, 0.94, 0.2], 0.05),
-    seg([0.28, 1.24, -0.17], [0.44, 0.94, -0.2], 0.05),
+  // cadre et fourche (couleur du vélo de l'équipe)
+  const frame = mergeGeometries([
+    seg([-0.5, 0.34, 0], [0.02, 0.3, 0], 0.022),
+    seg([0.02, 0.3, 0], [-0.1, 0.82, 0], 0.028),
+    seg([-0.1, 0.8, 0], [0.38, 0.84, 0], 0.026),
+    seg([0.02, 0.3, 0], [0.38, 0.8, 0], 0.033),
+    seg([0.5, 0.34, 0], [0.38, 0.86, 0], 0.022),
+    seg([-0.5, 0.34, 0], [-0.1, 0.8, 0], 0.016),
+    seg([0.38, 0.8, 0], [0.42, 0.93, 0], 0.024),
   ]);
-  const helmet = new SphereGeometry(0.13, 8, 6);
-  helmet.scale(1.25, 0.85, 1);
-  helmet.translate(0.38, 1.4, 0);
-  // jambe : segment unitaire (de 0 à 1 sur y), orienté à chaque image de la hanche au genou puis au pied
-  const limb = r => {
-    const g = new CylinderGeometry(r * 0.85, r, 1, 5, 1);
+  // buste (maillot) de la hanche aux épaules
+  const torso = seg([HIP[0] + 0.02, HIP[1] + 0.04, 0], SHO, 0, new CapsuleGeometry(0.15, 0.3, 3, 8));
+  torso.scale(1, 1, 1);
+  const tz = new BufferGeometry().copy(torso);
+  tz.scale(1, 1, 0.92);
+  // bandes latérales du maillot, d'une autre couleur
+  const accent = mergeGeometries(
+    [-1, 1].map(z => seg([HIP[0] + 0.03, HIP[1] + 0.06, 0.125 * z], [SHO[0] - 0.03, SHO[1] - 0.02, 0.13 * z], 0.045))
+  );
+  const shorts = new SphereGeometry(0.16, 8, 6);
+  shorts.scale(1.15, 0.85, 1);
+  shorts.translate(HIP[0], HIP[1], 0);
+  const head = new SphereGeometry(0.1, 8, 6);
+  head.translate(SHO[0] + 0.12, SHO[1] + 0.13, 0);
+  const helmet = new SphereGeometry(0.125, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  helmet.scale(1.3, 0.95, 1);
+  helmet.translate(SHO[0] + 0.1, SHO[1] + 0.16, 0);
+  // segment unitaire (de 0 à 1 sur y), orienté à chaque image : bras, avant-bras, cuisse, jambe
+  const limb = (r1, r2) => {
+    const g = new CylinderGeometry(r2, r1, 1, 6, 1);
     g.translate(0, 0.5, 0);
     return g;
   };
-  const shadow = new CircleGeometry(0.55, 12);
+  const shoe = new BoxGeometry(0.2, 0.05, 0.065);
+  const shadow = new CircleGeometry(0.5, 14);
   shadow.rotateX(-Math.PI / 2);
-  shadow.scale(1.7, 1, 1);
+  shadow.scale(1.9, 1, 0.75);
   const ring = new RingGeometry(0.85, 1.05, 24);
   ring.rotateX(-Math.PI / 2);
   ring.scale(1.4, 1, 1);
-  return { bike, jersey, helmet, thigh: limb(0.075), shin: limb(0.055), shadow, ring };
+  return {
+    wheels,
+    frame,
+    torso: tz,
+    accent,
+    shorts,
+    head,
+    helmet,
+    arm: limb(0.055, 0.05),
+    fore: limb(0.045, 0.038),
+    thigh: limb(0.08, 0.06),
+    shin: limb(0.055, 0.04),
+    shoe,
+    shadow,
+    ring,
+  };
+}
+// Tenue d'une équipe (tirée de son nom : toujours la même) : maillot, empiècement, cuissard, casque, vélo.
+const KITS = new Map();
+const BIKES = ['#1f2937', '#e5e7eb', '#111827', '#7f1d1d', '#1e3a8a', '#374151', '#f8fafc'];
+function kitOf(team, yel) {
+  const key = (team && (team.short || team.name)) || '?';
+  const kk = key + (yel ? '/j' : '');
+  let k = KITS.get(kk);
+  if (k) return k;
+  const h = dsHash('kit' + key);
+  const main = new Color(yel ? '#facc15' : (team && team.color) || '#cbd5e1');
+  const hsl = {};
+  main.getHSL(hsl);
+  const dark = main.clone().offsetHSL(0, 0, -0.28);
+  const accent =
+    h % 3 === 0
+      ? new Color('#f5f7fa')
+      : h % 3 === 1
+        ? new Color('#15181d')
+        : main.clone().offsetHSL(0.08, 0, hsl.l > 0.5 ? -0.25 : 0.25);
+  k = {
+    main,
+    accent: yel ? new Color('#fef3c7') : accent,
+    shorts: (h >>> 3) % 2 && !yel ? dark : new Color('#15181d'),
+    helmet:
+      (h >>> 5) % 3 === 0 ? new Color('#f5f7fa') : yel ? new Color('#facc15') : main.clone().offsetHSL(0, 0, 0.08),
+    frame: new Color(BIKES[(h >>> 7) % BIKES.length]),
+  };
+  KITS.set(kk, k);
+  return k;
 }
 
 // ---------- textures de texte (banderoles, panneaux) ----------
@@ -275,22 +347,31 @@ export function createSky3D(canvas) {
     scene.add(im);
     return im;
   };
-  const shadowM = new MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.28, depthWrite: false });
+  const shadowM = new MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.2, depthWrite: false });
   const ringM = new MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false });
   const I = {
     shadow: mk(geos.shadow, shadowM),
     ring: mk(geos.ring, ringM, 60),
-    bike: mk(geos.bike, mat('#1b1f26')),
-    jersey: mk(geos.jersey, mat('#ffffff')),
+    wheels: mk(geos.wheels, mat('#16191f')),
+    frame: mk(geos.frame, mat('#ffffff')),
+    torso: mk(geos.torso, mat('#ffffff')),
+    accent: mk(geos.accent, mat('#ffffff')),
+    shorts: mk(geos.shorts, mat('#ffffff')),
+    head: mk(geos.head, mat('#d9a882')),
     helmet: mk(geos.helmet, mat('#ffffff')),
-    thigh: mk(geos.thigh, mat('#15181d'), CAP * 2),
-    shin: mk(geos.shin, mat('#d6a57f'), CAP * 2),
+    arm: mk(geos.arm, mat('#ffffff'), CAP * 2),
+    fore: mk(geos.fore, mat('#d9a882'), CAP * 2),
+    thigh: mk(geos.thigh, mat('#ffffff'), CAP * 2),
+    shin: mk(geos.shin, mat('#d9a882'), CAP * 2),
+    shoe: mk(geos.shoe, mat('#f1f3f5'), CAP * 2),
   };
   I.shadow.renderOrder = 1;
   I.ring.renderOrder = 2;
-  for (const k of ['jersey', 'helmet', 'ring']) {
+  for (const k of ['frame', 'torso', 'accent', 'shorts', 'helmet', 'arm', 'thigh', 'ring']) {
     I[k].instanceColor = new InstancedBufferAttribute(new Float32Array(I[k].instanceMatrix.count * 3), 3);
   }
+  // état d'affichage de chaque coureur (position du buste, phase du pédalage) : lissé d'une image à l'autre
+  const RS = new Map();
   const T = { sim: null, ch: null };
   const tmpC = new Color();
   const dummy = new Object3D();
@@ -772,27 +853,101 @@ export function createSky3D(canvas) {
     }
     const play = (SPEEDS[UI.speed] || 0) > 0;
     const t = nowT / 1000;
+    const dt = T.lastT ? clamp((nowT - T.lastT) / 1000, 0, 0.1) : 0;
+    T.lastT = nowT;
+    const toFin = km => sim.dist - km;
     let nr = 0,
       nRing = 0;
+    const SCR =
+      T.scr ||
+      (T.scr = {
+        a: new Vector3(),
+        b: new Vector3(),
+        c: new Vector3(),
+        d: new Vector3(),
+        s: new Vector3(),
+        m: new Matrix4(),
+        bm: new Matrix4(),
+        e: new Euler(0, 0, 0, 'YZX'),
+      });
+    // segment de A à B (repère du vélo) pour l'objet im, instance k
+    const limb = (im, k, A, B) => {
+      const len = A.distanceTo(B);
+      SCR.c
+        .copy(B)
+        .sub(A)
+        .divideScalar(len || 1);
+      Q.setFromUnitVectors(UP, SCR.c);
+      L.compose(A, Q, SCR.s.set(1, len, 1));
+      im.setMatrixAt(k, L.premultiply(M));
+    };
+    // genou ou coude : milieu de A–B poussé du côté voulu (sx, sy) pour que les deux segments fassent len chacun
+    const joint = (A, B, len, sx, sy, out) => {
+      const d = A.distanceTo(B);
+      const off = Math.sqrt(Math.max(0, len * len - (d / 2) * (d / 2)));
+      const dx = (B.x - A.x) / (d || 1),
+        dy = (B.y - A.y) / (d || 1);
+      let px = -dy,
+        py = dx;
+      if (px * sx + py * sy < 0) {
+        px = -px;
+        py = -py;
+      }
+      return out.set((A.x + B.x) / 2 + px * off, (A.y + B.y) / 2 + py * off, (A.z + B.z) / 2);
+    };
     for (const [x, p, G, yel] of placed) {
       if (nr >= CAP) break;
       const px = p.x - T.ox,
         py = p.y - T.oy + 0.06,
         pz = p.z - T.oz;
-      dummy.position.set(px, py, pz);
-      dummy.rotation.set(0, -p.h, Math.atan(p.gr));
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      M.copy(dummy.matrix);
-      I.bike.setMatrixAt(nr, M);
-      I.jersey.setMatrixAt(nr, M);
-      I.helmet.setMatrixAt(nr, M);
-      const jc = yel ? '#facc15' : (x.team && x.team.color) || '#cbd5e1';
-      I.jersey.setColorAt(nr, tmpC.set(jc));
-      I.helmet.setColorAt(nr, tmpC.set(jc).lerp(WHITE, 0.35));
+      const sp = (G && G.speed) || 38;
+      // posture visée : en danseuse (pente raide et gros effort, attaque, sprint final ; les grimpeurs se lèvent
+      // de temps en temps), recroquevillé dans les descentes rapides, assis sinon
+      const kmX = G ? ipos(G, frac) : sim.dist;
+      const I0 = x.I || 0;
+      const att = G && G.attacker === x && G.burst > 0;
+      const climbStand = p.gr >= 0.075 && dsHash('st' + x.id + Math.floor(t / 7)) % 4 === 0;
+      const danceT = att || (p.gr >= 0.055 && I0 >= 0.88) || climbStand || (toFin(kmX) < 0.3 && I0 >= 0.9) ? 1 : 0;
+      const tuckT = p.gr <= -0.035 && sp > 48 ? 1 : 0;
+      let rs = RS.get(x.id);
+      if (!rs) RS.set(x.id, (rs = { d: danceT, k: tuckT, ph: x.id * 1.7, seen: 0 }));
+      rs.d += (danceT - rs.d) * Math.min(1, dt * 4);
+      rs.k += (tuckT - rs.k) * Math.min(1, dt * 3);
+      rs.seen = nowT;
+      // cadence : ≈ 90 tours/min, un peu moins en montée, en danseuse plus lente ; roue libre recroquevillé
+      const rpm = clamp(84 + (sp - 38) * 0.35, 70, 105) * (1 - rs.d * 0.18) * (1 - rs.k);
+      if (play) rs.ph += (rpm / 60) * Math.PI * 2 * dt;
+      // inclinaison dans les virages (rayon de la route, vitesse) et balancement du vélo en danseuse
+      const ha = at3(R3, kmX - 0.004),
+        hb = at3(R3, kmX + 0.004);
+      const curv = Math.atan2(Math.sin(hb.h - ha.h), Math.cos(hb.h - ha.h)) / 8;
+      const v = sp / 3.6;
+      const lean = clamp((v * v * curv) / 9.81, -0.45, 0.45) + Math.sin(rs.ph) * 0.13 * rs.d;
+      SCR.e.set(lean, -p.h, Math.atan(p.gr));
+      M.compose(SCR.a.set(px, py, pz), Q.setFromEuler(SCR.e), SCR.s.set(1, 1, 1));
+      I.wheels.setMatrixAt(nr, M);
+      I.frame.setMatrixAt(nr, M);
+      // buste : pivote autour de la hanche ; en danseuse la hanche avance et monte, recroquevillé elle descend
+      const hx = HIP[0] + 0.17 * rs.d + 0.04 * rs.k,
+        hy = HIP[1] + 0.1 * rs.d - 0.06 * rs.k;
+      const rot = 0.22 * rs.d - 0.22 * rs.k + Math.sin(rs.ph * 2) * 0.015;
+      SCR.bm.makeTranslation(-HIP[0], -HIP[1], 0);
+      SCR.m.makeRotationZ(rot);
+      SCR.bm.premultiply(SCR.m);
+      SCR.m.makeTranslation(hx, hy, 0);
+      SCR.bm.premultiply(SCR.m);
+      const Mb = SCR.m.copy(M).multiply(SCR.bm);
+      for (const k of ['torso', 'accent', 'shorts', 'head', 'helmet']) I[k].setMatrixAt(nr, Mb);
+      const kit = kitOf(x.team, yel);
+      I.torso.setColorAt(nr, kit.main);
+      I.accent.setColorAt(nr, kit.accent);
+      I.shorts.setColorAt(nr, kit.shorts);
+      I.helmet.setColorAt(nr, kit.helmet);
+      I.frame.setColorAt(nr, kit.frame);
       // ombre portée (à plat sur la route)
       dummy.rotation.set(0, -p.h, 0);
-      dummy.position.set(px + 0.25, py - 0.03, pz + 0.18);
+      dummy.position.set(px, py - 0.03, pz);
+      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       I.shadow.setMatrixAt(nr, dummy.matrix);
       if ((x.player || yel) && nRing < 60) {
@@ -802,43 +957,44 @@ export function createSky3D(canvas) {
         I.ring.setColorAt(nRing, tmpC.set(x.player ? '#f472b6' : '#facc15'));
         nRing++;
       }
-      // jambes : pédalier (manivelle de 17 cm), genou trouvé par deux segments de 45 cm
-      const sp = (G && G.speed) || 38;
-      const ph = (play ? t * (sp / 40) * 9.4 : 0) + x.id * 1.7;
-      for (const s of [0, 1]) {
-        const a = ph + s * Math.PI;
-        const side = s ? -0.11 : 0.11;
-        const hip = V1.set(-0.12, 0.9, side);
-        const foot = V2.set(0.02 + Math.cos(a) * 0.17, 0.32 + Math.sin(a) * 0.17, side * 1.2);
-        const d = hip.distanceTo(foot);
-        const lt = 0.46;
-        const mid = hip.clone().add(foot).multiplyScalar(0.5);
-        const off = Math.sqrt(Math.max(0, lt * lt - (d / 2) * (d / 2)));
-        // (le genou part vers l'avant)
-        const dir = foot.clone().sub(hip).normalize();
-        const perp = new Vector3(-dir.y, dir.x, 0).normalize();
-        if (perp.x < 0) perp.multiplyScalar(-1);
-        const knee = mid.add(perp.multiplyScalar(off));
-        const put = (im, A, B, k) => {
-          const len = A.distanceTo(B);
-          Q.setFromUnitVectors(UP, B.clone().sub(A).normalize());
-          L.compose(A, Q, V1.clone().set(1, len, 1));
-          im.setMatrixAt(k, L.premultiply(M));
-        };
-        put(I.thigh, hip.clone(), knee, nr * 2 + s);
-        put(I.shin, knee, foot.clone(), nr * 2 + s);
+      // (épaules dans le repère du vélo, après le pivot du buste)
+      const shoV = SCR.d.set(SHO[0], SHO[1] - 0.02, 0).applyMatrix4(SCR.bm);
+      for (const sd of [0, 1]) {
+        const z = sd ? -1 : 1;
+        const k2 = nr * 2 + sd;
+        // jambe : pédalier (manivelle de 17 cm), genou trouvé par deux segments de 46 cm
+        const a = rs.ph + sd * Math.PI;
+        const hip = SCR.a.set(hx, hy - 0.02, 0.1 * z);
+        const foot = SCR.b.set(BB[0] + Math.cos(a) * 0.17, BB[1] + Math.sin(a) * 0.17, 0.13 * z);
+        const knee = joint(hip, foot, 0.46, 1, 0.3, V1);
+        limb(I.thigh, k2, hip, knee);
+        limb(I.shin, k2, knee, foot);
+        I.thigh.setColorAt(k2, kit.shorts);
+        L.makeTranslation(foot.x + 0.04, foot.y - 0.02, foot.z);
+        I.shoe.setMatrixAt(k2, L.premultiply(M));
+        // bras : de l'épaule aux cocottes, coude plié vers le bas
+        const sh = SCR.a.set(shoV.x, shoV.y, 0.17 * z);
+        const hand = SCR.b.set(HAND[0], HAND[1], 0.21 * z);
+        const elbow = joint(sh, hand, 0.31, -0.2, -1, V2);
+        elbow.z = 0.2 * z;
+        limb(I.arm, k2, sh, elbow);
+        limb(I.fore, k2, elbow, hand);
+        I.arm.setColorAt(k2, kit.main);
       }
       wp[nr] = [px, py, pz];
       nr++;
     }
-    for (const k of ['bike', 'jersey', 'helmet', 'shadow']) {
+    // (états des coureurs qui ne sont plus à l'image : oubliés)
+    if (RS.size > 400) for (const [id, r] of RS) if (nowT - r.seen > 5000) RS.delete(id);
+    for (const k of ['wheels', 'frame', 'torso', 'accent', 'shorts', 'head', 'helmet', 'shadow']) {
       I[k].count = nr;
       I[k].instanceMatrix.needsUpdate = true;
       if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
     }
-    for (const k of ['thigh', 'shin']) {
+    for (const k of ['arm', 'fore', 'thigh', 'shin', 'shoe']) {
       I[k].count = nr * 2;
       I[k].instanceMatrix.needsUpdate = true;
+      if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
     }
     I.ring.count = nRing;
     I.ring.instanceMatrix.needsUpdate = true;
@@ -870,7 +1026,8 @@ export function createSky3D(canvas) {
     const span3 = Math.min(st.span, 110);
     // (comme en 2D, la largeur de l'image couvre la longueur filmée : distance selon l'objectif et le format)
     const aspect = W / H;
-    const dist = clamp((span3 / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect)) * 1.1 + 6, 10, 150);
+    // (st.dist3 : distance imposée, pour les gros plans des tests)
+    const dist = st.dist3 || clamp((span3 / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect)) * 1.1 + 6, 10, 150);
     const el = clamp(0.36 + span3 / 1400 + T.mount * 0.12 - (zf > 1.5 ? 0.06 : 0), 0.26, 0.8); // angle de plongée (rad)
     // (de trois quarts avant, d'un côté puis de l'autre, en glissant lentement autour du groupe)
     // côté de la caméra : celui de la vallée en montagne (le versant ne cache pas la route), sinon à gauche
@@ -888,7 +1045,7 @@ export function createSky3D(canvas) {
       const along = (dx * Math.cos(tgt.h) + dz * Math.sin(tgt.h)) / 1000,
         lat = -dx * Math.sin(tgt.h) + dz * Math.cos(tgt.h);
       const ground = at3(R3, st.tk3 + along).y + terrainH(T, st.tk3 + along, lat);
-      cy = Math.max(cy, ground + 12);
+      cy = Math.max(cy, ground + Math.min(12, 2 + dist * 0.25));
     }
     const cp = new Vector3(cx - T.ox, cy - T.oy, cz - T.oz);
     if (!T.camP || T.camP.distanceTo(cp) > 600) T.camP = cp.clone();
@@ -933,17 +1090,20 @@ export function createSky3D(canvas) {
       const s = toScr(wp[i][0], wp[i][1] + 1.0, wp[i][2]);
       if (!s || s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) return;
       if (x.id >= 0) st.hits.push([s[0], s[1], x.id]);
+      // (noms au-dessus du casque : drawLabels écrit 14 px sous le point donné)
+      const sh = toScr(wp[i][0], wp[i][1] + 1.75, wp[i][2]) || s;
+      const ly = Math.min(s[1] - 6, sh[1] - 22);
       const me = x.player;
       const nm = rr ? rr.n : x.r ? riderName(x.r) : '';
-      if (rr) labels.push([s[0], s[1] - 4, nm, me ? '#fbcfe8' : '#e2e8f0', false]);
+      if (rr) labels.push([s[0], ly, nm, me ? '#fbcfe8' : '#e2e8f0', false]);
       else {
-        if (det && me) drawGauge(c, x, s[0] - 8, s[1] - pxPerM * 0.9 - 8);
-        if (me && st.span < 420) labels.push([s[0], s[1] - 6, nm, '#fbcfe8', false]);
-        else if (sim.favs.has(x.id) && st.span < 170) labels.push([s[0], s[1] - 6, '★ ' + nm, '#e2e8f0', false]);
-        else if (det && G && G.riders.length <= 12) labels.push([s[0], s[1] - 6, nm, '#cbd5e1', false]);
-        if (G && G.attacker === x && G.burst > 0) labels.push([s[0], s[1] - 22, '⚡', '#fde047', true]);
+        if (det && me) drawGauge(c, x, s[0] - 8, ly - 4);
+        if (me && st.span < 420) labels.push([s[0], ly, nm, '#fbcfe8', false]);
+        else if (sim.favs.has(x.id) && st.span < 170) labels.push([s[0], ly, '★ ' + nm, '#e2e8f0', false]);
+        else if (det && G && G.riders.length <= 12) labels.push([s[0], ly, nm, '#cbd5e1', false]);
+        if (G && G.attacker === x && G.burst > 0) labels.push([s[0], ly - 6, '⚡', '#fde047', true]);
         else if (evOf.has(x.id) && evOf.get(x.id).kind !== 'reprise')
-          labels.push([s[0], s[1] - 22, (SKY_EV[evOf.get(x.id).kind] || SKY_EV.moment)[0], '#fde68a', true]);
+          labels.push([s[0], ly - 6, (SKY_EV[evOf.get(x.id).kind] || SKY_EV.moment)[0], '#fde68a', true]);
       }
     });
     const used = [];
@@ -953,7 +1113,7 @@ export function createSky3D(canvas) {
       groups
         .map(g => {
           const p = g.front.p;
-          const s = toScr(p.x - T.ox, p.y - T.oy + 1.6, p.z - T.oz);
+          const s = toScr(p.x - T.ox, p.y - T.oy + 2.2, p.z - T.oz);
           return s ? { ...g, sx: s[0], sy: s[1] } : null;
         })
         .filter(Boolean),
@@ -961,7 +1121,7 @@ export function createSky3D(canvas) {
       W,
       padR,
       H0,
-      Math.max(4, pxPerM)
+      4
     );
     drawLabels(c, labels, used, W);
     drawHud(c, W, H, sim, cam, st, fKm, G0, rep);
