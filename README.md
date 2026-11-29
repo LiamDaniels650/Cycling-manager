@@ -726,6 +726,11 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Outils de réalisme : `node tools/realism.js` (bilan lisible de toutes les mesures du banc face au cyclisme réel :
+    docs/REALISME.md, 45/45 sur 30 saisons, 4 près du bord) ; `node tools/autocalib.js --sens` (carte des leviers :
+    docs/SENSIBILITE.md), `--tune` (recherche automatique de réglages, mêmes graines) et `--apply`. Le banc accepte
+    `CAL_PARAMS` (réglages remplacés) et `CAL_JSON=1` (résumé chiffré). Constat : les échappées gagnent un peu trop
+    rarement (plaine, vallonné, côte : bas de fourchette) et les réglages de poursuite seuls n'y changent presque rien.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le
