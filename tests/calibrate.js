@@ -6,6 +6,14 @@
 const fs = require('fs');
 require('vm').runInThisContext(fs.readFileSync(__dirname + '/../dist/engine.js', 'utf8').replace("'use strict';", ''));
 
+// CAL_PARAMS='{"favChaseK":1.7}' : réglages du moteur (objet R) remplacés pour ce calibrage, sans toucher au code
+// (outil de calibrage automatique : tools/autocalib.js). CAL_JSON=1 : résumé en JSON (mesures, erreurs types, réel).
+if (process.env.CAL_PARAMS) {
+  for (const [k, v] of Object.entries(JSON.parse(process.env.CAL_PARAMS))) {
+    if (!(k in R)) throw new Error('réglage inconnu : ' + k);
+    R[k] = v;
+  }
+}
 const NS = +(process.argv[2] || 3),
   SEED0 = +(process.argv[3] || 100);
 const DBG = process.env.DBG || null;
@@ -354,7 +362,29 @@ async function runAll() {
   } else await runList(seeds);
   report();
 }
+// Résumé pour les outils : pour chaque mesure, la valeur comparée au réel, son erreur type, n et la fourchette.
+function summary() {
+  const out = {};
+  for (const k of Object.keys(M).sort()) {
+    const v = M[k];
+    const mu = sum(v) / v.length;
+    const sd = v.length > 1 ? Math.sqrt(sum(v.map(x => (x - mu) ** 2)) / (v.length - 1)) : 0;
+    out[k] = {
+      m: measureOf(k),
+      se: (sd / Math.sqrt(v.length)) * (isRate(k) ? 1 : 1.25),
+      n: v.length,
+      real: REAL[k] || null,
+      p10: quant(v, 0.1),
+      p90: quant(v, 0.9),
+    };
+  }
+  return { measures: out, archs: ARCHS };
+}
 function report() {
+  if (process.env.CAL_JSON) {
+    process.stdout.write(JSON.stringify(summary()) + '\n');
+    return;
+  }
   const f = v => v.toFixed(2).padStart(8);
   for (const k of Object.keys(M).sort()) {
     const a = M[k],
