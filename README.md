@@ -661,7 +661,7 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     d'objet (InstancedMesh) ; décor reconstruit par tronçons de 4 km autour de la caméra avec une origine locale
     (précision des flottants). Mesures (rendu logiciel, sans carte graphique) : ≈ 1 ms de calcul par image,
     25 à 60 ms par tronçon de décor (tous les 700 m). three.js ajoute ≈ 560 Ko à la page. Test tests/ui_3d.py
-    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : décor selon le terrain, réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
+    (plat, pavés, montagne, ordinateur et téléphone). Prochaines étapes : réalisation télé (plans qui changent, ralenti du sprint), réglage de qualité.
   - Retransmission en 3D, étape 2 (coureurs) : silhouettes complètes (cadre aux couleurs du vélo de l'équipe, roues,
     guidon, selle ; maillot avec bandes latérales, cuissard, casque, visage, bras et avant-bras jusqu'aux cocottes,
     cuisses, jambes et chaussures), tenue tirée du nom de l'équipe (toujours la même), maillot jaune du leader.
@@ -673,6 +673,16 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     la queue) ; dans une échappée, les relayeurs tournent (un relais par minute de course) et celui qui a fini son
     relais s'écarte et redescend sur le côté ; bordure : éventail sur la largeur de la route puis file dans le
     caniveau. Noms au-dessus des casques. Toujours ≈ 1 à 2 ms de calcul par image.
+  - Retransmission en 3D, étape 3 (décor selon le terrain et la météo) : ciel, brume et lumière selon la météo de
+    l'étape (pluie : ciel gris, brume plus proche, route mouillée plus sombre, pluie qui tombe autour de la caméra ;
+    chaleur : lumière chaude et voilée ; froid : lumière pâle et givre sur l'herbe) ; villages sur les routes
+    étroites (maisons serrées des deux côtés, teintes variées, une église à clocher par village) ; ville d'arrivée
+    derrière les barrières, bâches de couleur « ALLEZ » et rampe métallique sur le dernier kilomètre ; plaines
+    exposées sans arbres, champs de chaume et éoliennes qui tournent ; bord de mer pour les courses côtières (plage,
+    mer du côté opposé à la caméra) ; secteurs pavés dessinés pierre à pierre (plus sombres sous la pluie) ; dans les
+    trois derniers kilomètres des cols, public de plus en plus dense jusqu'au sommet, drapeaux qui s'agitent, noms
+    des favoris et « ALLEZ » peints sur la route ; relief modéré pour les côtes hors montagne. Tout est tiré
+    d'empreintes de l'étape : le décor est le même à chaque visionnage.
   - Plan de course à réflexes (modules/reflexes.js) : au briefing, une carte « Réflexes de l'équipe » propose (adjoint)
     puis laisse régler sept consignes conditionnelles d'équipe : rouler si l'échappée sans nous dépasse 2 à 6 min
     (retour aux consignes une fois reprise), ne pas rouler derrière notre échappé, deux équipiers attendent le

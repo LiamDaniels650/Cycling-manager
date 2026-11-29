@@ -38,6 +38,9 @@ import {
   RingGeometry,
   PlaneGeometry,
   CanvasTexture,
+  RepeatWrapping,
+  LineSegments,
+  LineBasicMaterial,
   DoubleSide,
   Group,
   SRGBColorSpace,
@@ -148,8 +151,11 @@ function terrainH(T, km, d) {
   const P = T.sim.P;
   const i = clamp(Math.floor(km / STEP), 0, P.n - 1);
   const g = Math.abs(P.g[i] || 0);
-  const mt = Math.max(T.mount, sstep(3, 8, g) * 0.8);
+  // (une côte courte hors montagne ne fait pas une vallée alpine : relief modéré)
+  const mt = Math.max(T.mount, sstep(3, 8, g) * (T.mount < 0.3 ? 0.3 : 0.8));
   const ad = Math.abs(d);
+  // bord de mer (course côtière) : du côté opposé à la caméra, la plage descend vers l'eau au-delà de 50 m
+  if (T.coast && Math.sign(d) === -camSide(T, km) && ad > 45) return -0.25 - Math.min(9, (ad - 45) * 0.07);
   const far = sstep(T.wRoad + 2, 70, ad);
   const sideSeed = dsHash(T.key + 'side' + Math.floor(km / 1.5));
   const up = (sideSeed & 1 ? 1 : -1) * Math.sign(d);
@@ -317,6 +323,69 @@ function textTex(lines, bg, fg, w = 256, h = 64, deco) {
   return t;
 }
 
+// pavés : pierres irrégulières (plus sombres et luisantes sous la pluie) ; une texture répétée
+function cobbleTex(wet) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d');
+  c.fillStyle = wet ? '#3e3a36' : '#6d655b';
+  c.fillRect(0, 0, 128, 128);
+  for (let r = 0; r < 8; r++)
+    for (let k = 0; k < 6; k++) {
+      const h = dsHash('pv' + r + '/' + k);
+      const x = k * 22 + (r % 2) * 11 - 4,
+        y = r * 16 + 1;
+      const l = 48 + (h % 22);
+      c.fillStyle = wet ? `hsl(30,6%,${l - 22}%)` : `hsl(32,10%,${l}%)`;
+      c.beginPath();
+      c.roundRect ? c.roundRect(x, y, 19, 13, 4) : c.rect(x, y, 19, 13);
+      c.fill();
+    }
+  const t = new CanvasTexture(cv);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+// noms peints sur la route : une ligne par mot, peinture blanche un peu passée
+function paintTex(words) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 96 * words.length;
+  const c = cv.getContext('2d');
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  words.forEach((w, i) => {
+    c.font = `700 ${w.length > 12 ? 54 : 72}px "Barlow Semi Condensed", sans-serif`;
+    c.fillStyle = i % 3 === 2 ? 'rgba(250,204,21,0.85)' : 'rgba(245,247,250,0.85)';
+    c.fillText(w, 256, i * 96 + 50);
+  });
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+// bâches des barrières : bandes de couleur et « ALLEZ », répétées tous les 8 m
+function bannerTex() {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 64;
+  const c = cv.getContext('2d');
+  const C = ['#1d4ed8', '#f2c94c', '#dc2626', '#16a34a'];
+  for (let k = 0; k < 4; k++) {
+    c.fillStyle = C[k];
+    c.fillRect(k * 128, 0, 128, 64);
+    c.fillStyle = k === 1 ? '#111827' : '#f8fafc';
+    c.font = '700 34px "Barlow Semi Condensed", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(k % 2 ? 'ALLEZ !' : 'ALLEZ', k * 128 + 64, 34);
+  }
+  const t = new CanvasTexture(cv);
+  t.wrapS = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
 // ---------- la vue ----------
 export function createSky3D(canvas) {
   let renderer;
@@ -331,10 +400,29 @@ export function createSky3D(canvas) {
   scene.background = SKY.clone();
   scene.fog = new Fog(SKY.clone(), 260, 1500);
   const camera = new PerspectiveCamera(38, 1, 0.5, 9000);
-  scene.add(new HemisphereLight('#e8f1ff', '#4a5a3a', 1.6));
+  const hemi = new HemisphereLight('#e8f1ff', '#4a5a3a', 1.6);
+  scene.add(hemi);
   const sun = new DirectionalLight('#fff3dd', 1.9);
   sun.position.set(-0.5, 1, 0.35);
   scene.add(sun);
+  // pluie : traits qui tombent autour de la caméra
+  const rain = (() => {
+    const N = 1400,
+      v = new Float32Array(N * 6);
+    for (let i = 0; i < N; i++) {
+      const x = ((i * 7919) % 1000) / 1000,
+        y = ((i * 104729) % 1000) / 1000,
+        z = ((i * 1299709) % 1000) / 1000;
+      v.set([x, y, z, x - 0.004, y - 0.035, z], i * 6);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(v, 3));
+    const m = new LineSegments(g, new LineBasicMaterial({ color: '#d3dbe4', transparent: true, opacity: 0.45 }));
+    m.frustumCulled = false;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  })();
   const world = new Group(); // (décor du tronçon, à l'origine locale)
   scene.add(world);
   const geos = riderGeos();
@@ -435,9 +523,18 @@ export function createSky3D(canvas) {
       rock = new Color('#8a8478'),
       snow = new Color('#eef2f5'),
       forest = new Color('#3e6b38');
+    const sand = new Color('#d8c89a'),
+      straw = new Color('#c9b46a'),
+      frost = new Color('#c9d3d8');
+    // (portions exposées : plaines ouvertes, sans arbres ; le vent n'y souffle pas forcément)
+    const expoAt = km => P.expo && P.expo[iAt(km)];
     const colorAt = (km, d, yAbs, slope) => {
       const nz = noise2(T.seed + 3, km * 14, d / 40);
       col.copy(grassA).lerp(grassB, 0.5 + nz * 0.5);
+      // plage (bord de mer), grandes plaines ventées, givre par temps froid
+      if (T.coast && Math.sign(d) === -camSide(T, km) && Math.abs(d) > 35) return col.copy(sand);
+      if (expoAt(km) && Math.abs(d) > 10) col.lerp(straw, 0.45 + nz * 0.2);
+      if (T.wx === 'froid') col.lerp(frost, 0.3);
       if (T.mount < 0.4 && Math.abs(d) > 15 && noise2(T.seed + 9, km * 6, d / 90) > 0.25) col.lerp(field, 0.75);
       if (T.mount > 0.3 && Math.abs(d) > 20 && yAbs < 1900) col.lerp(forest, 0.35);
       if (slope > 0.7 || yAbs > 2000) col.lerp(rock, clamp((yAbs - 1700) / 500, slope > 0.7 ? 0.6 : 0, 1));
@@ -491,6 +588,15 @@ export function createSky3D(canvas) {
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -40 - T.mount * 120;
     world.add(ground);
+    if (T.coast) {
+      const sea = new Mesh(
+        new PlaneGeometry(9000, 9000),
+        new MeshLambertMaterial({ color: T.wx === 'pluie' ? '#4d6475' : '#3f7fa6', emissive: '#0d2738' })
+      );
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.y = -3.2;
+      world.add(sea);
+    }
     // montagnes à l'horizon (étapes de montagne) : couleur déjà mêlée au ciel, hors brouillard
     if (T.mount > 0.25) {
       const mg = [];
@@ -535,7 +641,7 @@ export function createSky3D(canvas) {
       g.computeVertexNormals();
       return g;
     };
-    const asphalt = new Color('#4a4e55'),
+    const asphalt = new Color(T.wx === 'pluie' ? '#33383f' : '#4a4e55'),
       cobble = new Color('#8b857c'),
       gravel = new Color('#8f8a7a'),
       white = new Color('#eef2f5');
@@ -581,8 +687,39 @@ export function createSky3D(canvas) {
             : white
       ),
     ]);
-    // pavés : semis de petites dalles plus claires
     world.add(new Mesh(roadGeo, new MeshLambertMaterial({ vertexColors: true })));
+    // secteurs pavés : pierres dessinées une à une (texture répétée tous les 2 m), par-dessus la chaussée
+    if (P.surf) {
+      const v = [],
+        uv = [];
+      for (let a = 0; a < kms.length - 1; a++) {
+        const ka = kms[a],
+          kb = kms[a + 1];
+        if (!P.surf[iAt(ka)]) continue;
+        const wa = halfW(ka),
+          wb = halfW(kb);
+        const q = [pt(ka, -wa, 0.07), pt(ka, wa, 0.07), pt(kb, -wb, 0.07), pt(kb, wb, 0.07)];
+        const va = (ka * 1000) / 2,
+          vb = (kb * 1000) / 2;
+        const U = [
+          [0, va],
+          [wa, va],
+          [0, vb],
+          [wb, vb],
+        ];
+        for (const k of [0, 1, 2, 1, 3, 2]) {
+          v.push(...q[k]);
+          uv.push(U[k][0], U[k][1]);
+        }
+      }
+      if (v.length) {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new Float32BufferAttribute(v, 3));
+        g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+        g.computeVertexNormals();
+        world.add(new Mesh(g, new MeshLambertMaterial({ map: cobbleTex(T.wx === 'pluie') })));
+      }
+    }
     // ---- arbres, maisons, public ----
     const trees = [],
       houses = [],
@@ -592,20 +729,32 @@ export function createSky3D(canvas) {
       const yAbs = R3.y[Math.round((km * 1000) / DS)] || 0;
       for (const side of [-1, 1]) {
         const hs = dsHash(T.key + 't' + Math.round(km * 1000) + side);
-        const dens = T.mount > 0.3 ? (yAbs < 1800 ? 0.55 : yAbs < 2100 ? 0.15 : 0) : 0.18;
+        // (pas d'arbres dans les plaines ventées ni dans les villages ; les forêts en montagne, sous 2 000 m)
+        const village = P.narrow && P.narrow[iAt(km)];
+        const dens =
+          expoAt(km) || village ? 0.01 : T.mount > 0.3 ? (yAbs < 1800 ? 0.55 : yAbs < 2100 ? 0.15 : 0) : 0.18;
+        const sea = T.coast && side === -camSide(T, km);
         if ((hs % 1000) / 1000 < dens) {
           const d = side * (halfW(km) + 4 + ((hs >>> 10) % 170));
           const inner = Math.sign(curv[a]) === side && Math.abs(curv[a]) > 1e-5;
           // (pas d'arbre entre la caméra et la route : son côté reste dégagé sur 60 m)
           const camClear = side === camSide(T, km) && Math.abs(d) < 60;
-          if (!camClear && (!inner || Math.abs(d) < 0.7 / Math.abs(curv[a]))) trees.push([km, d, hs]);
+          if (!camClear && !(sea && Math.abs(d) > 30) && (!inner || Math.abs(d) < 0.7 / Math.abs(curv[a])))
+            trees.push([km, d, hs]);
         }
-        if (P.narrow && P.narrow[iAt(km)] && hs % 9 === 2) houses.push([km, side * (halfW(km) + 6 + (hs % 6)), hs]);
+        // villages (routes étroites) : maisons serrées des deux côtés ; ville d'arrivée derrière les barrières
+        const toEnd0 = sim.dist - km;
+        const town = toEnd0 > 0.02 && toEnd0 < 1.6 && T.mount < 0.5 && Math.abs(P.g[iAt(sim.dist - 0.1)] || 0) < 4;
+        if ((village || town) && a % 3 === 0 && hs % 5 !== 0)
+          houses.push([km, side * (halfW(km) + (town ? 7 : 3.5) + (hs % 4)), hs]);
       }
       // public : dernier kilomètre (barrières), haut des cols, sprint intermédiaire
       const toEnd = sim.dist - km;
-      const nearTop = (sim.klimbs || []).some(cl => km > cl.end - 1.2 && km <= cl.end + 0.05);
-      const dens = toEnd < 0 ? 0 : toEnd < 0.3 ? 4 : toEnd < 1 ? 2 : nearTop ? 1.4 : toEnd < 3 ? 0.4 : 0;
+      // (dans les cols, le public grossit jusqu'au sommet sur les trois derniers kilomètres)
+      const cl0 = (sim.klimbs || []).find(cl => km > cl.end - 3 && km <= cl.end + 0.05);
+      const nearTop = cl0 ? 1 - (cl0.end - km) / 3 : 0;
+      const dens =
+        toEnd < 0 ? 0 : toEnd < 0.3 ? 4 : toEnd < 1 ? 2 : nearTop ? 0.4 + nearTop * 2.2 : toEnd < 3 ? 0.4 : 0;
       for (let q = 0; q < Math.floor(dens + ((dsHash('f' + km) % 10) / 10 < dens % 1 ? 1 : 0)); q++) {
         const hq = dsHash(T.key + 'fan' + Math.round(km * 1000) + q);
         const side = hq & 1 ? 1 : -1;
@@ -665,27 +814,59 @@ export function createSky3D(canvas) {
         g.setAttribute('color', new BufferAttribute(a, 3));
         return g;
       };
-      const hg = mergeGeometries([hc(body.toNonIndexed(), '#e9dfcf'), hc(roof.toNonIndexed(), '#a4553b')]);
+      // (murs blancs, toits blancs : teintes données maison par maison)
+      const hg = mergeGeometries([hc(body.toNonIndexed(), '#ffffff'), hc(roof.toNonIndexed(), '#9a8f86')]);
       const im = new InstancedMesh(
         hg,
         new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
         houses.length
       );
+      im.instanceColor = new InstancedBufferAttribute(new Float32Array(houses.length * 3), 3);
+      const WALL = ['#efe6d6', '#e8d9bf', '#f3efe8', '#d9c7a8', '#e6d3c3', '#cfc6b8', '#f0e2c4'];
       houses.forEach(([km, d, hs], i) => {
-        const p = pt(km, d, terrainH(T, km, d) - 0.2);
+        const p = pt(km, d + Math.sign(d) * 3, -0.2);
         const q = at3(R3, km);
         dummy.position.set(p[0], p[1], p[2]);
         dummy.rotation.set(0, -q.h, 0);
-        dummy.scale.set(7 + (hs % 5), 5 + (hs % 4), 6);
+        dummy.scale.set(7 + (hs % 5), 5 + (hs % 4) + ((hs >>> 6) % 3 === 0 ? 3 : 0), 6);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
+        im.setColorAt(i, tmpC.set(WALL[(hs >>> 3) % WALL.length]));
       });
       world.add(im);
+      // une église par village : nef et clocher pointu
+      const seen = new Set();
+      for (const [km, d, hs] of houses) {
+        const vk = Math.floor(km / 0.8);
+        if (seen.has(vk) || hs % 7 !== 1) continue;
+        seen.add(vk);
+        const q = at3(R3, km);
+        const g = new Group();
+        const nave = new Mesh(new BoxGeometry(16, 9, 9), new MeshLambertMaterial({ color: '#d8ccb4' }));
+        nave.position.set(0, 4.5, 0);
+        const tower = new Mesh(new BoxGeometry(5, 17, 5), new MeshLambertMaterial({ color: '#cfc2a8' }));
+        tower.position.set(-9, 8.5, 0);
+        const spire = new Mesh(
+          new ConeGeometry(3.6, 10, 4),
+          new MeshLambertMaterial({ color: '#5b6573', flatShading: true })
+        );
+        spire.position.set(-9, 22, 0);
+        spire.rotation.y = Math.PI / 4;
+        g.add(nave, tower, spire);
+        const pp = pt(km, d + Math.sign(d) * 18, -0.2);
+        g.position.set(pp[0], pp[1], pp[2]);
+        g.rotation.y = -q.h;
+        world.add(g);
+      }
     }
     if (fans.length) {
-      const fg = new CapsuleGeometry(0.22, 1.0, 2, 6);
-      fg.translate(0, 0.72, 0);
+      // (corps aux couleurs vives, tête à part)
+      const fg = new CapsuleGeometry(0.22, 0.8, 2, 6);
+      fg.translate(0, 0.62, 0);
       const im = new InstancedMesh(fg, new MeshLambertMaterial({ color: '#fff' }), fans.length);
+      const hg = new SphereGeometry(0.14, 7, 5);
+      hg.translate(0, 1.4, 0);
+      const head = new InstancedMesh(hg, new MeshLambertMaterial({ color: '#d6a882' }), fans.length);
       im.instanceColor = new InstancedBufferAttribute(new Float32Array(fans.length * 3), 3);
       const FC = ['#e5484d', '#f2c94c', '#3b82f6', '#f5f7fa', '#a3e635', '#f97316', '#111827', '#ec4899'];
       fans.forEach(([km, d, hs], i) => {
@@ -695,24 +876,168 @@ export function createSky3D(canvas) {
         dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
+        head.setMatrixAt(i, dummy.matrix);
         im.setColorAt(i, tmpC.set(FC[(hs >>> 3) % FC.length]));
       });
-      world.add(im);
-      T.fans = { im, list: fans };
+      world.add(im, head);
+      T.fans = { im, head, list: fans };
     } else T.fans = null;
-    // barrières du dernier kilomètre
+    // drapeaux : un spectateur sur quatre en agite un (couleurs vives)
+    T.flags = null;
+    if (fans.length) {
+      const fl = fans.filter(f => f[2] % 4 === 0);
+      if (fl.length) {
+        const fgeo = new PlaneGeometry(0.9, 0.6);
+        fgeo.translate(0.45, 1.95, 0);
+        const im = new InstancedMesh(fgeo, new MeshLambertMaterial({ color: '#fff', side: DoubleSide }), fl.length);
+        im.instanceColor = new InstancedBufferAttribute(new Float32Array(fl.length * 3), 3);
+        const FL = ['#e5484d', '#f2c94c', '#2563eb', '#16a34a', '#f97316', '#f5f7fa', '#111827', '#db2777'];
+        const list = fl.map(([km, d, hs], i) => {
+          const p = pt(km, d, 0);
+          const q = [p[0], p[1], p[2], (hs % 628) / 100];
+          dummy.position.set(q[0], q[1], q[2]);
+          dummy.rotation.set(0, q[3], 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          im.setColorAt(i, tmpC.set(FL[(hs >>> 6) % FL.length]));
+          return [q, hs];
+        });
+        world.add(im);
+        T.flags = { im, list };
+      }
+    }
+    // noms peints sur la route dans les cols (les favoris, « ALLEZ »), tous les 20 à 40 m
+    {
+      const words = [...sim.favs]
+        .slice(0, 6)
+        .map(id => sim.runners.find(x => x.id === id))
+        .filter(Boolean)
+        .map(x => riderName(x.r).toUpperCase());
+      words.push(
+        'ALLEZ !',
+        'ALLEZ ' + ((sim.runners.find(x => x.player) || { team: { short: 'DS' } }).team.short || 'DS')
+      );
+      const v = [],
+        uv = [];
+      for (const cl of sim.klimbs || []) {
+        for (let km = cl.end - 3; km < cl.end - 0.05; km += 0.02) {
+          if (km < k0 || km > k1) continue;
+          const hs = dsHash(T.key + 'paint' + Math.round(km * 1000));
+          if (hs % 3 === 0) continue;
+          const w = hs % words.length;
+          const lat = (((hs >>> 4) % 3) - 1) * (P.narrow && P.narrow[iAt(km)] ? 0 : 0.8);
+          // (lisible pour les coureurs qui arrivent : le texte s'écrit en travers, dans le sens de la marche)
+          const q = [
+            pt(km, lat + 3, 0.075),
+            pt(km, lat - 3, 0.075),
+            pt(km + 0.0013, lat + 3, 0.075),
+            pt(km + 0.0013, lat - 3, 0.075),
+          ];
+          // (texture retournée : le mot i occupe le haut 1 − i/n ; le bas du mot vers les coureurs qui arrivent)
+          const vt = 1 - w / words.length,
+            vb = 1 - (w + 1) / words.length;
+          const U = [
+            [0, vb],
+            [1, vb],
+            [0, vt],
+            [1, vt],
+          ];
+          for (const k of [0, 2, 1, 1, 2, 3]) {
+            v.push(...q[k]);
+            uv.push(U[k][0], U[k][1]);
+          }
+        }
+      }
+
+      if (v.length) {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new Float32BufferAttribute(v, 3));
+        g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+        g.computeVertexNormals();
+        world.add(
+          new Mesh(
+            g,
+            new MeshLambertMaterial({
+              map: paintTex(words),
+              transparent: true,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -2,
+            })
+          )
+        );
+      }
+    }
+    // éoliennes dans les plaines ventées (loin de la route, du côté opposé à la caméra)
+    T.rotors = [];
+    for (let a = 0; a < kms.length; a += 40) {
+      const km = kms[a];
+      if (!expoAt(km)) continue;
+      const hs = dsHash(T.key + 'eol' + Math.round(km * 100));
+      if (hs % 3 === 0) continue;
+      const d = -camSide(T, km) * (60 + (hs % 110));
+      if (T.coast && Math.abs(d) > 40) continue;
+      const q = at3(R3, km);
+      const g = new Group();
+      const wm = new MeshLambertMaterial({ color: '#eef1f4' });
+      const mast = new Mesh(new CylinderGeometry(1.2, 2.2, 70, 8), wm);
+      mast.position.y = 35;
+      const nac = new Mesh(new BoxGeometry(7, 3.2, 3.2), wm);
+      nac.position.set(0, 71, 0);
+      const rotor = new Group();
+      for (let b = 0; b < 3; b++) {
+        const bl = new Mesh(new BoxGeometry(0.5, 30, 1.6), wm);
+        bl.position.y = 15;
+        const arm = new Group();
+        arm.rotation.x = (b * Math.PI * 2) / 3;
+        arm.add(bl);
+        rotor.add(arm);
+      }
+      rotor.position.set(4, 71, 0);
+      rotor.userData.ph = hs % 7;
+      g.add(mast, nac, rotor);
+      const pp = pt(km, d, terrainH(T, km, d));
+      g.position.set(pp[0], pp[1], pp[2]);
+      // (face au vent, en travers de la route)
+      g.rotation.y = -q.h + Math.PI / 2;
+      world.add(g);
+      T.rotors.push(rotor);
+    }
+    // barrières du dernier kilomètre : bâches de couleur et « ALLEZ », rampe métallique
     const fin = sim.dist;
     if (fin - 1 < k1 && fin > k0) {
-      const bars = [];
+      const v = [],
+        uv = [],
+        rails = [];
       for (const side of [-1, 1]) {
         const lo = Math.max(k0, fin - 1),
           hi = Math.min(k1, fin + 0.1);
-        for (let km = lo; km < hi; km += 0.0025) {
+        for (let km = lo; km < hi - 1e-6; km += 0.005) {
+          const kb = Math.min(hi, km + 0.005);
           const w = halfW(km) + 0.9;
-          bars.push(seg(pt(km, side * w, 0.55), pt(km + 0.0025, side * w, 0.55), 0.5, new BoxGeometry(0.06, 2.5, 1.1)));
+          const q = [pt(km, side * w, 0.1), pt(km, side * w, 1.15), pt(kb, side * w, 0.1), pt(kb, side * w, 1.15)];
+          const u0 = (km * 1000) / 8,
+            u1 = (kb * 1000) / 8;
+          const U = [
+            [u0, 0],
+            [u0, 1],
+            [u1, 0],
+            [u1, 1],
+          ];
+          for (const k of side > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]) {
+            v.push(...q[k]);
+            uv.push(U[k][0], U[k][1]);
+          }
+          rails.push(seg(pt(km, side * w, 1.2), pt(kb, side * w, 1.2), 0.035));
         }
       }
-      if (bars.length) world.add(new Mesh(mergeGeometries(bars), new MeshLambertMaterial({ color: '#e5e9ee' })));
+      const g = new BufferGeometry();
+      g.setAttribute('position', new Float32BufferAttribute(v, 3));
+      g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      world.add(new Mesh(g, new MeshLambertMaterial({ map: bannerTex(), side: DoubleSide })));
+      if (rails.length) world.add(new Mesh(mergeGeometries(rails), new MeshLambertMaterial({ color: '#c9ced6' })));
     }
     // ---- repères : arches et panneaux ----
     const arch = (km, tex, color, w = 1.0) => {
@@ -781,6 +1106,25 @@ export function createSky3D(canvas) {
     const steep = Array.from(sim.P.g.slice(0, sim.P.n)).filter(g => g >= 6).length / Math.max(1, sim.P.n);
     T.mount = clamp(Math.max((maxAlt - 600) / 1200, steep * 6), 0, 1);
     T.wRoad = 4;
+    const spec = (sim.rc.specs && sim.rc.specs[sim.rc.si]) || {};
+    T.wx = spec.wx || '';
+    // course côtière (nom de la course ou de l'étape) : la mer longe la route, du côté opposé à la caméra
+    T.coast =
+      T.mount < 0.3 &&
+      /c[ôo]te|mers?\b|digues|polders|bah[ií]a|littoral|plage|lacs?\b/i.test(sim.rc.name + ' ' + (spec.name || ''));
+    // ciel, brume et lumière selon la météo
+    const A = {
+      pluie: { sky: '#8d98a3', fog: 0.55, sun: 0.55, sunC: '#dfe6ee', hemi: 1.25 },
+      chaleur: { sky: '#d6d4c8', fog: 0.8, sun: 2.3, sunC: '#ffe2a8', hemi: 1.6 },
+      froid: { sky: '#c4cfda', fog: 0.85, sun: 1.4, sunC: '#e8f0ff', hemi: 1.5 },
+    }[T.wx] || { sky: '#b9d3e6', fog: 1, sun: 1.9, sunC: '#fff3dd', hemi: 1.6 };
+    T.atm = A;
+    scene.background.set(A.sky);
+    scene.fog.color.set(A.sky);
+    sun.color.set(A.sunC);
+    sun.intensity = A.sun;
+    hemi.intensity = A.hemi;
+    rain.visible = T.wx === 'pluie';
     T.ch = null;
     T.camP = null;
   }
@@ -1011,8 +1355,10 @@ export function createSky3D(canvas) {
           dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
           dummy.updateMatrix();
           T.fans.im.setMatrixAt(i, dummy.matrix);
+          T.fans.head.setMatrixAt(i, dummy.matrix);
         });
         T.fans.im.instanceMatrix.needsUpdate = true;
+        T.fans.head.instanceMatrix.needsUpdate = true;
       }
     }
     // ---- caméra hélicoptère ----
@@ -1058,8 +1404,28 @@ export function createSky3D(canvas) {
     if (padR) camera.setViewOffset(W, H, padR / 2, 0, W, H);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    scene.fog.near = 200 + dist;
-    scene.fog.far = 1300 + dist * 2;
+    const fk = (T.atm && T.atm.fog) || 1;
+    scene.fog.near = (200 + dist) * fk;
+    scene.fog.far = (1300 + dist * 2) * fk;
+    // pluie : un bloc de 60 m autour du point visé, qui descend (et revient en haut)
+    if (rain.visible) {
+      rain.position.set(tgt.x - T.ox - 30, lookY - T.oy - 5, tgt.z - T.oz - 30);
+      rain.scale.set(60, 40, 60);
+      if (play) rain.position.y -= ((t * 0.9) % 1) * 40 - 20;
+    }
+    // éoliennes qui tournent, drapeaux du public qui s'agitent
+    for (const r of T.rotors || []) r.rotation.x = t * 1.3 + r.userData.ph;
+    if (T.flags && play) {
+      const F = T.flags;
+      F.list.forEach(([q, hs], i) => {
+        dummy.position.set(q[0], q[1], q[2]);
+        dummy.rotation.set(0, q[3] + Math.sin(t * 6 + hs) * 0.5, Math.sin(t * 9 + hs) * 0.15);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        F.im.setMatrixAt(i, dummy.matrix);
+      });
+      F.im.instanceMatrix.needsUpdate = true;
+    }
     renderer.render(scene, camera);
     // ---- surimpression : étiquettes, jauges, bandeaux (mêmes dessins que la 2D) ----
     if (!ov) return;
@@ -1128,7 +1494,8 @@ export function createSky3D(canvas) {
   }
   return {
     draw,
-    stats: () => ({ buildMs: T.buildMs }),
+    stats: () => ({ buildMs: T.buildMs, rotors: (T.rotors || []).length, flags: T.flags ? T.flags.list.length : 0 }),
+
     dispose() {
       renderer.dispose();
       renderer.forceContextLoss && renderer.forceContextLoss();
