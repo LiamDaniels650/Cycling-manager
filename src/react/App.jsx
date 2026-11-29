@@ -466,6 +466,38 @@ function Modal() {
     </div>
   );
 }
+// Bandeau d'erreur (src/ui/09-errors.js) : une erreur s'est produite, le jeu continue ; la signaler en un clic.
+function ErrBanner() {
+  const E = UI.errBanner;
+  if (!E) return null;
+  return (
+    <div
+      role="alert"
+      className="fixed inset-x-2 top-16 z-50 mx-auto max-w-xl rounded-xl bg-slate-900 p-3 text-sm text-slate-100 shadow-2xl ring-1 ring-rose-400/60"
+    >
+      <div>
+        ⚠️ Une erreur s'est produite ({E.where}) : <span className="text-rose-200">{E.msg}</span>. Le jeu continue ;
+        signalez-la pour qu'elle soit corrigée.
+      </div>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          className="min-h-10 rounded-md bg-sky-500 px-3 font-semibold text-slate-950"
+          onClick={() => (errReport(), render())}
+        >
+          🚩 Signaler cette erreur
+        </button>
+        <button
+          type="button"
+          className="min-h-10 rounded-md bg-slate-800 px-3 font-semibold"
+          onClick={() => ((UI.errBanner = null), render())}
+        >
+          Fermer
+        </button>
+      </div>
+    </div>
+  );
+}
 export function App() {
   const [, setV] = useState(0);
   // Garde : l'affichage ne touche jamais au hasard de la partie (sinon le déroulement d'une course dépendrait du
@@ -524,6 +556,7 @@ export function App() {
       return (
         <main id="main" className="mx-auto max-w-3xl px-3 py-4">
           {slotOf() === 'car' ? <CarCreate /> : <Start />}
+          <ErrBanner />
           <Modal />
         </main>
       );
@@ -553,6 +586,7 @@ export function App() {
             <V />
           </main>
           {inRace ? null : <CarBottomNav />}
+          <ErrBanner />
           <Modal />
           <Busy />
         </>
@@ -590,6 +624,7 @@ export function App() {
           {content}
         </main>
         {live || UI.view === 'prep' ? null : <BottomNav />}
+        <ErrBanner />
         <Modal />
         <Busy />
       </>

@@ -53,9 +53,11 @@ case "$1" in
     python3 tests/ui_replay.py 2>&1 | tail -1
     python3 tests/ui_visual.py 2>&1 | tail -1
     python3 tests/ui_clicks.py 2>&1 | tail -1
+    python3 tests/ui_errors.py 2>&1 | tail -1
     for t in ui_smoke_react ui_auto_react ui_worker; do python3 tests/$t.py 2>&1 | grep -i 'ERREURS JS\|errs \[' | head -1; done ;;
   carriere) build; node tests/career.js "${2:-8}" ;;
   economie) build; node tests/economy.js 4 3 ;;
+  longue) build; node tests/long_career.js "${2:-15}" "${3:-41}" ;;
   finals) build; node tests/finals.js ;;
   expert) build; for m in passif adjoint expert; do node tests/expert.js $m ${2:-41} ${3:-8} | tail -1; done ;;
   calib|rapide|auto)

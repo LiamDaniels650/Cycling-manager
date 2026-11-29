@@ -46,6 +46,8 @@ function reportBuild(comment) {
     check: live ? { t: sim.t, groups: simCheck(sim) } : R ? { res: R.res } : null,
     state: R ? null : saveText(),
     journal: (S.journal || []).slice(-80),
+    // erreurs JavaScript de la session (09-errors.js) : message, endroit, pile d'appels
+    errors: UI.errors || [],
   };
 }
 async function reportExport(comment) {

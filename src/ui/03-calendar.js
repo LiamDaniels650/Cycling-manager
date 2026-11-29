@@ -213,7 +213,8 @@ function simulateRaceAsync(i, done, delegate) {
     renderBusy();
     done(null);
   };
-  w.onerror = () => {
+  w.onerror = e => {
+    errCapture('worker', e); // (noté, puis repli : calcul sur la page)
     UI.noWorker = true;
     UI.busy = null;
     simulateRaceSteps(i, done, delegate);
@@ -247,7 +248,8 @@ function workerOp(op, i, txt, local, done) {
     renderBusy();
     done(d);
   };
-  w.onerror = () => {
+  w.onerror = e => {
+    errCapture('worker', e);
     UI.noWorker = true;
     fallback();
   };
