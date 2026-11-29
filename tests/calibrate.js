@@ -122,9 +122,15 @@ function runRoadStage(rc, spec, cal) {
     brkOnly = 0,
     caughtKm = null,
     brkSeen = false,
-    lastIds = null;
+    lastIds = null,
+    ech = 0,
+    echT = null;
   while (!sim.done) {
     simTick(sim);
+    if (sim.echelonT != null && sim.echelonT !== echT) {
+      echT = sim.echelonT;
+      ech++;
+    }
     if (!half && sim.groups.length && sim.groups[0].pos >= spec.dist * 0.5) half = idsAhead(sim, favGroup(sim));
     // taille de l'échappée du jour : coureurs devant le peloton (à plus d'une minute), en milieu de course,
     // même si l'échappée s'est scindée en plusieurs groupes dans les premiers cols
@@ -154,7 +160,7 @@ function runRoadStage(rc, spec, cal) {
       else if (brkSeen && !sim.finish.length) caughtKm = Math.round(spec.dist - P.pos);
     }
   }
-  return { sim, half, brk, brkOnly, caughtKm };
+  return { sim, half, brk, brkOnly, caughtKm, ech };
 }
 
 function measureStage(rc, spec, cal, out) {
@@ -182,6 +188,9 @@ function measureStage(rc, spec, cal, out) {
     add('dernier_' + ty + '_min', res[res.length - 1].gap / 60);
     add('abandons_etape', out.sim.runners.filter(x => x.dnf).length);
     if (ty === 'plat') add('groupe_sprint', res.filter(e => e.gap < 1).length);
+    // bordures par étape plate ou pavée balayée par le vent (force 2 ou plus) : pour information
+    if ((spec.type === 'plat' || spec.type === 'paves') && out.sim && (out.sim.P.wind || 0) >= 2)
+      add('bordures_etape_ventee', out.ech || 0);
     if (ty === 'plat' && out.sim) {
       const b = breakRecord(out.sim);
       if (b && b.n <= 10 && b.max >= 30) {
