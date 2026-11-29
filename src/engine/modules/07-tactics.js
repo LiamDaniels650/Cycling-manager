@@ -688,16 +688,8 @@ function teamChaseLevel1(sim, T, G, kmLeft) {
   if (pm === 'offensif') return base[0] >= 0.9 || defend ? base : [0, 0];
   // durcir : tempo élevé dans les ascensions pour faire la sélection (pas une poursuite sur le plat)
   if (pm === 'durcir' && G.g >= 3 && G.riders.some(x => x.team === T) && (G === sim.groups[0] || G === sim.pel)) {
-    // (le plan annoncé au départ se voit en course : une fois, le commentateur le signale)
-    const pl = sim.rc.plan[T.id];
-    sim.planSaid = sim.planSaid || {};
-    if (pl && pl.but && pl.k !== 'style' && !T.player && !sim.planSaid[T.id]) {
-      sim.planSaid[T.id] = 1;
-      commentLog(
-        sim,
-        `${T.name} met la course en file indienne, comme prévu : ${pl.but.charAt(0).toLowerCase() + pl.but.slice(1)}.`
-      );
-    }
+    // (le plan se dévoile en course : 79-plan-watch.js l'annonce et votre équipe peut réagir)
+    if (!T.player) planGo(sim, T, 'durcir');
     return [Math.max(base[0], 0.9), Math.max(base[1], 3)];
   }
   if (pm === 'controle') {

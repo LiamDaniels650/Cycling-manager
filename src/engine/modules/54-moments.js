@@ -359,14 +359,16 @@ export function echelonAsk(sim) {
   const imp = mine.filter(x => ['leader', 'sprint'].includes(effOrder(x)) || sim.favs.has(x.id));
   const ok = askOpen(sim, {
     key,
-    txt: `📻 ${riderName((imp[0] || mine[0]).r)} : « Vent de côté (force ${sim.P.wind}), ça va frotter. On remonte devant ? »`,
+    txt: sim.echRival
+      ? `📻 ${riderName((imp[0] || mine[0]).r)} : « ${sim.echRival.name} se masse en tête, ils vont faire la bordure ! On remonte devant ? »`
+      : `📻 ${riderName((imp[0] || mine[0]).r)} : « Vent de côté (force ${sim.P.wind}), ça va frotter. On remonte devant ? »`,
     opts: [
       ['devant', '🌬️ Tout le monde devant, on ne se fait pas piéger'],
       ['abri', '🛡️ On reste abrités, on garde des forces'],
     ],
     def: 'devant',
     self: 'ils remontent devant.',
-    auto: () => (sim.P.wind >= 3 || imp.length ? 'devant' : 'abri'),
+    auto: () => (sim.P.wind >= 3 || imp.length || sim.echRival ? 'devant' : 'abri'),
     act: k => {
       if (k !== 'devant') return;
       for (const x of mine) {

@@ -1102,6 +1102,29 @@ check(
       .join(' · ')})`
   );
 }
+// ---- Plans adverses devinés en course : le commentateur les dévoile, votre équipe est appelée à réagir ----
+{
+  let said = null,
+    asked = null;
+  for (let g = 0; g < 6 && !(said && asked); g++) {
+    newGame('R', 50 + g);
+    const fi = S.cal.findIndex((c, i) => i > 2 && c.stagesSpec.length > 1);
+    S.week = S.cal[fi].w;
+    const rc = startRace(fi, aiSelect(S.teams[0], S.cal[fi], prepareRaceSpecs(S.cal[fi])));
+    const spec = rc.specs[rc.si];
+    if (isITT(spec) || isTTT(spec) || spec.type !== 'plat') continue;
+    spec.wind = 3;
+    Object.assign(rc.orders, autoOrders(0, spec, rc));
+    const sim = newStageSim(rc);
+    sim.autoDS = true;
+    sim.P = { ...sim.P, expo: sim.P.expo.map((v, i) => (i % 40 < 12 ? 1 : v)) };
+    while (!sim.done) simTick(sim);
+    said = said || (sim.log.find(l => /🎙️ .*(masse ses rouleurs|prend les commandes|glissé)/.test(l.txt)) || {}).txt;
+    asked = asked || (sim.log.find(l => /📻 .*(se masse en tête|roule pour son sprinteur)/.test(l.txt)) || {}).txt;
+  }
+  check(!!said, `plans adverses dévoilés en course (${said || 'aucun'})`);
+  check(!!asked, `votre équipe est appelée à réagir (${asked || 'aucun appel'})`);
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

@@ -652,6 +652,7 @@ function tickRoadEvents(sim) {
     sim.neutral = null;
   }
   // bordures (mes coureurs demandent s'il faut remonter devant)
+  planWatch(sim); // plans adverses devinés en course (avant l'appel des bordures : il cite l'équipe qui se masse)
   echelonAsk(sim);
   dangerTick(sim);
   for (const G of sim.groups.slice()) {

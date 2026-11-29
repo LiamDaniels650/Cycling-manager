@@ -732,9 +732,13 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     les trois meilleurs, sans sprinteur rapide, avec une côte dans le dernier tiers), « Bordure dans les zones
     ventées » (vent de force 2 ou plus, quatre bons rouleurs, une des trois équipes les plus fortes au plat : elle
     tente la bordure presque deux fois plus volontiers), « Prendre l'échappée » (aucune carte pour gagner), et au
-    général « Défendre le maillot » ou « Durcir pour reprendre du temps ». Calculés sans tirage au sort : la carte
-    « Ce que préparent les adversaires » du briefing montre exactement les plans que les équipes suivront, et le
-    commentateur signale le moment où une équipe passe à l'exécution.
+    général « Défendre le maillot » ou « Durcir pour reprendre du temps ». Comme en vrai, personne ne connaît ces
+    plans au départ : on les devine en course, quand ils s'exécutent. Le commentateur les dévoile (« Crédit Rural
+    masse ses rouleurs en tête dans le vent de côté : ça sent la bordure ! », « … prend les commandes du peloton »,
+    « … met la course en file indienne »), et quand le plan menace votre équipe, vos coureurs vous appellent à la
+    radio (le DS automatique répond seul) : remonter devant avant la bordure, garder des équipiers autour du
+    sprinteur qu'on veut lâcher, suivre le tempo ou monter à son rythme, aider l'équipe qui roule ou la laisser
+    s'user (module 79-plan-watch.js).
   - Placement face au vent et bordures qui naissent de la course : en vent de côté fort, la route n'abrite qu'un
     éventail d'une vingtaine de coureurs ; derrière, la file s'étire au bord de la route et chacun prend le vent de
     travers (jusqu'à +0,8 % d'effort par force de vent pour les derniers). Tout le peloton cherche donc à remonter
