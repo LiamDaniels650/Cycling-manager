@@ -726,6 +726,15 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Plans de course de l'ordinateur selon la situation : chaque équipe part de ce qu'elle peut espérer ce jour-là
+    (son meilleur coureur sur le terrain du jour, classé parmi tous les partants) avant son style. « Contrôler pour le
+    sprint de … » (un des trois meilleurs sprinteurs), « Durcir dans les dernières bosses pour … » (un puncheur parmi
+    les trois meilleurs, sans sprinteur rapide, avec une côte dans le dernier tiers), « Bordure dans les zones
+    ventées » (vent de force 2 ou plus, quatre bons rouleurs, une des trois équipes les plus fortes au plat : elle
+    tente la bordure presque deux fois plus volontiers), « Prendre l'échappée » (aucune carte pour gagner), et au
+    général « Défendre le maillot » ou « Durcir pour reprendre du temps ». Calculés sans tirage au sort : la carte
+    « Ce que préparent les adversaires » du briefing montre exactement les plans que les équipes suivront, et le
+    commentateur signale le moment où une équipe passe à l'exécution.
   - Placement face au vent et bordures qui naissent de la course : en vent de côté fort, la route n'abrite qu'un
     éventail d'une vingtaine de coureurs ; derrière, la file s'étire au bord de la route et chacun prend le vent de
     travers (jusqu'à +0,8 % d'effort par force de vent pour les derniers). Tout le peloton cherche donc à remonter

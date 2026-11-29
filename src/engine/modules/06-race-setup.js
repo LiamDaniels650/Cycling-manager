@@ -434,36 +434,149 @@ export function planMode(sim, T, G) {
   if (!p) return 'neutre';
   return p[phaseOf(sim, G)] || 'neutre';
 }
-// Plan de course d'une équipe IA selon son style.
+// Plan de course d'une équipe de l'ordinateur : il part de ce que l'équipe peut espérer ce jour-là (son meilleur
+// coureur sur le terrain du jour, comparé à tout le peloton au départ), puis de son style. Le plan a un but lisible
+// (« Contrôler pour le sprint de … », « Durcir dans les dernières bosses pour … », « Bordure dans les zones
+// ventées », « Prendre l'échappée »…) annoncé au briefing, et trois phases (début, milieu, final) que la course
+// applique. Sans tirage au sort : le briefing montre exactement le plan que l'équipe suivra.
+const planPool = (rc, tid) => ((rc && rc.sel[tid]) || []).filter(id => !rc.out[id]).map(id => S.riders[id]);
+const planSc = (r, k) => r.s[k] * (0.85 + (0.15 * (r.forme || 0)) / 100);
+// rang (1 = le meilleur) d'une valeur parmi tous les partants, sur une caractéristique
+function planRank(rc, k, v) {
+  let n = 1;
+  for (const tid in rc.sel) for (const id of rc.sel[tid]) if (!rc.out[id] && planSc(S.riders[id], k) > v) n++;
+  return n;
+}
+const PLAN_STYLE_TXT = {
+  agressif: 'Course offensive : attaquer, ne pas rouler',
+  gc: 'Garder le leader au chaud',
+  sprint: 'Course d’attente',
+  defensif: 'Laisser les autres rouler',
+  opportuniste: 'À l’affût des coups',
+};
 export function aiPlan(T, spec, rc) {
   const t = spec.type,
     mount = t === 'montagne' || t === 'sommet',
     flat = t === 'plat';
+  const nm = r => riderName(r);
   // selon la situation au général : le maillot contrôle, le retardataire durcit la course
   if (rc && rc.specs.length > 1 && rc.si > 0 && T.riders) {
     const mine = (rc.sel[T.id] || []).filter(id => !rc.out[id]);
     const best = mine.sort((a, b) => rc.gc[a] - rc.gc[b])[0];
     if (best != null && mount) {
       const s = gcSituation(rc, best);
-      if (s.rank === 1) return { debut: 'controle', milieu: 'controle', final: s.lead > 30 ? 'controle' : 'durcir' };
+      if (s.rank === 1)
+        return {
+          debut: 'controle',
+          milieu: 'controle',
+          final: s.lead > 30 ? 'controle' : 'durcir',
+          k: 'maillot',
+          but: `Défendre le maillot de ${nm(S.riders[best])}`,
+        };
       // les dernières étapes de montagne : un prétendant en retard fait durcir la course
       if (s.alive && s.rank <= 5 && s.gap > 60 && s.remKey <= 2)
-        return { debut: 'neutre', milieu: s.remKey <= 1 ? 'durcir' : 'neutre', final: 'durcir' };
+        return {
+          debut: 'neutre',
+          milieu: s.remKey <= 1 ? 'durcir' : 'neutre',
+          final: 'durcir',
+          k: 'durcir',
+          but: `Durcir la course pour ${nm(S.riders[best])} (${s.rank}e du général)`,
+        };
     }
   }
-  switch (T.style) {
-    case 'agressif':
-      return { debut: 'offensif', milieu: 'neutre', final: 'offensif' };
-    case 'gc':
-      return { debut: 'neutre', milieu: 'neutre', final: mount ? 'durcir' : 'neutre' };
-    case 'sprint':
-      return { debut: 'neutre', milieu: flat ? 'controle' : 'neutre', final: flat ? 'controle' : 'neutre' };
-    case 'defensif':
-      return { debut: 'attente', milieu: 'neutre', final: 'neutre' };
-    case 'opportuniste':
-      return { debut: 'offensif', milieu: 'attente', final: 'offensif' };
-  }
-  return { debut: 'neutre', milieu: 'neutre', final: 'neutre' };
+  const base = styleplan(T.style, mount, flat);
+  const rs = planPool(rc, T.id);
+  if (!rc || !rs.length) return base;
+  const best = k => rs.reduce((a, b) => (planSc(b, k) > planSc(a, k) ? b : a));
+  const bs = best('spr'),
+    rkS = planRank(rc, 'spr', planSc(bs, 'spr'));
+  const bp = best('col'),
+    rkP = planRank(rc, 'col', planSc(bp, 'col'));
+  const bm = best('mon'),
+    rkM = planRank(rc, 'mon', planSc(bm, 'mon'));
+  // (hors du coup au général : l'équipe n'a plus de leader à protéger en montagne)
+  const gcAlive =
+    rc.specs.length > 1 && rc.si > 0
+      ? rs.some(r => gcSituation(rc, r.id).alive && planRank(rc, 'mon', planSc(r, 'mon')) <= 12)
+      : rkM <= 8;
+  if (flat || t === 'paves') {
+    const roul = rs.filter(r => r.s.pla >= 76).length;
+    // (la bordure, c'est l'affaire des trois équipes aux meilleurs rouleurs : force des quatre premiers au plat)
+    const roulF = tid =>
+      planPool(rc, tid)
+        .map(r => planSc(r, 'pla'))
+        .sort((a, b) => b - a)
+        .slice(0, 4)
+        .reduce((a, b) => a + b, 0);
+    const mineF = roulF(T.id);
+    const roulRk = () => 1 + Object.keys(rc.sel).filter(tid => +tid !== T.id && roulF(tid) > mineF).length;
+    if (flat && (spec.wind || 0) >= 2 && roul >= 4 && rkS <= 5 && roulRk() <= 3)
+      return {
+        debut: 'neutre',
+        milieu: rkS <= 4 ? 'controle' : 'neutre',
+        final: rkS <= 4 ? 'controle' : 'neutre',
+        bord: true,
+        k: 'bordure',
+        but: rkS <= 4 ? `Bordure dans les zones ventées, puis sprint de ${nm(bs)}` : 'Bordure dans les zones ventées',
+      };
+    // (une équipe de sprinteurs contrôle toute l'étape ; les autres ne prennent la course en main que dans le final)
+    if (flat && rkS <= 3 && T.style !== 'agressif' && T.style !== 'opportuniste')
+      return {
+        debut: 'neutre',
+        milieu: T.style === 'sprint' ? 'controle' : 'neutre',
+        final: 'controle',
+        k: 'sprint',
+        but: `Contrôler pour le sprint de ${nm(bs)}`,
+      };
+    if (flat && rkS > 10 && T.style !== 'defensif')
+      // (en plaine, l'échappée part d'elle-même au début : l'équipe y glisse un coureur sans changer sa course ;
+      // des attaques en série la faisaient plutôt échouer)
+      return { ...base, k: 'echappee', but: 'Prendre l’échappée (pas de sprinteur pour gagner)' };
+  } else if (t === 'vallonne' || t === 'punch') {
+    // un puncheur parmi les meilleurs et pas de sprinteur rapide : durcir dans les dernières bosses pour lâcher
+    // les sprinteurs (il faut une côte dans le dernier tiers)
+    const P = buildProfile(spec);
+    const lateClimb = P.climbs.some(c => c.start > spec.dist * 0.65);
+    // (course par étapes seulement : les classiques d'un jour ont leur propre tactique de marquage)
+    if (rc.specs.length > 1 && rkP <= 3 && rkS > 5 && lateClimb)
+      return {
+        debut: base.debut === 'offensif' ? 'neutre' : base.debut,
+        milieu: 'neutre',
+        final: 'durcir',
+        k: 'durcir',
+        but: `Durcir dans les dernières bosses pour ${nm(bp)}`,
+      };
+    // (classique d'un jour : sa tactique de marquage est déjà réglée ; le plan est annoncé, la course reste la même)
+    const keep = o => (rc.specs.length === 1 ? { ...base, k: o.k, but: o.but } : o);
+    if (rkS <= 3 && bs.s.col >= 70)
+      return keep({
+        debut: 'neutre',
+        milieu: 'neutre',
+        final: 'controle',
+        k: 'sprint',
+        but: `Ramener le peloton pour ${nm(bs)}`,
+      });
+    if (rkP > 10 && rkS > 10 && T.style !== 'defensif')
+      return keep({ debut: 'offensif', milieu: 'neutre', final: 'neutre', k: 'echappee', but: 'Prendre l’échappée' });
+  } else if (mount && !gcAlive && rkM > 10 && T.style !== 'defensif')
+    return {
+      debut: 'offensif',
+      milieu: 'neutre',
+      final: 'neutre',
+      k: 'echappee',
+      but: 'Viser l’étape dans l’échappée',
+    };
+  return base;
+}
+function styleplan(style, mount, flat) {
+  const ph = {
+    agressif: { debut: 'offensif', milieu: 'neutre', final: 'offensif' },
+    gc: { debut: 'neutre', milieu: 'neutre', final: mount ? 'durcir' : 'neutre' },
+    sprint: { debut: 'neutre', milieu: flat ? 'controle' : 'neutre', final: flat ? 'controle' : 'neutre' },
+    defensif: { debut: 'attente', milieu: 'neutre', final: 'neutre' },
+    opportuniste: { debut: 'offensif', milieu: 'attente', final: 'offensif' },
+  }[style] || { debut: 'neutre', milieu: 'neutre', final: 'neutre' };
+  return { ...ph, k: 'style', but: PLAN_STYLE_TXT[style] || 'Suivre la course' };
 }
 // Multiplicateur de comportement selon le style d'équipe (attaque, poursuite, échappée).
 export function styleMul(T, k) {

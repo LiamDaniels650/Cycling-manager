@@ -399,6 +399,42 @@ function Plan({ rc, ids }) {
     </Card>
   );
 }
+// Ce que préparent les équipes adverses (plans de course de l'ordinateur, sans tirage : ce sont ceux qu'elles suivront).
+const PLAN_ICO = { maillot: '🟡', durcir: '⛰️', bordure: '🌬️', sprint: '🏁', echappee: '🏃' };
+function RivalPlans({ rc, spec }) {
+  const rows = S.teams
+    .filter(T => !T.player && rc.sel[T.id] && rc.sel[T.id].some(id => !rc.out[id]))
+    .map(T => [T, aiPlan(T, spec, rc)])
+    .filter(([, p]) => p.k && p.k !== 'style');
+  if (!rows.length) return null;
+  const ord = ['maillot', 'durcir', 'bordure', 'sprint'];
+  const main = rows.filter(([, p]) => ord.includes(p.k)).sort((a, b) => ord.indexOf(a[1].k) - ord.indexOf(b[1].k));
+  const brk = rows.filter(([, p]) => p.k === 'echappee');
+  return (
+    <Card title="🕵️ Ce que préparent les adversaires">
+      <ul className="space-y-1 text-sm text-slate-200">
+        {main.slice(0, 6).map(([T, p]) => (
+          <li key={T.id} className="flex gap-2">
+            <span aria-hidden="true">{PLAN_ICO[p.k]}</span>
+            <span>
+              <b style={{ color: T.color }}>{T.name}</b> : {p.but}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {brk.length ? (
+        <p className="mt-2 text-xs text-slate-400">
+          🏃 Veulent prendre l'échappée : {brk.map(([T]) => T.short || T.name).join(', ')}.
+        </p>
+      ) : null}
+      {!main.length ? (
+        <p className="text-xs text-slate-400">
+          Pas d'équipe pour contrôler la course : la porte est ouverte aux attaquants.
+        </p>
+      ) : null}
+    </Card>
+  );
+}
 // Le plan de course en une ligne : leader, sprinteur, carte libre, et le nombre d'équipiers par rôle.
 // Réflexes de l'équipe (80-reflexes.js) : le plan de course conditionnel, proposé par l'adjoint, modifiable.
 function Reflexes({ rc }) {
@@ -516,6 +552,7 @@ export function Briefing() {
             <Climbs Pf={Pf} />
           </Card>
           <StageKeys rc={rc} spec={spec} Pf={Pf} />
+          {!itt ? <RivalPlans rc={rc} spec={spec} /> : null}
           <Orders rc={rc} spec={spec} ids={ids} />
           {!itt ? <Reflexes rc={rc} /> : null}
           {!itt ? <Plan rc={rc} ids={ids} /> : null}

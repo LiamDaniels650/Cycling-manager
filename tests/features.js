@@ -1066,6 +1066,42 @@ check(
     'sprint intermédiaire : les prétendants au maillot vert se le disputent'
   );
 }
+// ---- Plans de course de l'ordinateur : un but selon la situation, annoncé au briefing, sans tirage ----
+{
+  newGame('Plans', 37);
+  const seen = {};
+  let pure = true;
+  for (let i = advanceToNextRace(), n = 0; i >= 0 && n < 12; i = advanceToNextRace(), n++) {
+    const cal = S.cal[i];
+    if (cal.worlds) {
+      runWorlds(i);
+      continue;
+    }
+    const rc = startRace(i, aiSelect(S.teams[0], cal, prepareRaceSpecs(cal)));
+    while (!rc.done) {
+      const spec = rc.specs[rc.si];
+      if (!isITT(spec) && !isTTT(spec)) {
+        const s0 = _sd;
+        for (const T of S.teams) {
+          const p = aiPlan(T, spec, rc);
+          if (!p.but || !PLAN_MODES[p.debut] || !PLAN_MODES[p.final]) pure = false;
+          seen[p.k] = p.but;
+        }
+        if (_sd !== s0) pure = false;
+      }
+      Object.assign(rc.orders, autoOrders(0, spec, rc));
+      runStageAuto(rc);
+    }
+  }
+  check(pure, 'plans adverses : un but lisible et des phases valides, calculés sans toucher au hasard');
+  check(
+    ['sprint', 'echappee', 'durcir'].every(k => seen[k]),
+    `plans adverses variés (${Object.entries(seen)
+      .map(([k, b]) => k + ' : ' + b)
+      .slice(0, 4)
+      .join(' · ')})`
+  );
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

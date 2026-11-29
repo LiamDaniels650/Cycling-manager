@@ -681,7 +681,9 @@ function tickRoadEvents(sim) {
         (T.style === 'sprint' || T.style === 'gc' ? 1.2 : 1) *
         clamp(front.length / 3, 0.3, 1.6) *
         (0.4 + 1.4 * opp) *
-        (ownOk ? 1 : 0.25);
+        (ownOk ? 1 : 0.25) *
+        // (bordure prévue au plan de course : l'équipe s'y attend et la tente plus volontiers)
+        (sim.rc.plan && sim.rc.plan[T.id] && sim.rc.plan[T.id].bord ? 1.8 : 1);
       if (sim.P.wind >= 2 && rnd() < 0.0011 * Math.pow(sim.P.wind, 1.6) * want) {
         const tgt = rivals
           .filter(x => x.pos < fanCut)
