@@ -115,6 +115,15 @@ export function StageKeys({ rc, spec, Pf }) {
       </>
     );
   if (spec.wx && spec.wx !== 'sec') L.push(<>{WX[spec.wx]}</>);
+  // chrono : prévision pour la journée (les conditions peuvent changer pendant que les coureurs se succèdent)
+  const fc = isITT(spec) || isTTT(spec) ? ttForecast(rc, spec) : null;
+  if (fc)
+    L.push(
+      <>
+        🌦️ Prévision : {fc} (ordre de départ :{' '}
+        {rc.specs.length > 1 && rc.si > 0 ? 'le maillot part le dernier' : 'les meilleurs à la fin'})
+      </>
+    );
   const key = TERRAIN_KEY[spec.type] || 'pla';
   const rivals = S.teams
     .filter(T => !T.player)

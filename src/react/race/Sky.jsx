@@ -1337,7 +1337,7 @@ function q3Eff(pref) {
   return order[clamp(order.indexOf(autoTier()) - (UI.q3drop || 0), 0, 2)];
 }
 const ZOOMS = [0.5, 0.75, 1, 1.15, 1.6, 2.3, 3.5];
-export function Sky({ sim, compact, lite, short }) {
+export function Sky({ sim, compact, lite, short, tv }) {
   const ref = useRef(null);
   const [cam, setCam] = useState(UI.skyCam || 'auto');
   const [snd, setSnd] = useState(!!UI.skySound);
@@ -1443,15 +1443,16 @@ export function Sky({ sim, compact, lite, short }) {
   if (!sim) return null;
   const pick = G => ((st.current.pick = grpKey(G)), (UI.skyCam = 'grp'), setCam('grp'));
   return (
-    <section ref={box} className="overflow-hidden rounded-lg bg-slate-900">
-      <div className="relative">
+    <section ref={box} className={tv ? 'relative h-full w-full bg-black' : 'overflow-hidden rounded-lg bg-slate-900'}>
+      <div className={tv ? 'relative h-full' : 'relative'}>
         {v3 ? (
           <canvas
             key={qe}
             ref={gl}
             className={
               // (en 3D, un peu plus haute qu'en 2D : sur téléphone, une image trop plate rend les coureurs minuscules)
-              'block w-full ' + (short ? 'h-56' : compact ? 'h-64' : lite ? 'h-56 sm:h-64' : 'h-80 xl:h-[26rem]')
+              'block w-full ' +
+              (tv ? 'h-full' : short ? 'h-56' : compact ? 'h-64' : lite ? 'h-56 sm:h-64' : 'h-80 xl:h-[26rem]')
             }
             aria-hidden="true"
           />
@@ -1462,7 +1463,8 @@ export function Sky({ sim, compact, lite, short }) {
             'w-full cursor-pointer ' +
             (v3
               ? 'absolute inset-0 h-full'
-              : 'block ' + (short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]'))
+              : 'block ' +
+                (tv ? 'h-full' : short ? 'h-40' : compact ? 'h-56' : lite ? 'h-48 sm:h-60' : 'h-80 xl:h-[26rem]'))
           }
           role="img"
           aria-label="Retransmission vue du ciel : touchez un coureur pour ouvrir sa fiche"
@@ -1484,123 +1486,128 @@ export function Sky({ sim, compact, lite, short }) {
           }}
         />
         {/* (pendant le rejeu d'un moment, le classement des écarts du direct est masqué : il ne le concerne pas) */}
-        {compact || UI.momOpen != null ? null : <GapLadder sim={sim} G0={st.current.G0} onPick={pick} />}
+        {compact || tv || UI.momOpen != null ? null : <GapLadder sim={sim} G0={st.current.G0} onPick={pick} />}
       </div>
-      {/* pendant le final, l'encart du final donne déjà les groupes et la route jusqu'à la ligne */}
-      {compact ? null : (
+      {/* retransmission plein écran : l'habillage est posé par-dessus (TvMode, LiveRace.jsx) */}
+      {tv ? null : (
         <>
-          {UI.momOpen != null ? null : (
-            <div className="sm:hidden">
-              <GapLadder sim={sim} G0={st.current.G0} onPick={pick} chips />
-            </div>
+          {/* pendant le final, l'encart du final donne déjà les groupes et la route jusqu'à la ligne */}
+          {compact ? null : (
+            <>
+              {UI.momOpen != null ? null : (
+                <div className="sm:hidden">
+                  <GapLadder sim={sim} G0={st.current.G0} onPick={pick} chips />
+                </div>
+              )}
+              {lite ? null : <SkyCaption sim={sim} G={st.current.G0} />}
+              <StageProfileLive sim={sim} G0={st.current.G0} onPick={pick} lite={lite} />
+            </>
           )}
-          {lite ? null : <SkyCaption sim={sim} G={st.current.G0} />}
-          <StageProfileLive sim={sim} G0={st.current.G0} onPick={pick} lite={lite} />
+          <div
+            className={
+              'flex items-center gap-1.5 px-2 py-1.5 ' +
+              (short || lite ? 'flex-nowrap overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')
+            }
+          >
+            {CAMS.concat(cam === 'grp' ? [['grp', 'Groupe choisi']] : []).map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => ((UI.skyCam = k), setCam(k))}
+                className={
+                  'min-h-8 shrink-0 rounded-full px-2.5 text-xs font-semibold ring-1 ' +
+                  (cam === k ? 'bg-sky-500 text-slate-950 ring-sky-400' : 'bg-slate-800 text-slate-300 ring-slate-700')
+                }
+              >
+                {l}
+              </button>
+            ))}
+            <span className="ml-auto flex items-center gap-1">
+              {[
+                ['−', -1, 'Plan plus large'],
+                ['+', 1, 'Plus près des coureurs'],
+              ].map(([l, d, t]) => (
+                <button
+                  key={l}
+                  type="button"
+                  title={t}
+                  aria-label={t}
+                  onClick={() => {
+                    const z = st.current.zf || 1;
+                    let i = ZOOMS.findIndex(v => v >= z - 0.01);
+                    if (i < 0) i = ZOOMS.length - 1;
+                    UI.skyZoom = ZOOMS[clamp(i + d, 0, ZOOMS.length - 1)];
+                  }}
+                  className="flex h-8 w-9 items-center justify-center rounded-full bg-slate-800 text-base font-bold text-slate-100 ring-1 ring-slate-700"
+                >
+                  {l}
+                </button>
+              ))}
+            </span>
+            {v3 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const i = SHOTS.findIndex(a => a[0] === (UI.shot3 || 'auto'));
+                  UI.shot3 = SHOTS[(i + 1) % SHOTS.length][0];
+                  setShotV(UI.shot3);
+                }}
+                className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
+                title="Plan de la caméra 3D : automatique (le réalisateur choisit) ou imposé"
+              >
+                {(SHOTS.find(a => a[0] === (shotV || 'auto')) || SHOTS[0])[1]}
+              </button>
+            ) : null}
+            {v3 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const nx = Q3[(Q3.indexOf(qp) + 1) % Q3.length];
+                  q3Pref(nx);
+                  UI.q3drop = 0;
+                  setQp(nx);
+                  setQe(q3Eff(nx));
+                }}
+                className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
+                title="Qualité de la 3D : automatique (selon l'appareil et la fluidité) ou imposée"
+              >
+                {'⚙️ ' + (qp === 'auto' ? 'Auto · ' + qe : qe.charAt(0).toUpperCase() + qe.slice(1))}
+              </button>
+            ) : null}
+            {UI.sky3dOff && !v3 ? null : (
+              <button
+                type="button"
+                onClick={() => {
+                  sky3dPref(!v3);
+                  setV3(!v3);
+                }}
+                className={
+                  'min-h-8 rounded-full px-2.5 text-xs font-semibold ring-1 ' +
+                  (v3 ? 'bg-sky-500 text-slate-950 ring-sky-400' : 'bg-slate-800 text-slate-200 ring-slate-700')
+                }
+                title={v3 ? 'Revenir à la vue du ciel en 2D' : 'Retransmission en 3D : la route sur son vrai relief'}
+              >
+                3D
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                UI.skySound = !snd;
+                setSnd(!snd);
+                if (!snd) {
+                  const c = audio();
+                  if (c && c.state === 'suspended') c.resume();
+                }
+              }}
+              className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
+              title="Cloche du dernier kilomètre, foule, bip de la radio"
+            >
+              {snd ? '🔊 Son' : '🔇 Son'}
+            </button>
+          </div>
         </>
       )}
-      <div
-        className={
-          'flex items-center gap-1.5 px-2 py-1.5 ' +
-          (short || lite ? 'flex-nowrap overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')
-        }
-      >
-        {CAMS.concat(cam === 'grp' ? [['grp', 'Groupe choisi']] : []).map(([k, l]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => ((UI.skyCam = k), setCam(k))}
-            className={
-              'min-h-8 shrink-0 rounded-full px-2.5 text-xs font-semibold ring-1 ' +
-              (cam === k ? 'bg-sky-500 text-slate-950 ring-sky-400' : 'bg-slate-800 text-slate-300 ring-slate-700')
-            }
-          >
-            {l}
-          </button>
-        ))}
-        <span className="ml-auto flex items-center gap-1">
-          {[
-            ['−', -1, 'Plan plus large'],
-            ['+', 1, 'Plus près des coureurs'],
-          ].map(([l, d, t]) => (
-            <button
-              key={l}
-              type="button"
-              title={t}
-              aria-label={t}
-              onClick={() => {
-                const z = st.current.zf || 1;
-                let i = ZOOMS.findIndex(v => v >= z - 0.01);
-                if (i < 0) i = ZOOMS.length - 1;
-                UI.skyZoom = ZOOMS[clamp(i + d, 0, ZOOMS.length - 1)];
-              }}
-              className="flex h-8 w-9 items-center justify-center rounded-full bg-slate-800 text-base font-bold text-slate-100 ring-1 ring-slate-700"
-            >
-              {l}
-            </button>
-          ))}
-        </span>
-        {v3 ? (
-          <button
-            type="button"
-            onClick={() => {
-              const i = SHOTS.findIndex(a => a[0] === (UI.shot3 || 'auto'));
-              UI.shot3 = SHOTS[(i + 1) % SHOTS.length][0];
-              setShotV(UI.shot3);
-            }}
-            className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
-            title="Plan de la caméra 3D : automatique (le réalisateur choisit) ou imposé"
-          >
-            {(SHOTS.find(a => a[0] === (shotV || 'auto')) || SHOTS[0])[1]}
-          </button>
-        ) : null}
-        {v3 ? (
-          <button
-            type="button"
-            onClick={() => {
-              const nx = Q3[(Q3.indexOf(qp) + 1) % Q3.length];
-              q3Pref(nx);
-              UI.q3drop = 0;
-              setQp(nx);
-              setQe(q3Eff(nx));
-            }}
-            className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
-            title="Qualité de la 3D : automatique (selon l'appareil et la fluidité) ou imposée"
-          >
-            {'⚙️ ' + (qp === 'auto' ? 'Auto · ' + qe : qe.charAt(0).toUpperCase() + qe.slice(1))}
-          </button>
-        ) : null}
-        {UI.sky3dOff && !v3 ? null : (
-          <button
-            type="button"
-            onClick={() => {
-              sky3dPref(!v3);
-              setV3(!v3);
-            }}
-            className={
-              'min-h-8 rounded-full px-2.5 text-xs font-semibold ring-1 ' +
-              (v3 ? 'bg-sky-500 text-slate-950 ring-sky-400' : 'bg-slate-800 text-slate-200 ring-slate-700')
-            }
-            title={v3 ? 'Revenir à la vue du ciel en 2D' : 'Retransmission en 3D : la route sur son vrai relief'}
-          >
-            3D
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            UI.skySound = !snd;
-            setSnd(!snd);
-            if (!snd) {
-              const c = audio();
-              if (c && c.state === 'suspended') c.resume();
-            }
-          }}
-          className="min-h-8 rounded-full bg-slate-800 px-2.5 text-xs text-slate-200 ring-1 ring-slate-700"
-          title="Cloche du dernier kilomètre, foule, bip de la radio"
-        >
-          {snd ? '🔊 Son' : '🔇 Son'}
-        </button>
-      </div>
     </section>
   );
 }

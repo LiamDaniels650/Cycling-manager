@@ -9,7 +9,7 @@ import { Icon } from '../icons.jsx';
 // Décision à prendre maintenant, en surimpression au-dessus des commandes : seulement ce qui demande une réponse
 // rapide (appel radio d'un coureur, proposition d'alliance). La négociation dans l'échappée et le pacte, qui durent,
 // sont dans la page (Mes coureurs).
-function Decisions({ sim }) {
+export function Decisions({ sim }) {
   const wrap = 'rounded-xl bg-slate-950 shadow-2xl';
   if (sim.ask)
     return (

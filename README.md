@@ -726,6 +726,21 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Retransmission plein écran (bouton « 📺 Plein écran » de la course ; Tv.jsx) : téléphone à l'horizontale, la vue
+    3D (ou 2D) sur tout l'écran, habillée comme à la télévision : course et kilomètres restants, écarts des groupes
+    (vos coureurs en rose), dernière phrase du commentateur, profil de l'étape en bandeau avec la position des
+    groupes ; voix, pause, vitesse, sortie (croix ou Échap). Les appels radio de vos coureurs (et les offres
+    d'alliance) s'affichent par-dessus. Commentateur à la voix (Voice.js) : les phrases du commentateur, vos appels
+    radio, attaques, bordures et cassures lus par la synthèse vocale de l'appareil (voix française, aucun fichier
+    son) ; deux phrases en attente au plus pour ne pas prendre de retard en accéléré ; choix gardé.
+  - Chronos : la journée change (10-time-trials.js). Ordre de départ réaliste (course par étapes : l'inverse du
+    général, le maillot part le dernier ; course d'un jour : les meilleurs à la fin ; chrono par équipes : l'inverse
+    du général des équipes). Une journée sur trois (R.ttDayP) les conditions changent pendant que les coureurs se
+    succèdent, à partir d'un point de la liste de départ : vent qui forcit ou tombe (même direction ; sans vent, une
+    brise se lève), pluie qui arrive (roulement d'une chaussée mouillée, descentes prudentes : ≈ 1 à 3 % de temps)
+    ou qui cesse. Tiré d'une empreinte de l'étape (sans toucher au hasard de la partie) : le briefing donne une
+    prévision, juste le plus souvent, parfois fausse ; le bilan du chrono dit ce qui s'est passé. Écarts mesurés
+    face au réel : 2e à 0,4 s/km en médiane, 10e à 1,9 s/km, chrono par équipes 2e à 14-18 s et 6e à 55 s.
   - Pacte d'avant-course (81-pacts.js, carte du briefing) : proposer à une équipe adverse, pour l'étape du jour,
     de partager la poursuite derrière l'échappée (l'alliance se noue d'elle-même en course) ou de ne pas chasser les
     échappés de l'autre (elle ne roule pas derrière votre échappé sauf danger au général ; vos coureurs ne roulent

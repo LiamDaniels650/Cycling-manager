@@ -613,15 +613,33 @@ function TacticalBox({ rc }) {
   );
 }
 // Contre-la-montre : l'allure choisie, les temps intermédiaires et les défaillances de mes coureurs.
+// La journée d'un chrono : les conditions ont changé pendant que les coureurs se succédaient (10-time-trials.js)
+const TT_DAY = {
+  ventfort: '🌬️ Le vent s’est levé',
+  ventfaible: '🍃 Le vent est tombé',
+  pluie: '🌧️ La pluie est arrivée',
+  secheresse: '🌤️ La pluie a cessé',
+};
+function TTDayNote({ st }) {
+  const d = st.ttDay;
+  if (!d || !TT_DAY[d.kind]) return null;
+  return (
+    <p className="rounded-lg bg-slate-800/70 px-3 py-2 text-sm text-slate-200">
+      {TT_DAY[d.kind]} pendant le chrono, après environ {d.at} % des partants : les derniers partis ont couru dans
+      d'autres conditions que les premiers.
+    </p>
+  );
+}
 function TTSplits({ st }) {
   const ids = Object.keys(st.tt || {})
     .map(Number)
     .filter(id => S.riders[id] && S.riders[id].team === 0);
-  if (!ids.length) return null;
+  if (!ids.length) return <TTDayNote st={st} />;
   const fin = new Map(st.res.map((e, i) => [e.id, [i + 1, i ? e.gap : 0]]));
   const g = s => (s ? '+' + fmtGap(s).replace(/^\+/, '') : 'meilleur temps');
   return (
     <Card title="Le chrono de mes coureurs">
+      <TTDayNote st={st} />
       <p className="mb-2 text-xs text-slate-400">
         Allure choisie, rang et retard au tiers et aux deux tiers du parcours, puis à l'arrivée. Un coureur parti trop
         vite pour sa limite du jour « explose » et finit loin de son allure.

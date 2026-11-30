@@ -111,6 +111,40 @@ async def main():
                 for e in errs:
                     bad.append(f'{dev} · {tag} : erreur {e}')
                 await pg.close()
+        # retransmission plein écran (téléphone à l'horizontale) : la vue remplit l'écran, la voix s'active sans
+        # erreur, la croix ramène l'écran de course
+        pg = await b.new_page(viewport={'width': 393, 'height': 852})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(URL)
+        await pg.evaluate("()=>new Promise(r=>{try{localStorage.clear()}catch(e){}; const q=indexedDB.deleteDatabase('dsc_save'); q.onsuccess=q.onerror=q.onblocked=()=>r(1);})")
+        await pg.evaluate("()=>{ localStorage.setItem('dsc_sky3d','1'); localStorage.setItem('dsc_q3d','basse'); }")
+        await pg.reload()
+        await pg.click('text=Choisir mon équipe')
+        await pg.click('text=Créer Mon Équipe')
+        await pg.evaluate("()=>{ S.tipsOff=true; prepRace(0); confirmSel(); startStage(); stopTimer(); UI.sim.autoPause=false; for(let i=0;i<120;i++) simTick(UI.sim); renderLive(); }")
+        await pg.wait_for_timeout(500)
+        await pg.click('text=📺 Plein écran')
+        await pg.set_viewport_size({'width': 852, 'height': 393})
+        await pg.wait_for_timeout(1500)
+        cv = pg.locator('[aria-label="Retransmission plein écran"] canvas').first
+        bb = await cv.bounding_box() if await cv.count() else None
+        if not bb or bb['width'] < 800 or bb['height'] < 380:
+            bad.append(f'retransmission : la vue ne remplit pas l’écran ({bb})')
+        elif spread(await cv.screenshot()) < 8:
+            bad.append('retransmission : image vide')
+        vb = pg.locator('[aria-label="Activer la voix du commentateur"]')
+        if await vb.count():
+            await vb.click()
+            await pg.evaluate("()=>{ for(let i=0;i<20;i++) simTick(UI.sim); renderLive(); }")
+        await pg.click('[aria-label="Quitter la retransmission"]')
+        await pg.wait_for_timeout(300)
+        if await pg.evaluate("()=>!!UI.tv"):
+            bad.append('retransmission : impossible d’en sortir')
+        errs += await pg.evaluate("()=>(UI.errors||[]).map(e=>e.where+' : '+e.msg)")
+        for e in errs:
+            bad.append(f'retransmission : erreur {e}')
+        await pg.close()
         # résumé de l'étape en 3D (bilan d'étape) : une classique pavée courue jusqu'au bout, les moments décisifs
         # enchaînés dans une seule vue 3D ; « Passer » va à la séquence suivante sans casser la vue
         pg = await b.new_page(viewport={'width': 400, 'height': 860})
@@ -145,7 +179,7 @@ async def main():
         await b.close()
     for x in bad:
         print('✖', x)
-    print('✔ vue 3D : image dessinée, sprint rejoué, résumé de l’étape, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
+    print('✔ vue 3D : image dessinée, sprint rejoué, résumé de l’étape, retransmission plein écran, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
     sys.exit(1 if bad else 0)
 
 

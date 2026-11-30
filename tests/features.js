@@ -1220,6 +1220,25 @@ check(
   rivalStage(fake, fin(a, b));
   check(a.moral === Math.min(100, m0 + 3), 'rivalité : la revanche remonte le moral');
 }
+// ---- Chrono : la journée change (vent, pluie) pendant que les coureurs se succèdent ; prévision sans tirage ----
+{
+  newGame('TTday', 42);
+  let n = 0,
+    k = 0;
+  const s0 = _sd;
+  for (let s = 0; s < 6; s++)
+    for (const c of S.cal) {
+      const rc = { key: c.key, si: 0, specs: [1] };
+      n++;
+      if (ttDay(rc, { wx: 'sec' })) k++;
+      ttForecast(rc, { wx: 'sec' });
+      S.season++;
+    }
+  check(
+    _sd === s0 && k / n > 0.2 && k / n < 0.45,
+    `chrono : journée qui change ${Math.round((k / n) * 100)} % des fois, sans tirage`
+  );
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

@@ -12,6 +12,8 @@ import { RadioFeed, Dock } from './Controls.jsx';
 import { Situation, MomentPanel } from './Situation.jsx';
 import { Sky } from './Sky.jsx';
 import { RaceBar, RaceSteps } from './RaceBar.jsx';
+import { TvMode } from './Tv.jsx';
+import { voiceTick } from './Voice.js';
 
 function Fold({ title, children }) {
   return (
@@ -60,6 +62,9 @@ export function LiveRace() {
   const sim = UI.sim;
   const rc = S.rc;
   const frac = UI.acc || 0;
+  // retransmission plein écran (jusqu'à l'arrivée ; la photo-finish revient à l'écran normal)
+  if (UI.tv && sim && !sim.photo) return <TvMode sim={sim} rc={rc} />;
+  voiceTick(sim);
   const phone = typeof window !== 'undefined' && window.innerWidth < 1280;
   if (inFinale(sim) && phone && !sim.photo) return <FinaleMobile sim={sim} rc={rc} frac={frac} />;
   if (inFinale(sim))
@@ -116,7 +121,10 @@ export function LiveRace() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h1 className="font-display text-2xl font-bold leading-tight text-slate-50">{rc.name}</h1>
-          <span className="text-sm text-slate-400">{sim.spec.name}</span>
+          <span className="flex items-center gap-2 text-sm text-slate-400">
+            {sim.spec.name}
+            <TvButton />
+          </span>
         </div>
         <RaceSteps step="live" />
         <RaceBar sim={sim} />
@@ -236,7 +244,10 @@ function LiveMobile({ sim, rc, frac }) {
     <div className="space-y-2 pb-36">
       <div className="flex items-baseline justify-between gap-x-3">
         <h1 className="truncate font-display text-xl font-bold leading-tight text-slate-50">{rc.name}</h1>
-        <span className="shrink-0 text-xs text-slate-400">{sim.spec.name}</span>
+        <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
+          {sim.spec.name}
+          <TvButton />
+        </span>
       </div>
       <RaceBar sim={sim} flat />
       <MomentPanel sim={sim} />
@@ -279,5 +290,17 @@ function PhoneProfile({ sim, rc, frac }) {
         </div>
       </details>
     </Card>
+  );
+}
+// Bouton de la retransmission plein écran
+function TvButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => ((UI.tv = true), (UI.tvT0 = 0), renderLive(), window.scrollTo(0, 0))}
+      className="flex min-h-9 items-center gap-1 rounded-full bg-sky-500 px-3 text-xs font-semibold text-slate-950"
+    >
+      📺 Plein écran
+    </button>
   );
 }

@@ -121,6 +121,8 @@ const R = {
   splitGap: 0.1, // cassure : part d'aspiration perdue en bouchant le trou laissé par un lâché
   splitMax: 6, // … nombre de coureurs au plus derrière lui qui peuvent être piégés
   splitCost: 4, // … ce que coûte de boucher le trou (points de réserve anaérobie)
+  ttWetCrr: 0.0056, // chrono : roulement d'une chaussée mouillée (au-delà de 0,0055, descentes prudentes)
+  ttDayP: 0.33, // chrono : part des journées où les conditions changent pendant que les coureurs se succèdent
   hesitMin: 5, // … pendant tant de minutes de course
   chaseAhead: 2, // … une équipe en avance sur cet objectif (vitesse de reprise > 1,4 × nécessaire) lève le pied
   chaseBehind: 0.85, // … en retard (< 0,7 × nécessaire), elle accélère et engage un rouleur de plus

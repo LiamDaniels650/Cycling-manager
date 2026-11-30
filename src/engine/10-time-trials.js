@@ -18,6 +18,71 @@ function ttConds(spec, P) {
     });
   return out;
 }
+// La journée d'un chrono : une fois sur trois environ, les conditions changent pendant que les coureurs se
+// succèdent (le vent forcit ou retombe, la pluie arrive ou cesse). Tiré d'une empreinte de l'étape, sans toucher au
+// hasard de la partie : le briefing peut donc l'annoncer (prévision parfois fausse : ttForecast). at : part de la
+// liste de départ à partir de laquelle les coureurs ont les nouvelles conditions.
+function ttDay(rc, spec) {
+  const h = dsHash(`ttday|${S.season}|${rc.key}|${rc.si}`);
+  const u = (h % 1000) / 1000,
+    at = 0.35 + (((h >>> 10) % 1000) / 1000) * 0.5;
+  const wet = spec.wx === 'pluie';
+  if (u < R.ttDayP * 0.45) return { kind: 'ventfort', at, k: 1.7 };
+  if (u < R.ttDayP * 0.7) return { kind: 'ventfaible', at, k: 0.45 };
+  if (u < R.ttDayP) return wet ? { kind: 'secheresse', at } : { kind: 'pluie', at };
+  return null;
+}
+// Prévision donnée au briefing : juste le plus souvent, parfois une fausse alerte ou un changement non annoncé
+function ttForecast(rc, spec) {
+  const d = ttDay(rc, spec);
+  const h = dsHash(`ttfc|${S.season}|${rc.key}|${rc.si}`) % 100;
+  const fake = !d && h < 12 ? { kind: h < 6 ? 'ventfort' : 'pluie' } : null;
+  const shown = d && h >= 20 ? d : fake;
+  if (!shown) return null;
+  return {
+    ventfort: 'le vent devrait se lever ou forcir en fin de journée',
+    ventfaible: 'le vent devrait tomber en fin de journée',
+    pluie: 'risque de pluie en fin de journée : avantage aux premiers partants',
+    secheresse: 'la pluie devrait cesser en fin de journée : avantage aux derniers partants',
+  }[shown.kind];
+}
+// Ordre de départ (0 : premier parti, 1 : dernier) : course par étapes, l'inverse du général (le maillot part le
+// dernier) ; course d'un jour, les meilleurs rouleurs à la fin
+function ttStartPos(rc, ids) {
+  const key = id =>
+    rc.specs.length > 1 && rc.si > 0 ? -(rc.gc[id] || 0) : terrStat2(S.riders[id].s, 0, 0) + S.riders[id].forme / 10;
+  const o = ids.slice().sort((a, b) => key(a) - key(b));
+  const n = Math.max(1, o.length - 1);
+  return new Map(o.map((id, i) => [id, i / n]));
+}
+// Conditions d'un coureur parti en position s : mélange de la journée d'avant et d'après le changement
+function ttCondsAt(CO, CO2, day, s) {
+  if (!day || !CO2) return CO;
+  const m = clamp((s - day.at) / 0.08 + 0.5, 0, 1);
+  if (m <= 0) return CO;
+  if (m >= 1) return CO2;
+  return CO.map((c, i) => ({
+    rho: c.rho,
+    crr: c.crr + (CO2[i].crr - c.crr) * m,
+    vw: c.vw + (CO2[i].vw - c.vw) * m,
+  }));
+}
+// Conditions après le changement de la journée, tirées des conditions du départ sans nouveau tirage : le vent forcit
+// ou retombe (même direction ; sans vent au départ, une brise qui tourne le long du parcours se lève), la pluie
+// alourdit le roulement et oblige à freiner dans les virages, ou cesse
+function ttConds2(spec, P, CO, day) {
+  if (!day) return null;
+  if (day.kind === 'ventfort' || day.kind === 'ventfaible') {
+    const ph = (dsHash(`ttw|${spec.name}|${spec.dist}`) % 628) / 100;
+    return CO.map((c, i) => ({
+      ...c,
+      vw: spec.wind ? c.vw * day.k : day.k > 1 ? 2.2 * Math.cos(i * STEP * 0.12 + ph) : c.vw,
+    }));
+  }
+  // (chaussée mouillée : roulement comme une étape sous la pluie, et prudence dans les descentes, descentMax)
+  if (day.kind === 'pluie') return CO.map(c => ({ ...c, crr: Math.max(c.crr * 1.12, R.ttWetCrr) }));
+  return CO.map(c => ({ ...c, crr: Math.min(c.crr / 1.12, PHY.crr) }));
+}
 // Vitesse en chrono : seul contre l'air, la vitesse suit la racine cubique de la puissance sur le plat (14 % de
 // puissance en moins, environ 5 % de vitesse en moins), et à peu près la puissance dans une vraie montée. Autour
 // d'un niveau de référence, pour garder la vitesse moyenne calibrée (avant : écarts presque proportionnels à la
@@ -32,6 +97,8 @@ function runITT(rc) {
   const spec = rc.specs[rc.si];
   const P = buildProfile(spec);
   const CO = ttConds(spec, P);
+  const day = ttDay(rc, spec);
+  const CO2 = ttConds2(spec, P, CO, day);
   for (const T of S.teams) {
     if (!T.player) {
       Object.assign(rc.orders, autoOrders(T.id, spec, rc));
@@ -39,6 +106,10 @@ function runITT(rc) {
   }
   const out = [];
   const accs = {};
+  const spos = ttStartPos(
+    rc,
+    S.teams.flatMap(T => rc.sel[T.id].filter(id => !rc.out[id]))
+  );
   for (const T of S.teams) {
     const eqTT = applyGear(eqFactors(T), gearFor(T, rc, spec)).tt;
     for (const id of rc.sel[T.id]) {
@@ -59,6 +130,8 @@ function runITT(rc) {
           100
         ),
       };
+      // conditions au moment de son départ (la journée a pu changer)
+      const COx = ttCondsAt(CO, CO2, day, spos.get(id) || 0);
       // allure choisie, limite du jour, réserve (76-ttpacing.js)
       const mode = TT_PACE[o.itt] ? o.itt : 'gerer';
       const lim = ttLimit(r, spec.dist);
@@ -77,10 +150,10 @@ function runITT(rc) {
           (0.86 + (0.14 * x.dayForm) / 100) *
           (0.7 + 0.3 * Math.min(1, x.energy / 55)) *
           (1 - r.fatigue / 650);
-        const v = physSpeed(ttSpeed(c * tgt * 1.03, g, surf) * eqTT * (1 + fitK(r)), g, CO[i], 0.22);
+        const v = physSpeed(ttSpeed(c * tgt * 1.03, g, surf) * eqTT * (1 + fitK(r)), g, COx[i], 0.22);
         const dt = STEP / v;
         t += dt * 3600;
-        acc.add(riderWatts(r.kg || 68, v, g, 1, 0.2, CO[i]), dt * 3600);
+        acc.add(riderWatts(r.kg || 68, v, g, 1, 0.2, COx[i]), dt * 3600);
         if (tgt > lim && res > 0) {
           res -= (tgt - lim) * TT_DRAIN * dt;
           if (res <= 0) boom = Math.round(i * STEP * 10) / 10;
@@ -99,6 +172,7 @@ function runITT(rc) {
   applyStageResult(rc, spec, out, []);
   // temps intermédiaires et défaillances (bilan du chrono) : les 15 premiers et mes coureurs
   const st = rc.stageRes[rc.stageRes.length - 1];
+  if (st && day) st.ttDay = { kind: day.kind, at: Math.round(day.at * 100) };
   if (st) {
     st.tt = {};
     // rang et retard à chaque point intermédiaire (sur tous les partants)
@@ -140,13 +214,23 @@ function runStageAuto(rc) {
 function runTTT(rc) {
   const spec = rc.specs[rc.si];
   const P = buildProfile(spec);
-  const CO = ttConds(spec, P);
+  const CO0 = ttConds(spec, P);
+  const day = ttDay(rc, spec);
+  const CO2 = ttConds2(spec, P, CO0, day);
   const out = [];
   const accs = {};
   rc.tttLog = [];
+  // ordre de départ des équipes : course par étapes, l'inverse du général de leur meilleur coureur
+  const tPos = (() => {
+    const Ts = S.teams.filter(T => rc.sel[T.id].some(id => !rc.out[id]));
+    const best = T => Math.min(...rc.sel[T.id].filter(id => !rc.out[id]).map(id => rc.gc[id] || 0));
+    const o = rc.specs.length > 1 && rc.si > 0 ? Ts.slice().sort((a, b) => best(b) - best(a)) : Ts.slice().reverse();
+    return new Map(o.map((T, i) => [T.id, i / Math.max(1, o.length - 1)]));
+  })();
   for (const T of S.teams) {
     const ids = rc.sel[T.id].filter(id => !rc.out[id]);
     if (!ids.length) continue;
+    const CO = ttCondsAt(CO0, CO2, day, tPos.get(T.id) || 0);
     const eqTT = applyGear(eqFactors(T), gearFor(T, rc, spec)).tt;
     const xs = ids.map(id => {
       const r = S.riders[id];
@@ -251,5 +335,7 @@ function runTTT(rc) {
   rc.tttLog.sort((a, b) => a.time - b.time);
   rc._power = stagePowerList(out, accs);
   applyStageResult(rc, spec, out, []);
+  const st = rc.stageRes[rc.stageRes.length - 1];
+  if (st && day) st.ttDay = { kind: day.kind, at: Math.round(day.at * 100) };
   return out;
 }
