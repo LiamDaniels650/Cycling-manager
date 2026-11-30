@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Card, Btn, RiderLink, Tabs, SignalButton } from '../ui.jsx';
 import { GapChart } from '../race/Broadcast.jsx';
 import { SprintReplay } from '../race/Finale.jsx';
+import { StageSummary, sky3dPref } from '../race/Sky.jsx';
 
 const Row = ({ mine, children }) => (
   <tr className={'border-t border-slate-800 ' + (mine ? 'bg-pink-500/10' : '')}>{children}</tr>
@@ -793,6 +794,16 @@ export function StageResult() {
       ) : null}
       {tab === 'resume' ? (
         <>
+          {L.sim && sky3dPref() ? (
+            <StageSummary
+              sim={L.sim}
+              outro={
+                res[0] && S.riders[res[0].id]
+                  ? `🏆 ${riderName(S.riders[res[0].id])}${teamOf(S.riders[res[0].id]) ? ' (' + teamOf(S.riders[res[0].id]).short + ')' : ''}`
+                  : null
+              }
+            />
+          ) : null}
           <Commentary rc={rc} idx={L.idx} />
           <TTSplits st={st} />
           <RiderNotes st={st} rc={rc} />

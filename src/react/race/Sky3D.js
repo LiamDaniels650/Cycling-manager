@@ -625,11 +625,11 @@ function sprintRep(st, sim) {
   const v = i < end ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / (tr.dt || 1)) * 3.6 : 0;
   return {
     tr: S0.tr2,
-    km: d.map(x => sim.dist - x / 1000),
+    km: d.map(x => (S0.end || sim.dist) - x / 1000),
     t: k * (tr.dt || 1),
     done: k >= end,
-    name: 'Sprint',
-    kind: 'sprint',
+    name: S0.name || 'Sprint',
+    kind: S0.kind || 'sprint',
     v,
     lat: S0.lat,
   };
@@ -1821,10 +1821,12 @@ export function createSky3D(canvas, quality = 'haute') {
     const frac = fracNow();
     let G0 = focusGroup(sim, cam, st);
     // (rejeu du sprint : la course est finie, plus aucun groupe en route ; un groupe fictif sur la ligne)
-    if (!G0 && st.sprint) G0 = { riders: [], speed: 0, pos: sim.dist, fake: true };
+    // (résumé de l'étape : un moment décisif rejoué là où il s'est passé, st.sprint.end)
+    const repEnd = (st.sprint && st.sprint.end) || sim.dist;
+    if (!G0 && st.sprint) G0 = { riders: [], speed: 0, pos: repEnd, fake: true };
     if (!G0) return;
     st.G0 = G0;
-    let fKm = G0.fake ? sim.dist : Math.min(sim.dist, ipos(G0, frac));
+    let fKm = G0.fake ? repEnd : Math.min(sim.dist, ipos(G0, frac));
     const rep = st.sprint ? sprintRep(st, sim) : replayOf(st);
     if (rep) fKm = Math.min(sim.dist, Math.max(...rep.km));
     frameCam(sim, G0, st, frac, fKm, rep, W);

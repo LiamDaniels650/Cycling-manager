@@ -1670,3 +1670,180 @@ export function Sprint3D({ sim, tr, line }) {
     </div>
   );
 }
+// Résumé de l'étape en 3D, comme le résumé télévisé du soir : les moments décisifs (trois au plus, dans l'ordre de la
+// course, ceux de votre équipe d'abord), puis l'arrivée, enchaînés dans une seule vue 3D. Un titre présente chaque
+// séquence, des points montrent l'avancement ; « Passer » saute à la suivante. Lecture seule : rien ne change.
+const SUM_ICO = { bord: '🌬️', pave: '🧱', desc: '⤵️', col: '⛰️', sprint: '🏁', seul: '🏁', bosse: '🏁' };
+export function summaryClips(sim) {
+  if (!sim) return [];
+  const mts = (sim.momentTraces || []).filter(m => m.tr && m.tr.frames && m.tr.frames.length > 1);
+  const mineFirst = mts
+    .map((m, i) => ({ m, i, me: m.tr.riders.some(r => r.me) }))
+    .sort((a, b) => b.me - a.me || a.i - b.i)
+    .slice(0, 3)
+    .sort((a, b) => a.m.km - b.m.km);
+  const clips = mineFirst.map(({ m }) => ({
+    tr: m.tr,
+    end: m.end,
+    kind: m.kind,
+    title: `${SUM_ICO[m.kind] || '⚡'} ${m.name.charAt(0).toUpperCase() + m.name.slice(1)}`,
+    sub: `km ${m.km}`,
+  }));
+  const ph = sim.photo;
+  if (ph && ph.trace && ph.trace.frames && ph.trace.frames.length > 1)
+    clips.push({
+      tr: ph.trace,
+      end: sim.dist,
+      kind: ph.kind,
+      title: '🏁 L’arrivée',
+      sub: ph.kind === 'sprint' ? 'sprint' : 'final',
+    });
+  return clips;
+}
+export function StageSummary({ sim, outro }) {
+  const clips = summaryClips(sim);
+  const gl = useRef(null),
+    ov = useRef(null);
+  const [on, setOn] = useState(false);
+  const [ci, setCi] = useState(0);
+  const [ok, setOk] = useState(true);
+  const [end, setEnd] = useState(false);
+  const clip = clips[ci];
+  const r3 = useRef(null);
+  // une seule vue 3D pour tout le résumé (recréer un contexte WebGL sur la même surface échoue souvent)
+  useEffect(() => {
+    if (!on) return undefined;
+    const r = gl.current && createSky3D(gl.current, q3Eff(q3Pref()));
+    if (!r) {
+      setOk(false);
+      return undefined;
+    }
+    r3.current = r;
+    return () => {
+      r3.current = null;
+      r.dispose();
+    };
+  }, [on]);
+  useEffect(() => {
+    const r = r3.current;
+    if (!on || end || !clip || !r) return undefined;
+    const tr = clip.tr;
+    const FROM = tr.from || 450,
+      SPEED = tr.speed || 3.5,
+      dt = tr.dt || 1;
+    const start = Math.max(
+      0,
+      tr.frames.findIndex(f => Math.min(...f) <= FROM)
+    );
+    const last = tr.frames.length - 1;
+    const fin = clip.end === sim.dist;
+    const st = {
+      compact: true,
+      sprint: { tr, k: start, shot: fin ? 'front' : 'helico', end: clip.end, name: clip.title, kind: clip.kind },
+    };
+    let k = start,
+      t0 = performance.now(),
+      prev = t0,
+      hold = 0,
+      raf = 0;
+    const loop = now => {
+      const dts = clamp((now - prev) / 1000, 0, 0.1);
+      prev = now;
+      const lead = Math.min(...tr.frames[clamp(Math.floor(k), 0, last)]);
+      // (arrivée : ralenti dans les 35 derniers mètres ; ailleurs, l'hélicoptère puis la moto)
+      const slow = fin && lead < 35;
+      k = Math.min(last, k + (dts * SPEED * (slow ? 0.2 : 1)) / dt);
+      if (k >= last) hold += dts;
+      st.sprint.k = k;
+      st.sprint.slow = slow;
+      st.sprint.shot = fin ? (slow ? 'ligne' : 'front') : now - t0 < 6000 ? 'helico' : 'moto';
+      try {
+        r.draw(sim, 'tete', st, ov.current);
+      } catch (e) {
+        // (le dessin ne doit jamais casser l'écran d'arrivée)
+      }
+      if (hold < 1.5) raf = requestAnimationFrame(loop);
+      else if (ci < clips.length - 1) setCi(ci + 1);
+      else setEnd(true);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [on, ci, end, r3.current]);
+  if (!clips.length || !ok) return null;
+  if (!on)
+    return (
+      <button
+        type="button"
+        onClick={() => (setCi(0), setEnd(false), setOn(true))}
+        className="flex w-full items-center gap-3 rounded-xl bg-gradient-to-r from-sky-900/70 to-slate-900 p-3 text-left ring-1 ring-sky-700/50"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-500 text-xl text-slate-950">
+          ▶
+        </span>
+        <span>
+          <b className="block text-slate-50">Résumé de l’étape en 3D</b>
+          <span className="text-xs text-slate-400">
+            {clips.length} séquence{clips.length > 1 ? 's' : ''} : {clips.map(c => c.title.split(' ')[0]).join(' ')}
+          </span>
+        </span>
+      </button>
+    );
+  return (
+    <div className="relative overflow-hidden rounded-xl bg-slate-950 ring-1 ring-slate-800">
+      <canvas ref={gl} className="block h-64 w-full sm:h-80" aria-hidden="true" />
+      <canvas ref={ov} className="absolute inset-0 h-full w-full" role="img" aria-label="Résumé de l'étape en 3D" />
+      {/* titre de la séquence (il s'efface après quelques secondes) */}
+      {!end && clip ? (
+        <div key={ci} className="pointer-events-none absolute inset-x-0 top-[4.25rem] flex justify-center">
+          <div className="animate-[toastIn_.35s_ease-out] rounded-lg bg-slate-950/75 px-3 py-1.5 text-center backdrop-blur">
+            <div className="font-display text-base font-bold text-slate-50">{clip.title}</div>
+            <div className="text-[11px] text-slate-400">
+              {ci + 1}/{clips.length} · {clip.sub}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {end ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/80 p-4 text-center">
+          <div className="font-display text-xl font-bold text-slate-50">{outro || 'Fin du résumé'}</div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="min-h-10 rounded-lg bg-sky-500 px-3 font-semibold text-slate-950"
+              onClick={() => (setCi(0), setEnd(false))}
+            >
+              ↺ Revoir
+            </button>
+            <button
+              type="button"
+              className="min-h-10 rounded-lg bg-slate-800 px-3 text-slate-100"
+              onClick={() => setOn(false)}
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="absolute inset-x-0 bottom-2 flex items-center justify-between px-2">
+          <div className="flex gap-1" aria-hidden="true">
+            {clips.map((_, i) => (
+              <span
+                key={i}
+                className={
+                  'h-1.5 w-5 rounded-full ' + (i < ci ? 'bg-sky-400' : i === ci ? 'bg-slate-100' : 'bg-slate-600')
+                }
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="rounded-full bg-slate-900/85 px-3 py-1 text-xs text-sky-300 ring-1 ring-slate-700"
+            onClick={() => (ci < clips.length - 1 ? setCi(ci + 1) : setEnd(true))}
+          >
+            Passer ⏭
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

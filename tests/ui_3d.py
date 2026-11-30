@@ -111,10 +111,41 @@ async def main():
                 for e in errs:
                     bad.append(f'{dev} · {tag} : erreur {e}')
                 await pg.close()
+        # résumé de l'étape en 3D (bilan d'étape) : une classique pavée courue jusqu'au bout, les moments décisifs
+        # enchaînés dans une seule vue 3D ; « Passer » va à la séquence suivante sans casser la vue
+        pg = await b.new_page(viewport={'width': 400, 'height': 860})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(URL)
+        await pg.evaluate("()=>new Promise(r=>{try{localStorage.clear()}catch(e){}; const q=indexedDB.deleteDatabase('dsc_save'); q.onsuccess=q.onerror=q.onblocked=()=>r(1);})")
+        await pg.evaluate("()=>{ localStorage.setItem('dsc_sky3d','1'); localStorage.setItem('dsc_q3d','basse'); }")
+        await pg.reload()
+        await pg.click('text=Choisir mon équipe')
+        await pg.click('text=Créer Mon Équipe')
+        await pg.evaluate("()=>{ S.tipsOff=true; const ci=S.cal.findIndex(c=>c.stagesSpec.length===1&&c.stagesSpec[0][0]==='paves'); prepRace(ci); confirmSel(); startStage(); stopTimer(); UI.sim.autoPause=false; UI.sim.autoDS=true; while(!UI.sim.done) simTick(UI.sim); finishStageUI(); }")
+        await pg.wait_for_timeout(600)
+        sb = pg.locator('text=Résumé de l’étape en 3D')
+        if not await sb.count():
+            bad.append("résumé de l'étape : bouton absent après une classique pavée")
+        else:
+            await sb.first.click()
+            await pg.wait_for_timeout(2500)
+            cv = pg.locator('canvas[aria-label="Résumé de l\'étape en 3D"]')
+            if not await cv.count() or spread(await cv.first.locator('..').screenshot()) < 8:
+                bad.append("résumé de l'étape : image 3D vide")
+            if await pg.locator('text=Passer ⏭').count():
+                await pg.click('text=Passer ⏭')
+                await pg.wait_for_timeout(1500)
+                if not await cv.count():
+                    bad.append("résumé de l'étape : la vue disparaît à la séquence suivante")
+        errs += await pg.evaluate("()=>(UI.errors||[]).map(e=>e.where+' : '+e.msg)")
+        for e in errs:
+            bad.append(f'résumé : erreur {e}')
+        await pg.close()
         await b.close()
     for x in bad:
         print('✖', x)
-    print('✔ vue 3D : image dessinée, sprint rejoué, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
+    print('✔ vue 3D : image dessinée, sprint rejoué, résumé de l’étape, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
     sys.exit(1 if bad else 0)
 
 

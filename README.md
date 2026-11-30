@@ -726,6 +726,11 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Résumé de l'étape en 3D (bilan d'étape, onglet Résumé) : comme le résumé télévisé du soir, les moments décisifs
+    (trois au plus, ceux de votre équipe d'abord, dans l'ordre de la course : bordure, secteur pavé, col, descente)
+    puis l'arrivée, rejoués chacun là où ils se sont passés dans une seule vue 3D ; titre de chaque séquence, points
+    d'avancement, « Passer », vainqueur en conclusion. Lecture seule (la vue de rejeu du sprint sait maintenant
+    rejouer n'importe quel moment, st.sprint.end).
   - Lisibilité sur téléphone (interface seule, aucune mécanique changée, ni image ni bibliothèque) : drapeau de la
     nationalité en emoji devant chaque coureur (noms cliquables, groupes, arrivée, fiche, consignes) ; fiches coureur
     et équipe, comparaison, consignes radio et menu en panneaux qui montent du bas (animation Tailwind, poignée :
