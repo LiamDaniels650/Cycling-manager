@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { RADIO_GROUPS, RADIO_HELP, doingNow, orderInfo } from './orders.js';
 import { Ally } from './Team.jsx';
 import { Card, Btn, Html, Effort, SignalButton, Flag } from '../ui.jsx';
-import { voiceAvailable, voiceOn, voiceSet, voiceTest } from './Voice.js';
 import { Icon } from '../icons.jsx';
 
 // Décision à prendre maintenant, en surimpression au-dessus des commandes : seulement ce qui demande une réponse
@@ -321,40 +320,9 @@ function DockBar({ sim }) {
             </button>
             <SignalButton compact />
           </span>
-          {UI.voiceMsg ? (
-            <button
-              type="button"
-              onClick={() => ((UI.voiceMsg = null), renderLive())}
-              className="w-full rounded-lg bg-slate-800 px-2 py-1 text-left text-slate-200"
-            >
-              {UI.voiceMsg}
-            </button>
-          ) : null}
           {/* réglages repliés : le bandeau du bas reste bas, l'écran de course garde la place */}
           {UI.dockOpts ? (
             <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
-              {voiceAvailable() ? (
-                <>
-                  <button
-                    type="button"
-                    title="Le commentateur lit ses phrases à voix haute (voix de l'appareil)"
-                    onClick={() => (voiceSet(!voiceOn(), m => ((UI.voiceMsg = m), renderLive())), renderLive())}
-                    className={
-                      'flex min-h-8 items-center gap-1 rounded-lg px-2 ' +
-                      (voiceOn() ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-200')
-                    }
-                  >
-                    {voiceOn() ? '🔊 Voix' : '🔇 Voix'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => voiceTest(m => ((UI.voiceMsg = m), renderLive()))}
-                    className="flex min-h-8 items-center gap-1 rounded-lg bg-slate-800 px-2 text-slate-200"
-                  >
-                    Tester la voix
-                  </button>
-                </>
-              ) : null}
               <button
                 type="button"
                 title="Rythme auto : accélère quand il ne se passe rien, revient au direct dès que la course bouge"

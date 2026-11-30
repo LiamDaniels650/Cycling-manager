@@ -13,7 +13,6 @@ import { Situation, MomentPanel } from './Situation.jsx';
 import { Sky } from './Sky.jsx';
 import { RaceBar, RaceSteps } from './RaceBar.jsx';
 import { TvMode } from './Tv.jsx';
-import { voiceTick } from './Voice.js';
 
 function Fold({ title, children }) {
   return (
@@ -64,7 +63,6 @@ export function LiveRace() {
   const frac = UI.acc || 0;
   // retransmission plein écran (jusqu'à l'arrivée ; la photo-finish revient à l'écran normal)
   if (UI.tv && sim && !sim.photo) return <TvMode sim={sim} rc={rc} />;
-  voiceTick(sim);
   const phone = typeof window !== 'undefined' && window.innerWidth < 1280;
   if (inFinale(sim) && phone && !sim.photo) return <FinaleMobile sim={sim} rc={rc} frac={frac} />;
   if (inFinale(sim))

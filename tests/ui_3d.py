@@ -111,8 +111,8 @@ async def main():
                 for e in errs:
                     bad.append(f'{dev} · {tag} : erreur {e}')
                 await pg.close()
-        # retransmission plein écran (téléphone à l'horizontale) : la vue remplit l'écran, la voix s'active sans
-        # erreur, la croix ramène l'écran de course
+        # retransmission plein écran (téléphone à l'horizontale) : la vue remplit l'écran, la croix ramène l'écran de
+        # course
         pg = await b.new_page(viewport={'width': 393, 'height': 852})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -133,10 +133,6 @@ async def main():
             bad.append(f'retransmission : la vue ne remplit pas l’écran ({bb})')
         elif spread(await cv.screenshot()) < 8:
             bad.append('retransmission : image vide')
-        vb = pg.locator('[aria-label="Activer la voix du commentateur"]')
-        if await vb.count():
-            await vb.click()
-            await pg.evaluate("()=>{ for(let i=0;i<20;i++) simTick(UI.sim); renderLive(); }")
         await pg.click('[aria-label="Quitter la retransmission"]')
         await pg.wait_for_timeout(300)
         if await pg.evaluate("()=>!!UI.tv"):

@@ -45,5 +45,4 @@ jobs:
           python3 tests/ui_clicks.py
           python3 tests/ui_errors.py
           python3 tests/ui_3d.py
-          python3 tests/ui_voice.py
           python3 tests/ui_smoke_react.py

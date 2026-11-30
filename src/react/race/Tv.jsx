@@ -1,11 +1,10 @@
 // Retransmission plein écran : la vue 3D (ou 2D) sur tout l'écran, téléphone tourné à l'horizontale, habillée comme à
 // la télévision : course et kilomètres restants, écarts des groupes en tête d'écran, profil de l'étape avec la position
-// des groupes en bas, dernière phrase du commentateur (lue à voix haute si la voix est activée). Les appels radio de
+// des groupes en bas, dernière phrase du commentateur. Les appels radio de
 // vos coureurs s'affichent par-dessus ; tout le reste se règle en quittant la retransmission. Affichage seulement.
 import { useEffect } from 'react';
 import { Sky } from './Sky.jsx';
 import { Decisions } from './Controls.jsx';
-import { voiceAvailable, voiceOn, voiceSet, voiceTick } from './Voice.js';
 
 function Chips({ sim }) {
   const L = sim.groups.filter(G => G.riders.some(x => !x.fin && !x.dnf)).sort((a, b) => b.pos - a.pos);
@@ -84,7 +83,6 @@ function MiniProfile({ sim }) {
   );
 }
 export function TvMode({ sim, rc }) {
-  voiceTick(sim);
   useEffect(() => {
     // (Échap pour quitter, sur ordinateur)
     const k = e => e.key === 'Escape' && ((UI.tv = false), renderLive());
@@ -121,16 +119,6 @@ export function TvMode({ sim, rc }) {
           <Chips sim={sim} />
         </div>
         <div className="pointer-events-auto flex shrink-0 gap-1">
-          {voiceAvailable() ? (
-            <button
-              type="button"
-              className={btn}
-              aria-label={voiceOn() ? 'Couper la voix du commentateur' : 'Activer la voix du commentateur'}
-              onClick={() => (voiceSet(!voiceOn(), m => ((UI.voiceMsg = m), renderLive())), renderLive())}
-            >
-              {voiceOn() ? '🔊' : '🔇'}
-            </button>
-          ) : null}
           <button
             type="button"
             className={btn}
@@ -163,15 +151,6 @@ export function TvMode({ sim, rc }) {
       </div>
       {/* bas : appel radio de vos coureurs, sinon la phrase du commentateur ; profil de l'étape */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-[max(env(safe-area-inset-bottom),6px)]">
-        {UI.voiceMsg ? (
-          <button
-            type="button"
-            className="pointer-events-auto mb-1 block w-fit max-w-full rounded-md bg-sky-900/85 px-2.5 py-1 text-left text-[12px] text-slate-100"
-            onClick={() => ((UI.voiceMsg = null), renderLive())}
-          >
-            {UI.voiceMsg}
-          </button>
-        ) : null}
         {sim.ask || (!S.car && sim.allyOffer) ? (
           <div className="pointer-events-auto mb-1">
             <Decisions sim={sim} />
