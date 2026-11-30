@@ -56,6 +56,7 @@ case "$1" in
     python3 tests/ui_clicks.py 2>&1 | tail -1
     python3 tests/ui_errors.py 2>&1 | tail -1
     python3 tests/ui_3d.py 2>&1 | tail -1
+    python3 tests/ui_voice.py 2>&1 | tail -1
     for t in ui_smoke_react ui_auto_react ui_worker; do python3 tests/$t.py 2>&1 | grep -i 'ERREURS JS\|errs \[' | head -1; done ;;
   carriere) build; node tests/career.js "${2:-8}" ;;
   economie) build; node tests/economy.js 4 3 ;;

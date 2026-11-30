@@ -126,7 +126,7 @@ export function TvMode({ sim, rc }) {
               type="button"
               className={btn}
               aria-label={voiceOn() ? 'Couper la voix du commentateur' : 'Activer la voix du commentateur'}
-              onClick={() => (voiceSet(!voiceOn()), renderLive())}
+              onClick={() => (voiceSet(!voiceOn(), m => ((UI.voiceMsg = m), renderLive())), renderLive())}
             >
               {voiceOn() ? '🔊' : '🔇'}
             </button>
@@ -163,6 +163,15 @@ export function TvMode({ sim, rc }) {
       </div>
       {/* bas : appel radio de vos coureurs, sinon la phrase du commentateur ; profil de l'étape */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-[max(env(safe-area-inset-bottom),6px)]">
+        {UI.voiceMsg ? (
+          <button
+            type="button"
+            className="pointer-events-auto mb-1 block w-fit max-w-full rounded-md bg-sky-900/85 px-2.5 py-1 text-left text-[12px] text-slate-100"
+            onClick={() => ((UI.voiceMsg = null), renderLive())}
+          >
+            {UI.voiceMsg}
+          </button>
+        ) : null}
         {sim.ask || (!S.car && sim.allyOffer) ? (
           <div className="pointer-events-auto mb-1">
             <Decisions sim={sim} />

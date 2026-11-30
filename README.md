@@ -732,7 +732,12 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     groupes ; voix, pause, vitesse, sortie (croix ou Échap). Les appels radio de vos coureurs (et les offres
     d'alliance) s'affichent par-dessus. Commentateur à la voix (Voice.js) : les phrases du commentateur, vos appels
     radio, attaques, bordures et cassures lus par la synthèse vocale de l'appareil (voix française, aucun fichier
-    son) ; deux phrases en attente au plus pour ne pas prendre de retard en accéléré ; choix gardé.
+    son) ; deux phrases en attente au plus pour ne pas prendre de retard en accéléré ; choix gardé. Correctif : le
+    journal de course garde 400 lignes, le commentateur se repère maintenant à la dernière ligne lue (il se taisait
+    une fois le journal plein) ; activer la voix lit tout de suite une phrase d'essai (ce qui déverrouille la
+    synthèse sur iPhone) et dit ce que l'appareil a répondu ; « 🔊 Voix » et « Tester la voix » aussi dans les
+    réglages de la course ; phrases gardées en mémoire jusqu'à la fin de leur lecture, relance si Safari met la voix
+    en pause. Test : tests/ui_voice.py (synthèse remplacée par un enregistreur).
   - Chronos : la journée change (10-time-trials.js). Ordre de départ réaliste (course par étapes : l'inverse du
     général, le maillot part le dernier ; course d'un jour : les meilleurs à la fin ; chrono par équipes : l'inverse
     du général des équipes). Une journée sur trois (R.ttDayP) les conditions changent pendant que les coureurs se
