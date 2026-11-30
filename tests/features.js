@@ -1158,6 +1158,24 @@ check(
   spendPunch(x, 30);
   check(Math.abs(x.wbal - 14) < 1e-9 && x.punch === 70, 'effort bref : la réserve anaérobie baisse vraiment');
 }
+// ---- Formation du peloton (Trenchard, MOPED) : groupé, étiré, en file ; cassures en file indienne ----
+{
+  newGame('Form', 39);
+  const fi = S.cal.findIndex(c => c.stagesSpec.length > 1 && c.stagesSpec[0][0] === 'plat');
+  S.week = S.cal[fi].w;
+  const rc = startRace(fi, aiSelect(S.teams[0], S.cal[fi], prepareRaceSpecs(S.cal[fi])));
+  Object.assign(rc.orders, autoOrders(0, rc.specs[rc.si], rc));
+  const sim = newStageSim(rc);
+  const seen = {};
+  while (!sim.done) {
+    simTick(sim);
+    if (sim.pel && sim.pel.form) seen[sim.pel.form] = (seen[sim.pel.form] || 0) + 1;
+  }
+  check(
+    seen.groupe > 0 && seen.file > 0,
+    `formation du peloton : groupé ${seen.groupe || 0} pas, étiré ${seen.etire || 0}, en file ${seen.file || 0}`
+  );
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

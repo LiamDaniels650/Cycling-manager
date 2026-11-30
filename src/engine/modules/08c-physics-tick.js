@@ -391,6 +391,54 @@ export function tickPhysics(sim) {
       }
     }
     G.attacker = G.burst > 0 ? G.attacker : null;
+    // formation du groupe (Trenchard, modèles « Peloton » ; Ratamero, MOPED) : rapport de l'allure imposée à la
+    // capacité du coureur médian. Bas : peloton groupé, compact ; haut : il s'étire, puis roule en file indienne
+    // (affichage, commentaire, et cassures ci-dessous)
+    const phi = n >= 12 ? L / capsDesc()[Math.floor(n / 2)] : 0;
+    G.phi = phi;
+    G.form = n < 12 ? null : phi < R.formStretch ? 'groupe' : phi < R.formFile ? 'etire' : 'file';
+    // cassure : en file indienne sur le plat, quand un coureur lâche la roue, ceux qui le suivent perdent l'abri et
+    // doivent boucher le trou. Celui qui n'en a pas la force est piégé à son tour, et ainsi de suite ; le premier qui
+    // le bouche ramène ceux qui sont derrière lui (le trou se referme). Pas dans la dernière montée (chacun son rythme)
+    if (
+      drop.length &&
+      drop.length < n &&
+      G.form === 'file' &&
+      g < 3 &&
+      !surf &&
+      n >= 20 &&
+      !inFinalClimb(sim, G) &&
+      // (pas dans une classique d'un jour accidentée ou pavée : son final a sa propre dynamique, réglée à part)
+      (sim.stageRace || sim.spec.type === 'plat')
+    ) {
+      const byPos = G.riders.slice().sort((a, b) => b.pos - a.pos);
+      const caught = [];
+      for (const x of drop.slice()) {
+        let k = byPos.indexOf(x) + 1;
+        for (let j = 0; j < R.splitMax && k < byPos.length; j++, k++) {
+          const y = byPos[k];
+          if (drop.includes(y) || caught.includes(y) || y.fin) continue;
+          // (boucher le trou : quelques secondes sans abri, l'effort monte de la part d'aspiration perdue)
+          const Ic = (y.I || 0) * (1 + R.splitGap / Math.max(0.5, d));
+          if (Ic > 1.0 + 0.085 * Math.min(1, y.punch / 40) || y.energy < 3) caught.push(y);
+          else {
+            spendPunch(y, R.splitCost);
+            break;
+          }
+        }
+      }
+      if (caught.length) {
+        drop.push(...caught);
+        if (drop.length >= 3 && G === sim.pel) {
+          const mine = caught.filter(y => y.player);
+          log(
+            sim,
+            `✂️ Cassure dans le peloton en file indienne : ${drop.length} coureurs perdent les roues${mine.length ? ' (dont ' + mine.map(y => riderName(y.r)).join(', ') + ')' : ''}.`,
+            mine.length ? 'bad' : 'info'
+          );
+        }
+      }
+    }
     if (drop.length && drop.length < n) {
       if (inFinalClimb(sim, G)) {
         // dernière montée : chacun craque à son tour et monte ensuite à son propre rythme

@@ -101,7 +101,7 @@ const R = {
   lastClimbPace: 1.04, // dernière côte d'une classique accidentée : allure du plus fort du groupe des favoris
   murFollow: 0.99, // pour suivre une attaque sur un mur pavé, il faut 99 % de la capacité de l'attaquant (95 % ailleurs)
   murAttack: 1.2, // envie d'attaquer d'un leader sur un mur pavé du final (0,6 sur un secteur pavé plat)
-  classicDayVar: 1.3, // classique d'un jour accidentée ou pavée : écart de forme du jour (× celui d'une course par étapes)
+  classicDayVar: 1.4, // classique d'un jour accidentée ou pavée : écart de forme du jour (× celui d'une course par étapes)
   classicMarking: 65, // % du temps où un leader « se regarde » au lieu de chasser un favori parti seul (final de classique)
   mtnChaseK: 0.6, // montagne : marge laissée à l'échappée (écarts mesurés en temps de passage, plus justes en montée)
   summitChaseK: 0.5, // … et pour une arrivée au sommet, marge laissée par les favoris qui visent l'étape
@@ -116,6 +116,11 @@ const R = {
   chaseRelaxKm: 20, // … une équipe en avance lève le pied jusqu'à tant de km de son objectif de reprise
   brkAllInKm: 30, // échappée poursuivie, à moins de tant de km : les échappés roulent à fond…
   brkAllIn: 0.95, // … à cette part de leur capacité
+  formStretch: 0.8, // formation du groupe : allure / capacité médiane au-delà de laquelle il s'étire…
+  formFile: 0.95, // … et roule en file indienne (cassures possibles derrière un coureur qui lâche la roue)
+  splitGap: 0.1, // cassure : part d'aspiration perdue en bouchant le trou laissé par un lâché
+  splitMax: 6, // … nombre de coureurs au plus derrière lui qui peuvent être piégés
+  splitCost: 4, // … ce que coûte de boucher le trou (points de réserve anaérobie)
   hesitMin: 5, // … pendant tant de minutes de course
   chaseAhead: 2, // … une équipe en avance sur cet objectif (vitesse de reprise > 1,4 × nécessaire) lève le pied
   chaseBehind: 0.85, // … en retard (< 0,7 × nécessaire), elle accélère et engage un rouleur de plus

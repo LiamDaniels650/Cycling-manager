@@ -188,10 +188,13 @@ export function layoutBegin(sim, st) {
 export function layoutGroup(sim, G, gKm, st, nowT, aEase) {
   const xs0 = G.riders.filter(x => !x.fin && !x.dnf);
   const n = xs0.length;
-  // le peloton est plus long que large ; à vive allure (ou quand une équipe roule à bloc) il s'étire en file
-  const hard = G.speed > 50 || G.riders.some(y => y.work >= 0.92);
+  // le peloton est plus long que large ; sa formation vient du moteur (G.form : allure imposée face à la capacité du
+  // coureur médian) : groupé, il s'élargit ; étiré, il s'allonge ; en file indienne, deux de front au plus
+  const form = G.form || (G.speed > 50 || G.riders.some(y => y.work >= 0.92) ? 'etire' : 'groupe');
   let wid = n <= 3 ? 1 : n <= 10 ? 2 : clamp(Math.ceil(Math.sqrt(n) * 0.75), 3, 8);
-  if (hard && wid > 2) wid = Math.max(2, Math.ceil(wid * 0.55));
+  if (form === 'file' && wid > 2) wid = 2;
+  else if (form === 'etire' && wid > 2) wid = Math.max(2, Math.ceil(wid * 0.55));
+  const hard = form !== 'groupe';
   const ech = sim.echelon && sim.echelon.T && G.expo && sim.P.wind && sim.t < sim.echelon.until;
   // ordre (affichage seulement) : ceux qui roulent devant, puis les autres selon leur placement, coéquipiers voisins
   // (ordre stable : seuls les vrais changements de placement font bouger un coureur dans le groupe)
@@ -515,9 +518,11 @@ export function drawLabels(c, labels, used, W) {
 export function frameCam(sim, G0, st, frac, fKm, rep, W) {
   // zoom : la caméra cadre le groupe suivi (sa longueur réelle, quelques rangs de coureurs) avec de la marge
   const nG = G0.riders.filter(x => !x.fin && !x.dnf).length;
-  const hardG = G0.speed > 50 || G0.riders.some(y => y.work >= 0.92);
+  // (même largeur que layoutGroup : formation du moteur)
+  const fG = G0.form || (G0.speed > 50 || G0.riders.some(y => y.work >= 0.92) ? 'etire' : 'groupe');
   let wG = nG <= 3 ? 1 : nG <= 10 ? 2 : clamp(Math.ceil(Math.sqrt(nG) * 0.75), 3, 8);
-  if (hardG && wG > 2) wG = Math.max(2, Math.ceil(wG * 0.55));
+  if (fG === 'file' && wG > 2) wG = 2;
+  else if (fG === 'etire' && wG > 2) wG = Math.max(2, Math.ceil(wG * 0.55));
   const len = Math.ceil(nG / wG) * (wG === 1 ? 2.2 : 1.7);
   // cadrage serré sur le groupe ; plan élargi quand un autre groupe est tout proche (jonction, échappée qui va être
   // reprise) : les deux groupes sont alors à l'image

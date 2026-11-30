@@ -726,6 +726,16 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Formation du peloton (inspirée des modèles « Peloton » de Trenchard et de MOPED, Ratamero 2013) : chaque groupe
+    d'au moins 12 coureurs a une formation tirée du rapport entre l'allure imposée et la capacité de son coureur
+    médian (G.phi, G.form) : groupé sous 0,8, étiré jusqu'à 0,95, en file indienne au-delà. En file indienne sur le
+    plat (hors pavés, dernière montée et classiques d'un jour accidentées), quand un coureur lâche la roue, les six suivants au plus doivent boucher le
+    trou sans abri (10 % d'aspiration en moins) : celui qui n'en a pas la force est piégé à son tour, le premier qui y
+    parvient referme la cassure (et le paie sur sa réserve anaérobie). Avant, sur le plat, le nombre de lâchés ne
+    dépendait presque pas de l'allure ; en montée, le moteur suivait déjà le seuil de Trenchard. Les vues 2D et 3D
+    dessinent la formation du moteur (deux de front au plus en file indienne). Forme du jour des classiques
+    accidentées un peu plus variable (R.classicDayVar 1,3 → 1,4 : les favoris flandriens restaient au bord haut).
+    Calibrage : 45 mesures sur 45.
   - Échappées plus vraies : dans les 30 derniers km d'une étape de plaine ou d'une course par étapes, l'échappée
     poursuivie vide le réservoir (elle roulait comme si elle avait toute l'étape devant elle : 85 % d'énergie à 20 km
     de l'arrivée) ; le peloton se trompe parfois sur sa vitesse de reprise (erreur tirée chaque jour, R.chaseMisSd),
