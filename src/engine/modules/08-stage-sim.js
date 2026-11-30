@@ -218,6 +218,7 @@ function buildStageSim(rc) {
       .map(x => x.id)
   );
   jerseyAims(sim);
+  rivalStart(sim); // rivalités de coureurs (82-rider-rivals.js)
   // vélo de rechange en haut des cols : 2 k€ l'étape pour le joueur
   if (rc.sel[0] && rc.sel[0].length && gearFor(S.teams[0], rc, spec).spare === 'oui') {
     S.budget -= 2;
@@ -815,6 +816,7 @@ function tickTeamPlans(sim, live) {
     }
   }
   sim._ahead = sim._teamsAhead = null;
+  pactTick(sim, chase); // pacte d'avant-course (81-pacts.js)
   allyTick(sim, chase);
   flatPatience(sim, chase);
   // ressenti des coureurs du joueur

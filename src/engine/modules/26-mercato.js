@@ -141,7 +141,9 @@ export function aiTransfers(maxMoves = 5, p = 0.4) {
           cands.push([r, U]);
     }
     if (!cands.length) continue;
-    const [r, U] = cands.sort((a, b) => overall(b[0].s) + aiWant(T, b[0]) - (overall(a[0].s) + aiWant(T, a[0])))[0];
+    // (l'équipe rivale de la saison cherche aussi à contrer votre meilleur coureur : 82-rider-rivals.js)
+    const want = r => overall(r.s) + aiWant(T, r) + rivalWant(T, r);
+    const [r, U] = cands.sort((a, b) => want(b[0]) - want(a[0]))[0];
     U.riders.splice(U.riders.indexOf(r.id), 1);
     T.riders.push(r.id);
     mercLog(r, 'transfert', U.id, T.id);
@@ -151,7 +153,7 @@ export function aiTransfers(maxMoves = 5, p = 0.4) {
     moves++;
     press(
       `Transfert : ${riderName(r)} rejoint ${T.name}`,
-      `${riderName(r)} quitte ${U.name} pour ${T.name} (${r.contract} ans).`,
+      `${riderName(r)} quitte ${U.name} pour ${T.name} (${r.contract} ans).${rivalWant(T, r) ? ` Votre rivale se renforce pour contrer votre leader.` : ''}`,
       0,
       [r.id]
     );

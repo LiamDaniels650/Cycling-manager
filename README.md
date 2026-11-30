@@ -726,6 +726,23 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Pacte d'avant-course (81-pacts.js, carte du briefing) : proposer à une équipe adverse, pour l'étape du jour,
+    de partager la poursuite derrière l'échappée (l'alliance se noue d'elle-même en course) ou de ne pas chasser les
+    échappés de l'autre (elle ne roule pas derrière votre échappé sauf danger au général ; vos coureurs ne roulent
+    pas derrière le sien, et un ordre radio de chasse ou de tempo derrière lui rompt le pacte : −2 de relation).
+    Réponse selon relations, intérêt du jour (plan de course) et caractère du directeur, sans tirage ; trois demandes
+    par étape.
+  - Rivalités de coureurs (82-rider-rivals.js) : trois duels au coude à coude dans le top 5 (deux places d'écart au
+    plus) font naître une rivalité (presse, boîte de réception). Ensuite : duel annoncé au départ avec son score, le
+    rival marque votre coureur, revanche à prendre (+1,5 de forme du jour après une défaite), moral au fil des duels
+    (une fois par étape), revanches dans le fil d'actu ; la fiche coureur montre ses rivaux. Une rivalité continue
+    d'une saison à l'autre tant que les deux se retrouvent ; pas aux championnats par nations. Contre-recrutement :
+    l'équipe rivale de la saison recrute en priorité un coureur du profil de votre meilleur coureur.
+  - Bilan de réalisme à jour (docs/REALISME.md, 30 saisons) : 45/45, centrage moyen 62 % → 66 %, 3 mesures près du
+    bord (échappées en plaine 4 %, favoris flandriens 93 %, ardennais 82 %). Forme du jour des classiques
+    R.classicDayVar 1,8. Limite connue : le banc désigne les favoris d'après la forme du jour, si bien qu'une forme
+    plus variable change surtout qui est favori ; plus d'hésitation du peloton faisait au contraire chuter les
+    échappées vallonnées (essai écarté).
   - Résumé de l'étape en 3D (bilan d'étape, onglet Résumé) : comme le résumé télévisé du soir, les moments décisifs
     (trois au plus, ceux de votre équipe d'abord, dans l'ordre de la course : bordure, secteur pavé, col, descente)
     puis l'arrivée, rejoués chacun là où ils se sont passés dans une seule vue 3D ; titre de chaque séquence, points

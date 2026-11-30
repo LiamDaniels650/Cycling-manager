@@ -101,7 +101,7 @@ const R = {
   lastClimbPace: 1.04, // dernière côte d'une classique accidentée : allure du plus fort du groupe des favoris
   murFollow: 0.99, // pour suivre une attaque sur un mur pavé, il faut 99 % de la capacité de l'attaquant (95 % ailleurs)
   murAttack: 1.2, // envie d'attaquer d'un leader sur un mur pavé du final (0,6 sur un secteur pavé plat)
-  classicDayVar: 1.4, // classique d'un jour accidentée ou pavée : écart de forme du jour (× celui d'une course par étapes)
+  classicDayVar: 1.8, // classique d'un jour accidentée ou pavée : écart de forme du jour (× celui d'une course par étapes)
   classicMarking: 65, // % du temps où un leader « se regarde » au lieu de chasser un favori parti seul (final de classique)
   mtnChaseK: 0.6, // montagne : marge laissée à l'échappée (écarts mesurés en temps de passage, plus justes en montée)
   summitChaseK: 0.5, // … et pour une arrivée au sommet, marge laissée par les favoris qui visent l'étape

@@ -846,6 +846,7 @@ export function endStageSim(sim) {
   rc._brk = breakRecord(sim);
   rc._tac = tacticalNotes(sim); // bilan tactique (78-tactics-review.js)
   dsLearnStage(sim); // ce que les directeurs adverses ont vu de votre équipe (80-ds-learn.js)
+  rivalStage(sim, sim.finish); // rivalités de coureurs (82-rider-rivals.js)
   rc._wxs = sim.wxShift && sim.wxShift.done ? { km: Math.round(sim.wxShift.km), to: sim.wxShift.to } : null;
   rc._moments = decisiveMoments(sim).map(h => ({ km: h.km, txt: h.txt, mine: h.mine }));
   const kb = sim.runners.filter(x => !x.dnf).sort((a, b) => b.st.kf + b.st.att * 8 - (a.st.kf + a.st.att * 8))[0];

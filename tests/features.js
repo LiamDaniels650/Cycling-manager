@@ -1176,6 +1176,50 @@ check(
     `formation du peloton : groupé ${seen.groupe || 0} pas, étiré ${seen.etire || 0}, en file ${seen.file || 0}`
   );
 }
+// ---- Pacte d'avant-course : accepté ou refusé selon relations et intérêt, puis appliqué en course ----
+{
+  newGame('Pacte', 40);
+  const fi = S.cal.findIndex(c => c.stagesSpec.length > 1 && c.stagesSpec[0][0] === 'plat');
+  S.week = S.cal[fi].w;
+  const rc = startRace(fi, aiSelect(S.teams[0], S.cal[fi], prepareRaceSpecs(S.cal[fi])));
+  const T = S.teams.find(U => !U.player && rc.sel[U.id] && rc.sel[U.id].length);
+  S.teamRel = S.teamRel || {};
+  S.teamRel[T.id] = -3;
+  const no = pactPropose(rc, T.id, 'poursuite');
+  S.teamRel[T.id] = 3;
+  const s0 = _sd;
+  const yes = pactPropose(rc, T.id, 'poursuite');
+  check(/refuse/.test(no) && /conclu/.test(yes) && _sd === s0, `pacte : refus fâché, accord ami, sans tirage (${yes})`);
+  Object.assign(rc.orders, autoOrders(0, rc.specs[rc.si], rc));
+  const sim = newStageSim(rc);
+  while (!sim.done) simTick(sim);
+  const used = sim.log.find(l => /Pacte d'avant-course/.test(l.txt));
+  check(
+    !!used || !sim.brkIds,
+    `pacte : alliance de poursuite nouée d'elle-même (${used ? used.txt : 'pas d’échappée'})`
+  );
+}
+// ---- Rivalités de coureurs : trois duels au coude à coude, puis marquage, revanche, moral ----
+{
+  newGame('Rival', 41);
+  const a = S.riders[S.teams[0].riders[0]];
+  const T = S.teams.find(U => !U.player);
+  const b = S.riders[T.riders[0]];
+  const fin = (x, y) => [{ id: x.id }, { id: y.id }, ...[1, 2, 3].map(k => ({ id: S.teams[k + 2].riders[1] }))];
+  const fake = { carId: null };
+  rivalStage(fake, fin(a, b));
+  rivalStage(fake, fin(b, a));
+  check(riderRivals(a.id).length === 0, 'rivalité : pas encore après deux duels');
+  rivalStage(fake, fin(b, a));
+  const q = riderRivals(a.id)[0];
+  check(
+    !!q && q.wa === 1 && q.wb === 2 && q.last === 'b',
+    `rivalité née au troisième duel (${q ? q.wa + '-' + q.wb : 'aucune'})`
+  );
+  const m0 = a.moral;
+  rivalStage(fake, fin(a, b));
+  check(a.moral === Math.min(100, m0 + 3), 'rivalité : la revanche remonte le moral');
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

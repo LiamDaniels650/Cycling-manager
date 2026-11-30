@@ -418,6 +418,47 @@ function KnownHabits() {
     </Card>
   );
 }
+// Pacte d'avant-course (81-pacts.js) : proposer un accord à une équipe adverse pour l'étape du jour.
+function PactCard({ rc }) {
+  const pc = pactOf(rc);
+  const teams = S.teams
+    .filter(T => !T.player && rc.sel[T.id] && rc.sel[T.id].some(id => !rc.out[id]))
+    .sort((a, b) => teamRelOf(b.id) - teamRelOf(a.id) || a.name.localeCompare(b.name));
+  if (!teams.length) return null;
+  const pick = teams.some(T => T.id === UI.pactTeam) ? UI.pactTeam : teams[0].id;
+  const mood = r => (r >= 2 ? '😊' : r >= 1 ? '🙂' : r <= -2 ? '😠' : r <= -1 ? '🙁' : '😐');
+  const ask = k => ((UI.pactMsg = pactPropose(rc, pick, k)), save(), render());
+  return (
+    <Card title="🤝 Pacte d'avant-course">
+      {pc ? (
+        <div className="text-sm text-slate-200">
+          Accord conclu avec <b>{pc.name}</b> : {PACT_LBL[pc.k].toLowerCase()}.
+          <Btn className="ml-2 min-h-9" onClick={() => (pactCancel(rc), (UI.pactMsg = null), save(), render())}>
+            Annuler
+          </Btn>
+        </div>
+      ) : (
+        <>
+          <p className="mb-2 text-xs text-slate-400">
+            Un accord pour l'étape du jour. L'équipe accepte selon vos relations, son intérêt aujourd'hui et le
+            caractère de son directeur. Trois demandes au plus par étape.
+          </p>
+          <Select
+            className="w-full"
+            value={pick}
+            onChange={v => ((UI.pactTeam = +v), (UI.pactMsg = null), render())}
+            options={teams.map(T => [T.id, `${mood(teamRelOf(T.id))} ${T.name}`])}
+          />
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <Btn onClick={() => ask('poursuite')}>🚴 {PACT_LBL.poursuite}</Btn>
+            <Btn onClick={() => ask('echappee')}>🏃 {PACT_LBL.echappee}</Btn>
+          </div>
+        </>
+      )}
+      {UI.pactMsg ? <p className="mt-2 text-sm text-slate-200">{UI.pactMsg}</p> : null}
+    </Card>
+  );
+}
 // Le plan de course en une ligne : leader, sprinteur, carte libre, et le nombre d'équipiers par rôle.
 // Réflexes de l'équipe (80-reflexes.js) : le plan de course conditionnel, proposé par l'adjoint, modifiable.
 function Reflexes({ rc }) {
@@ -537,6 +578,7 @@ export function Briefing() {
           <StageKeys rc={rc} spec={spec} Pf={Pf} />
           <Orders rc={rc} spec={spec} ids={ids} />
           {!itt ? <KnownHabits /> : null}
+          {!itt && !S.car ? <PactCard rc={rc} /> : null}
           {!itt ? <Reflexes rc={rc} /> : null}
           {!itt ? <Plan rc={rc} ids={ids} /> : null}
         </div>

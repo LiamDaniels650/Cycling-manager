@@ -616,6 +616,19 @@ function Fiche({ r }) {
             </p>
           ) : null}
           {r.rainbow ? <p className="text-sm">🌈 Champion du monde {r.rainbow}</p> : null}
+          {riderRivals(r.id).map(q => {
+            const o = S.riders[q.a === r.id ? q.b : q.a];
+            const me = q.a === r.id ? q.wa : q.wb,
+              him = q.a === r.id ? q.wb : q.wa;
+            return o ? (
+              <p key={q.a + '-' + q.b} className="text-sm">
+                <b>⚔️ Rival :</b> <RiderLink r={o} /> · {me}-{him}
+                {q.last === (q.a === r.id ? 'b' : 'a') ? (
+                  <span className="text-xs text-amber-300"> (une revanche à prendre)</span>
+                ) : null}
+              </p>
+            ) : null;
+          })}
         </>
       ) : (
         <p className="mt-2 text-xs text-slate-400">
