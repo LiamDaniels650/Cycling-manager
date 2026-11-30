@@ -3,7 +3,7 @@
 // et mes ordres passent en haut ; la retransmission complète, le détail des groupes et la radio sont repliés.
 import { useEffect } from 'react';
 import { Card, noLead } from '../ui.jsx';
-import { RaceHeader, Clock, StageProfile, GapChart, VirtualLeader } from './Broadcast.jsx';
+import { RaceHeader, Clock, StageProfile, GapChart, VirtualLeader, VerticalProfile } from './Broadcast.jsx';
 import { Finale, inFinale } from './Finale.jsx';
 import { FinalActions } from './FinalActions.jsx';
 import { Peloton } from './Peloton.jsx';
@@ -184,7 +184,7 @@ const FIN_TABS = [
   ['groupes', 'Groupes'],
   ['equipe', 'Équipe'],
   ['radio', 'Radio'],
-  ['ecarts', 'Écarts'],
+  ['ecarts', 'Profil'],
 ];
 // Le final sur téléphone : en haut, le décompte et la route jusqu'à la ligne (toujours visibles), la vue du ciel
 // réduite ; dessous, un onglet à la fois. « Mes ordres » est ouvert d'office : c'est là qu'on joue le final.
@@ -215,15 +215,7 @@ function FinaleMobile({ sim, rc, frac }) {
       {tab === 'groupes' ? <Finale sim={sim} part="detail" /> : null}
       {tab === 'equipe' ? <MyTeam sim={sim} compact /> : null}
       {tab === 'radio' ? <RadioFeed sim={sim} /> : null}
-      {tab === 'ecarts' ? (
-        <Card>
-          <RaceHeader sim={sim} rc={rc} />
-          <Clock sim={sim} frac={frac} />
-          <StageProfile spec={sim.spec} Pf={UI.Pf} sim={sim} frac={frac} />
-          <GapChart sim={sim} />
-          <VirtualLeader sim={sim} />
-        </Card>
-      ) : null}
+      {tab === 'ecarts' ? <PhoneProfile sim={sim} rc={rc} frac={frac} /> : null}
       <Dock sim={sim} />
     </div>
   );
@@ -232,7 +224,7 @@ const LIVE_TABS = [
   ['equipe', 'Mon équipe'],
   ['groupes', 'Groupes'],
   ['radio', 'Radio'],
-  ['ecarts', 'Écarts'],
+  ['ecarts', 'Profil'],
 ];
 // Disposition téléphone : bandeau, moment décisif et vue du ciel en haut ; onglets collés en haut pendant le
 // défilement ; un seul panneau ouvert. Pastille : un de mes coureurs a faim ou une fringale, un message radio nouveau.
@@ -261,18 +253,31 @@ function LiveMobile({ sim, rc, frac }) {
       {tab === 'equipe' ? <MyTeam sim={sim} compact /> : null}
       {tab === 'groupes' ? <Peloton sim={sim} /> : null}
       {tab === 'radio' ? <RadioFeed sim={sim} /> : null}
-      {tab === 'ecarts' ? (
-        <Card>
-          <RaceHeader sim={sim} rc={rc} />
-          <Clock sim={sim} frac={frac} />
-          <StageProfile spec={sim.spec} Pf={UI.Pf} sim={sim} frac={frac} />
-          <GapChart sim={sim} />
-          <div className="min-h-5">
-            <VirtualLeader sim={sim} />
-          </div>
-        </Card>
-      ) : null}
+      {tab === 'ecarts' ? <PhoneProfile sim={sim} rc={rc} frac={frac} /> : null}
       <Dock sim={sim} />
     </div>
+  );
+}
+// Onglet « Profil » du téléphone : le profil vertical en direct (groupes, écarts, vos coureurs), puis l'écart dans le
+// temps et le maillot virtuel ; le profil complet de l'étape, à l'horizontale, reste à portée dans un repli.
+function PhoneProfile({ sim, rc, frac }) {
+  return (
+    <Card>
+      <RaceHeader sim={sim} rc={rc} />
+      <Clock sim={sim} frac={frac} />
+      <VerticalProfile spec={sim.spec} Pf={UI.Pf} sim={sim} frac={frac} />
+      <GapChart sim={sim} />
+      <div className="min-h-5">
+        <VirtualLeader sim={sim} />
+      </div>
+      <details className="mt-2 rounded-lg bg-slate-800/50">
+        <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm text-slate-300">
+          Profil complet de l'étape
+        </summary>
+        <div className="px-1 pb-2">
+          <StageProfile spec={sim.spec} Pf={UI.Pf} sim={sim} frac={frac} />
+        </div>
+      </details>
+    </Card>
   );
 }

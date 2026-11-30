@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { RADIO_GROUPS, RADIO_HELP, doingNow, orderInfo } from './orders.js';
 import { Ally } from './Team.jsx';
-import { Card, Btn, Html, Effort, SignalButton } from '../ui.jsx';
+import { Card, Btn, Html, Effort, SignalButton, Flag } from '../ui.jsx';
 import { Icon } from '../icons.jsx';
 
 // Décision à prendre maintenant, en surimpression au-dessus des commandes : seulement ce qui demande une réponse
@@ -150,43 +150,55 @@ export function RadioFeed({ sim }) {
     </Card>
   );
 }
-// Moment fort de la course : bandeau d'une ligne au-dessus des commandes (vibration brève quand il concerne votre
-// équipe). Ceux des autres équipes sont espacés (au plus un toutes les 12 s) pour ne pas encombrer l'écran.
-const SEEN = new WeakSet();
+// Moments forts de la course : petites bulles discrètes en haut de l'écran (deux au plus, empilées), qui s'effacent
+// seules et se ferment d'un toucher. Celles de votre équipe restent plus longtemps, liseré rose et vibration brève ;
+// celles des autres équipes sont espacées (au plus une toutes les 12 s). Affichage seulement.
+let TOASTS = [];
+let LAST_B = null;
 let LAST_OTHER = 0;
-function toastOn() {
+let TOAST_TIMER = null;
+function toastsOn() {
   const B = UI.banner;
-  if (!B || Date.now() >= B.until) return null;
-  if (!SEEN.has(B)) {
-    SEEN.add(B);
-    if (!B.mine) {
-      if (Date.now() - LAST_OTHER < 12000) {
-        UI.banner = null;
-        return null;
-      }
-      LAST_OTHER = Date.now();
+  const now = Date.now();
+  if (B && B !== LAST_B) {
+    LAST_B = B;
+    if (B.mine || now - LAST_OTHER >= 12000) {
+      if (!B.mine) LAST_OTHER = now;
+      TOASTS = TOASTS.concat({ txt: B.txt, mine: B.mine, until: now + (B.mine ? 7000 : 4500), k: now }).slice(-2);
+      if (B.mine && navigator.vibrate)
+        try {
+          navigator.vibrate(60);
+        } catch (e) {}
     }
-    B.until = Math.min(B.until, Date.now() + (B.mine ? 7000 : 4000));
-    if (B.mine && navigator.vibrate)
-      try {
-        navigator.vibrate(60);
-      } catch (e) {}
   }
-  return B;
+  TOASTS = TOASTS.filter(t => t.until > now);
+  // (course en pause : rien ne redessine l'écran, on efface la bulle à son échéance)
+  clearTimeout(TOAST_TIMER);
+  if (TOASTS.length)
+    TOAST_TIMER = setTimeout(() => renderLive(), Math.max(200, Math.min(...TOASTS.map(t => t.until)) - now + 50));
+  return TOASTS;
 }
-function Toast({ B }) {
+export function ToastStack() {
+  const L = toastsOn();
+  // (sous la barre d'onglets du téléphone ; masquées quand un panneau est ouvert)
+  if (!L.length || UI.modal) return null;
   return (
-    <div className="flex justify-center px-3">
-      <button
-        type="button"
-        onClick={() => ((UI.banner = null), renderLive())}
-        className={
-          'line-clamp-2 max-w-xl rounded-xl px-3 py-1.5 text-center text-sm font-semibold shadow-2xl ' +
-          (B.mine ? 'bg-pink-600 text-white' : 'bg-amber-300 text-slate-950')
-        }
-        style={{ animation: 'fadeIn .25s both' }}
-        dangerouslySetInnerHTML={{ __html: B.txt }}
-      />
+    <div
+      className="pointer-events-none fixed right-2 top-[112px] z-30 flex w-[min(20rem,calc(100vw-1rem))] flex-col items-end gap-1.5 md:top-3"
+      aria-live="polite"
+    >
+      {L.map(t => (
+        <button
+          key={t.k}
+          type="button"
+          onClick={() => ((TOASTS = TOASTS.filter(u => u !== t)), (UI.banner = null), renderLive())}
+          className={
+            'pointer-events-auto line-clamp-2 max-w-full animate-[toastIn_.25s_ease-out] rounded-lg border-l-4 bg-slate-900/90 px-2.5 py-1.5 text-left text-[13px] leading-snug text-slate-100 shadow-lg ring-1 ring-slate-700/80 backdrop-blur ' +
+            (t.mine ? 'border-pink-400' : 'border-amber-300/80')
+          }
+          dangerouslySetInnerHTML={{ __html: t.txt }}
+        />
+      ))}
     </div>
   );
 }
@@ -204,7 +216,17 @@ const PACE_LBL = {
   live: '▶ en direct',
 };
 const SPEED_ICON = [['pause'], ['play', 'lent'], ['play'], ['ff'], ['ff', 'vite'], ['ff', 'max']];
+// Commandes de course (en bas) et bulles des moments forts (en haut, hors du bandeau : son flou d'arrière-plan
+// ferait de lui le repère des éléments fixés)
 export function Dock({ sim }) {
+  return (
+    <>
+      <ToastStack />
+      <DockBar sim={sim} />
+    </>
+  );
+}
+function DockBar({ sim }) {
   const mult = k => '×' + fmtDec(SPEEDS[k] * 30, SPEEDS[k] * 30 < 10 ? 1 : 0);
   const btn = (on, onClick, title, children) => (
     <button
@@ -239,9 +261,7 @@ export function Dock({ sim }) {
               dangerouslySetInnerHTML={{ __html: UI.flashRace }}
             />
           </div>
-        ) : (
-          (B => (B ? <Toast B={B} /> : null))(toastOn())
-        )}
+        ) : null}
       </div>
       <div className="mx-auto max-w-3xl">
         <div className="grid grid-cols-8 gap-1">
@@ -401,7 +421,8 @@ export function RadioPanel({ id }) {
     <div>
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-lg font-bold text-slate-50">
-          <Icon name="radio" size={20} className="text-sky-300" /> {riderName(r)}
+          <Icon name="radio" size={20} className="text-sky-300" /> <Flag nat={r.nat} />
+          {riderName(r)}
         </h3>
         <button
           type="button"

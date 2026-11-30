@@ -93,7 +93,72 @@ export function RiderDot({ r }) {
     />
   );
 }
-export function RiderLink({ r, className = '', dot = true }) {
+// Drapeau d'une nationalité (code à trois lettres du jeu) en emoji : deux lettres « indicateur régional », sans image.
+const ISO2 = {
+  FRA: 'FR',
+  BEL: 'BE',
+  NED: 'NL',
+  ITA: 'IT',
+  ESP: 'ES',
+  GER: 'DE',
+  DEN: 'DK',
+  GBR: 'GB',
+  COL: 'CO',
+  POL: 'PL',
+  SLO: 'SI',
+  SUI: 'CH',
+  NOR: 'NO',
+  AUS: 'AU',
+  USA: 'US',
+  POR: 'PT',
+  AUT: 'AT',
+  CZE: 'CZ',
+  SVK: 'SK',
+  IRL: 'IE',
+  LUX: 'LU',
+  KAZ: 'KZ',
+  ECU: 'EC',
+  ERI: 'ER',
+  CAN: 'CA',
+  NZL: 'NZ',
+  RSA: 'ZA',
+  SWE: 'SE',
+  FIN: 'FI',
+  EST: 'EE',
+  LAT: 'LV',
+  LTU: 'LT',
+  CRO: 'HR',
+  UKR: 'UA',
+  MEX: 'MX',
+  ARG: 'AR',
+  VEN: 'VE',
+  JPN: 'JP',
+  BRA: 'BR',
+  HUN: 'HU',
+  ROU: 'RO',
+  ISR: 'IL',
+  UAE: 'AE',
+  ETH: 'ET',
+  RWA: 'RW',
+  CHI: 'CL',
+  URU: 'UY',
+  CRC: 'CR',
+  BLR: 'BY',
+  SRB: 'RS',
+};
+export function flagOf(nat) {
+  const c = ISO2[nat];
+  return c ? String.fromCodePoint(...[...c].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '🏳️';
+}
+export function Flag({ nat, className = '' }) {
+  if (!nat) return null;
+  return (
+    <span role="img" aria-label={nat} title={nat} className={'mr-1 inline-block not-italic no-underline ' + className}>
+      {flagOf(nat)}
+    </span>
+  );
+}
+export function RiderLink({ r, className = '', dot = true, flag = true }) {
   if (!r) return <span>?</span>;
   return (
     <button
@@ -107,6 +172,7 @@ export function RiderLink({ r, className = '', dot = true }) {
       }
     >
       {dot ? <RiderDot r={r} /> : null}
+      {flag ? <Flag nat={r.nat} /> : null}
       {riderName(r)}
       {wearsRainbow(r) ? (
         <span className="ml-1 no-underline" title="Champion du monde">

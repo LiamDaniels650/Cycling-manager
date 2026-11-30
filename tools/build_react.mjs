@@ -98,7 +98,10 @@ const cands = new Set();
 for (const s of srcs) for (const m of s.matchAll(/[A-Za-z0-9_\-:\/\[\]\.%()#,>=!&*+]+/g)) cands.add(m[0]);
 const base = NM + '/tailwindcss/';
 const tw = await compile(
-  '@import "tailwindcss";\n@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1}}\n' + THEME,
+  '@import "tailwindcss";\n@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1}}\n' +
+    // (panneaux qui montent du bas, bulles de notification de la course)
+    '@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}\n@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}\n' +
+    THEME,
   {
     base,
     loadStylesheet: async (id, b) => {

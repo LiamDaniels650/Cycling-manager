@@ -1,5 +1,5 @@
 // La course groupe par groupe : tête, peloton, lâchés où sont mes coureurs ou des favoris (portage de liveHTML).
-import { Card, TeamDot, Jersey } from '../ui.jsx';
+import { Card, TeamDot, Jersey, Flag } from '../ui.jsx';
 import { Icon } from '../icons.jsx';
 
 function Tag({ x, star }) {
@@ -7,6 +7,7 @@ function Tag({ x, star }) {
     <span className="whitespace-nowrap">
       {star ? '★ ' : ''}
       <TeamDot T={x.team} />
+      <Flag nat={x.r.nat} />
       {riderName(x.r)}
       <Jersey id={x.id} />
     </span>
@@ -84,7 +85,10 @@ export function Peloton({ sim }) {
                   {mine.map((x, k) => (
                     <span key={x.id}>
                       {k ? ', ' : ''}
-                      <b className="text-pink-300">{riderName(x.r)}</b>
+                      <b className="text-pink-300">
+                        <Flag nat={x.r.nat} />
+                        {riderName(x.r)}
+                      </b>
                       <Jersey id={x.id} />
                     </span>
                   ))}

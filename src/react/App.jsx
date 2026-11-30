@@ -435,32 +435,66 @@ function Modal() {
         </div>
       </>
     );
+  // sur téléphone, fiches (coureur, équipe), consignes radio et menu montent du bas : un panneau qu'on tient au pouce,
+  // avec une poignée (glisser vers le bas pour fermer) ; sur grand écran, fiche en panneau latéral, consignes en bas
   const sheet = m.type === 'radio' || m.type === 'nav';
-  // fiche d'un coureur ou d'une équipe : panneau latéral sur grand écran (la liste reste visible à gauche)
-  const side = m.type === 'rider' || m.type === 'team';
+  const side = m.type === 'rider' || m.type === 'team' || m.type === 'cmp';
+  const up = sheet || side;
+  const drag = UI._sheetDrag || 0;
+  const touch = {
+    onTouchStart: e => (UI._sheetY0 = e.touches[0].clientY),
+    onTouchMove: e => {
+      const dy = e.touches[0].clientY - (UI._sheetY0 ?? e.touches[0].clientY);
+      UI._sheetDrag = Math.max(0, dy);
+      renderModal();
+    },
+    onTouchEnd: () => {
+      const far = (UI._sheetDrag || 0) > 90;
+      UI._sheetDrag = 0;
+      UI._sheetY0 = null;
+      if (far) closeModal();
+      else renderModal();
+    },
+  };
   return (
     <div
       className={
         'fixed inset-0 z-40 flex bg-black/60 ' +
         (sheet
-          ? 'items-end'
+          ? 'items-end justify-center'
           : side
-            ? 'items-center justify-center p-3 md:items-stretch md:justify-end md:bg-black/40 md:p-0'
+            ? 'items-end justify-center md:items-stretch md:justify-end md:bg-black/40'
             : 'items-center justify-center p-3')
       }
       onClick={() => closeModal()}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
         className={
-          'max-h-[88vh] w-full overflow-y-auto border border-slate-700 bg-slate-900 p-4 text-slate-100 shadow-2xl ' +
-          (sheet
-            ? 'rounded-t-3xl pb-[max(env(safe-area-inset-bottom),16px)]'
-            : side
-              ? 'max-w-xl rounded-2xl md:h-full md:max-h-none md:w-[600px] md:max-w-none md:rounded-none md:border-y-0 md:border-r-0 md:p-6'
-              : 'max-w-xl rounded-lg')
+          'w-full overflow-y-auto overscroll-contain border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl ' +
+          (up
+            ? 'max-h-[88vh] animate-[sheetUp_.22s_ease-out] rounded-t-3xl px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-0 transition-transform ' +
+              (sheet
+                ? 'max-w-xl'
+                : 'md:h-full md:max-h-none md:w-[600px] md:max-w-none md:animate-none md:rounded-none md:border-y-0 md:border-r-0 md:p-6')
+            : 'max-h-[88vh] max-w-xl rounded-lg p-4')
         }
         onClick={e => e.stopPropagation()}
       >
+        {up ? (
+          <div
+            className={
+              'sticky top-0 z-10 -mx-4 mb-1 flex cursor-grab justify-center bg-slate-900/95 pb-2 pt-2.5 backdrop-blur ' +
+              (side ? 'md:hidden' : '')
+            }
+            aria-hidden="true"
+            {...touch}
+          >
+            <span className="h-1.5 w-12 rounded-full bg-slate-600" />
+          </div>
+        ) : null}
         {body}
       </div>
     </div>

@@ -726,6 +726,15 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Lisibilité sur téléphone (interface seule, aucune mécanique changée, ni image ni bibliothèque) : drapeau de la
+    nationalité en emoji devant chaque coureur (noms cliquables, groupes, arrivée, fiche, consignes) ; fiches coureur
+    et équipe, comparaison, consignes radio et menu en panneaux qui montent du bas (animation Tailwind, poignée :
+    glisser vers le bas pour fermer ; panneau latéral conservé sur grand écran) ; moments forts de la course en
+    petites bulles discrètes sous les onglets (deux au plus, effacées seules, liseré rose pour votre équipe, masquées
+    quand un panneau est ouvert) au lieu du gros bandeau au-dessus des commandes ; onglet « Profil » : profil d'étape
+    en direct à la verticale (arrivée en haut, altitude à gauche, côtes nommées, pavés et vent de côté sur la route,
+    chaque groupe avec effectif, écart annoncé et vos coureurs, étiquettes sans chevauchement), profil complet à
+    l'horizontale dans un repli.
   - Formation du peloton (inspirée des modèles « Peloton » de Trenchard et de MOPED, Ratamero 2013) : chaque groupe
     d'au moins 12 coureurs a une formation tirée du rapport entre l'allure imposée et la capacité de son coureur
     médian (G.phi, G.form) : groupé sous 0,8, étiré jusqu'à 0,95, en file indienne au-delà. En file indienne sur le

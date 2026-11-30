@@ -1,6 +1,7 @@
 // Retransmission : en-tête de course, chrono, profil animé de l'étape, groupes sur la route, écart, maillot virtuel.
 // Portage fidèle de tvHTML, profileSVG, roadStrip, gapChart et virtualLeader (ancienne interface).
 import { Icon } from '../icons.jsx';
+import { Flag } from '../ui.jsx';
 
 export function RaceHeader({ sim, rc }) {
   return (
@@ -285,6 +286,213 @@ export function VirtualLeader({ sim }) {
   ) : (
     <div className="text-sm font-semibold text-yellow-200">
       🟡 Maillot jaune virtuel : {riderName(best.r)} ({best.team.short})
+    </div>
+  );
+}
+
+// Profil d'étape en direct, en vertical (téléphone) : l'arrivée en haut, la route qui descend jusqu'au dernier groupe ;
+// l'altitude à gauche (vers la gauche, plus haut) ; à droite de la route, chaque groupe avec son effectif, son écart
+// annoncé sur la tête et vos coureurs (drapeau et nom). Côtes (catégorie, nom), secteurs pavés, zones ventées.
+// Les étiquettes se poussent pour ne jamais se chevaucher ; un trait relie chacune à sa place sur la route.
+export function VerticalProfile({ spec, Pf, sim, frac = 1 }) {
+  const L = sim.groups.filter(G => G.riders.some(x => !x.fin && !x.dnf)).sort((a, b) => b.pos - a.pos);
+  if (!L.length) return null;
+  const H0 = L[0];
+  const pel = sim.pel && L.includes(sim.pel) ? sim.pel : H0;
+  const shown = L.slice(0, 7);
+  const last = shown[shown.length - 1];
+  // fenêtre : du dernier groupe montré (un peu derrière) à l'arrivée ; au moins 15 km
+  const hi = spec.dist;
+  const lo = clamp(Math.min(ipos(last, frac), hi - 15) - 4, 0, hi);
+  const W = 360,
+    H = 520,
+    top = 26,
+    bot = 18,
+    roadX = 150,
+    altL = 8,
+    altR = roadX - 10;
+  const Y = km => top + ((hi - km) / Math.max(1, hi - lo)) * (H - top - bot);
+  const n = Pf.n;
+  const i0 = clamp(Math.floor(lo / STEP), 0, n - 1),
+    i1 = n - 1;
+  let mn = 1e9,
+    mx = -1e9;
+  for (let i = i0; i <= i1; i++) {
+    mn = Math.min(mn, Pf.alt[i]);
+    mx = Math.max(mx, Pf.alt[i]);
+  }
+  const rng = Math.max(250, mx - mn);
+  const X = a => altR - ((a - mn) / rng) * (altR - altL);
+  const step = Math.max(1, Math.floor((i1 - i0) / 260));
+  let pts = `${altR},${Y(hi).toFixed(1)} `;
+  for (let i = i1; i >= i0; i -= step) pts += `${X(Pf.alt[i]).toFixed(1)},${Y(i * STEP).toFixed(1)} `;
+  pts += `${X(Pf.alt[i0]).toFixed(1)},${Y(lo).toFixed(1)} ${altR},${Y(lo).toFixed(1)}`;
+  // repères : distance à l'arrivée
+  const span = hi - lo;
+  const tk = span > 120 ? 25 : span > 50 ? 10 : 5;
+  const ticks = [];
+  for (let d = tk; hi - d > lo; d += tk) ticks.push(d);
+  const role = G =>
+    G === H0 && G !== pel ? 'Échappée' : G === pel ? 'Peloton' : G.pos > pel.pos ? 'Contre' : 'Groupe';
+  // étiquettes des groupes : chacune au plus près de son groupe, sans chevauchement ; poussées vers le bas, puis
+  // remontées si elles dépassent le bas du dessin (des groupes proches les uns des autres se répartissent autour)
+  const rows = shown.map(G => {
+    const xs = G.riders.filter(x => !x.fin && !x.dnf);
+    const mine = xs.filter(x => x.player);
+    return { G, xs, mine, gy: Y(Math.min(ipos(G, frac), hi)), h: mine.length ? 40 : 28 };
+  });
+  for (let i = 0; i < rows.length; i++) rows[i].ly = Math.max(rows[i].gy, i ? rows[i - 1].ly + rows[i - 1].h : top + 6);
+  const bottom = H - bot;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const lim = i === rows.length - 1 ? bottom - rows[i].h / 2 : rows[i + 1].ly - rows[i].h;
+    rows[i].ly = Math.max(top + 6, Math.min(rows[i].ly, lim));
+  }
+  const floor = H;
+  const climbs = Pf.climbs.filter(c => c.end > lo && c.start < hi);
+  return (
+    <div className="mt-2">
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${W} ${Math.max(H, floor + 8)}`}
+          className="w-full"
+          role="img"
+          aria-label="Profil de l'étape en direct"
+        >
+          <defs>
+            <linearGradient id="vpg" x1="1" x2="0" y1="0" y2="0">
+              <stop offset="0" stopColor="#0f172a" stopOpacity=".15" />
+              <stop offset="1" stopColor="#38bdf8" stopOpacity=".5" />
+            </linearGradient>
+          </defs>
+          <polygon points={pts} fill="url(#vpg)" stroke="#7dd3fc" strokeWidth="1.2" />
+          {ticks.map(d => (
+            <g key={'t' + d}>
+              <line x1={altL} x2={roadX} y1={Y(hi - d)} y2={Y(hi - d)} stroke="#334155" strokeDasharray="2 4" />
+              <text x={altL} y={Y(hi - d) - 3} fill="#94a3b8" fontSize="11">
+                {d} km
+              </text>
+            </g>
+          ))}
+          {/* la route : secteurs pavés en jaune, zones ventées en cyan, côtes en rouge */}
+          <line x1={roadX} x2={roadX} y1={Y(hi)} y2={Y(lo)} stroke="#475569" strokeWidth="5" strokeLinecap="round" />
+          {Pf.sectors
+            .filter(sc => sc.end > lo)
+            .map((sc, i) => (
+              <line
+                key={'p' + i}
+                x1={roadX}
+                x2={roadX}
+                y1={Y(Math.min(hi, sc.end))}
+                y2={Y(Math.max(lo, sc.start))}
+                stroke="#fbbf24"
+                strokeWidth="5"
+              />
+            ))}
+          {Pf.wind
+            ? Array.from({ length: Math.ceil((hi - lo) / 2) }, (_, k) => lo + k * 2)
+                .filter(km => Pf.expo[clamp(Math.floor(km / STEP), 0, n - 1)])
+                .map(km => (
+                  <line
+                    key={'w' + km}
+                    x1={roadX - 5}
+                    x2={roadX - 5}
+                    y1={Y(Math.min(hi, km + 2))}
+                    y2={Y(km)}
+                    stroke="#67e8f9"
+                    strokeWidth="2"
+                  />
+                ))
+            : null}
+          {climbs.map((c, i) => (
+            <g key={'c' + i}>
+              <line
+                x1={roadX}
+                x2={roadX}
+                y1={Y(Math.min(hi, c.end))}
+                y2={Y(Math.max(lo, c.start))}
+                stroke="#f87171"
+                strokeWidth="5"
+              />
+              {c.end <= hi && c.end >= lo ? (
+                <text
+                  x={roadX - 8}
+                  y={Y(c.end) + 4}
+                  fill="#fecaca"
+                  fontSize="11"
+                  fontWeight="700"
+                  textAnchor="end"
+                  stroke="#0f172a"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                >
+                  {c.cat === 'HC' ? 'HC' : c.cat + 'e'} ·{' '}
+                  {c.name.replace(/^(Côte|Col|Montée|Mont) (de |du |des |d’|d')?/, '')}
+                </text>
+              ) : null}
+            </g>
+          ))}
+          <text x={altL} y={top - 12} fill="#7dd3fc" fontSize="10">
+            altitude ← {Math.round(mx)} m
+          </text>
+          <text x={roadX} y={top - 10} fontSize="15" textAnchor="middle">
+            🏁
+          </text>
+          {rows.map(({ G, xs, mine, gy, ly }) => (
+            <g key={G.id}>
+              <line x1={roadX} x2={roadX + 16} y1={gy} y2={ly + 4} stroke="#64748b" />
+              <circle
+                cx={roadX}
+                cy={gy}
+                r={xs.length > 20 ? 8 : 6}
+                fill={mine.length ? '#f472b6' : G === H0 ? '#f2c94c' : '#e2e8f0'}
+                stroke="#0f172a"
+                strokeWidth="1.5"
+              />
+            </g>
+          ))}
+        </svg>
+        {/* étiquettes en HTML (texte net, drapeaux emoji, retour à la ligne) placées sur le dessin */}
+        {rows.map(({ G, xs, mine, ly }) => (
+          <div
+            key={'l' + G.id}
+            className="absolute left-[46%] right-0 -translate-y-1/2 text-[12px] leading-tight"
+            style={{ top: `${(ly / Math.max(H, floor + 8)) * 100}%` }}
+          >
+            <div className="truncate">
+              <b className={G === H0 ? 'text-amber-200' : 'text-slate-100'}>
+                {xs.length === 1 ? riderName(xs[0].r) : role(G)}
+              </b>{' '}
+              <span className="text-slate-400">· {xs.length}</span>{' '}
+              <span className="tabular-nums text-slate-200">{G === H0 ? 'en tête' : boardGapTxt(sim, H0, G)}</span>
+            </div>
+            {mine.length ? (
+              <div className="truncate text-pink-300">
+                {mine.slice(0, 3).map((x, k) => (
+                  <span key={x.id}>
+                    {k ? ', ' : ''}
+                    <Flag nat={x.r.nat} />
+                    {riderName(x.r)}
+                  </span>
+                ))}
+                {mine.length > 3 ? ` +${mine.length - 3}` : ''}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-slate-400">
+        <span>
+          <i className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-300 align-middle" />
+          tête
+        </span>
+        <span>
+          <i className="mr-1 inline-block h-2 w-2 rounded-full bg-pink-400 align-middle" />
+          vos coureurs
+        </span>
+        <span className="text-red-300">▍côte</span>
+        {Pf.sectors.length ? <span className="text-amber-300">▍pavés</span> : null}
+        {Pf.wind ? <span className="text-cyan-300">▍vent de côté</span> : null}
+      </div>
     </div>
   );
 }

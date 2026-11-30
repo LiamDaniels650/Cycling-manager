@@ -2,7 +2,7 @@
 // contrat et statistiques, actions (discussions, contrat, académie, suivi), négociation avec chance estimée,
 // relations, courbe de progression, records de puissance. Portage fidèle de riderCard, negoForm, relCard,
 // ovChart et pbTable.
-import { Btn, Bar, Spark, Stars, RiderLink, KV, statColor } from '../ui.jsx';
+import { Btn, Bar, Spark, Stars, RiderLink, KV, statColor, Flag } from '../ui.jsx';
 import { Icon } from '../icons.jsx';
 import { CompareBtn } from './Compare.jsx';
 import { PeriStrip } from './Team.jsx';
@@ -766,6 +766,7 @@ export function RiderSheet({ r }) {
     <div>
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-xl font-bold text-slate-50">
+          <Flag nat={r.nat} />
           {r.fn} {r.ln}{' '}
           <span className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 align-middle text-xs text-slate-300">{r.nat}</span>
         </h2>

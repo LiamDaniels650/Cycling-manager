@@ -1,7 +1,7 @@
 // Le final (15 derniers km) et la photo-finish : portage fidèle de finaleHTML et photoHTML.
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons.jsx';
-import { Html, Effort } from '../ui.jsx';
+import { Html, Effort, Flag } from '../ui.jsx';
 import { Sprint3D, sky3dPref } from './Sky.jsx';
 
 // Le final a-t-il commencé (tête à 15 km ou moins, ou arrivée en cours) ?
@@ -507,6 +507,7 @@ function Photo({ sim }) {
               <div className="text-sm text-slate-100">
                 <b>
                   {x.player ? '★ ' : ''}
+                  <Flag nat={x.r.nat} />
                   {riderName(x.r)}
                 </b>{' '}
                 <span className="text-slate-400">{x.team.short}</span> <span className="text-xs">{gapTxt}</span>
