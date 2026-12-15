@@ -1239,6 +1239,28 @@ check(
     `chrono : journée qui change ${Math.round((k / n) * 100)} % des fois, sans tirage`
   );
 }
+// ---- La une du lendemain : après une grande classique, un titre, un chapeau, le podium, la photo ----
+{
+  newGame('Une', 43);
+  const ci = S.cal.findIndex(c => c.cat === 1 && c.stagesSpec.length === 1 && !c.worlds);
+  S.week = S.cal[ci].w;
+  const rc = startRace(ci, aiSelect(S.teams[0], S.cal[ci], prepareRaceSpecs(S.cal[ci])));
+  Object.assign(rc.orders, autoOrders(0, rc.specs[rc.si], rc));
+  runStageAuto(rc);
+  const u = (S.unes || [])[0];
+  check(
+    !!u && u.key === rc.key && u.title === u.title.toUpperCase() && u.lead.length >= 1 && u.pod.length === 3,
+    `une du lendemain : « ${u ? u.title : '—'} » (${u ? u.j : ''})`
+  );
+  check(
+    !!(u && u.photo && u.photo.tr.frames.length > 1 && u.photo.spec),
+    'une : photo de l’arrivée gardée avec son parcours'
+  );
+  check(
+    raceArt('Ronde des Pavés') === 'la Ronde des Pavés' && raceDe('Tour des Lacs') === 'du Tour des Lacs',
+    'une : articles des noms de course'
+  );
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

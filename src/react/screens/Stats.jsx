@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Card, Btn, Info, RiderLink, Table, Tr, TeamDot } from '../ui.jsx';
 import { SprintReplay } from '../race/Finale.jsx';
+import { Reel3D, filmSim, sky3dPref } from '../race/Sky.jsx';
+import { UneList } from './Une.jsx';
 import { RivalsTable } from './Home.jsx';
 import { SeasonWhy, UciObjective, WtTable, RivalsChart, ProSeries } from './Insights.jsx';
 
@@ -19,6 +21,7 @@ const TABS = [
   ['monde', 'Le monde'],
   ['review', 'Bilan'],
   ['film', 'Film'],
+  ['unes', 'Unes'],
   ['teams', 'Équipes'],
 ];
 const Empty = ({ t = '—' }) => (
@@ -662,11 +665,31 @@ function Replays({ season, title = '🎬 Mes plus belles arrivées' }) {
     </Card>
   );
 }
+// Le film de la saison en 3D : vos podiums de la saison (arrivées gardées avec leur parcours), enchaînés
+function FilmReel({ season }) {
+  const L = (S.replays || []).filter(e => e.s === season && e.spec && e.tr && e.tr.frames && e.tr.frames.length > 1);
+  if (!L.length || !sky3dPref()) return null;
+  const clips = L.map((e, i) => {
+    const sim = filmSim(e.spec, 'rp:' + e.s + ':' + i + ':' + e.race, e.race);
+    return {
+      sim,
+      tr: e.tr,
+      end: sim.dist,
+      kind: e.kind,
+      title: `${e.rk === 1 ? '🏆' : e.rk === 2 ? '🥈' : '🥉'} ${e.who}`,
+      sub: e.race + (e.stage ? ' · ' + e.stage : ''),
+    };
+  });
+  return (
+    <Reel3D clips={clips} outro={`Fin du film de la saison ${season}`} label={`Le film de la saison ${season} en 3D`} />
+  );
+}
 function FilmTab() {
   const films = S.films || [];
   if (!films.length)
     return (
       <>
+        <FilmReel season={S.season} />
         <Replays />
         <Card title="🎬 Le film de la saison">
           <p className="text-sm text-slate-400">Le premier film sera tourné à la fin de la saison.</p>
@@ -675,6 +698,7 @@ function FilmTab() {
     );
   return (
     <>
+      <FilmReel season={S.season} />
       <Replays />
       {films.map((f, k) => (
         <details key={f.s} open={k === 0} className="rounded-2xl border border-slate-700/70 bg-slate-900 p-3.5">
@@ -904,6 +928,11 @@ const VIEWS = {
   ),
   review: ReviewTab,
   film: FilmTab,
+  unes: () => (
+    <Card title="📰 Les unes des journaux">
+      <UneList />
+    </Card>
+  ),
   legends: LegendsTab,
   legacy: LegacyTab,
   monde: WorldTab,

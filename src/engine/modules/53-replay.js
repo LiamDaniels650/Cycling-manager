@@ -159,6 +159,36 @@ export function stageReplay(sim) {
   const tr = ph.trace || (ph.kind === 'seul' || ph.kind === 'bosse' ? finishTrace(sim, ph) : null);
   return tr && tr.frames && tr.frames.length > 2 ? tr : null;
 }
+// Rejeu compact : au plus 120 images (le rejeu interpole entre elles), 10 coureurs plus les miens, au mètre près
+export function compactTrace(tr) {
+  const step = Math.max(1, Math.ceil(tr.frames.length / 120));
+  const keep = tr.riders.map((r, j) => j).filter(j => j < 10 || tr.riders[j].me);
+  const frames = tr.frames.filter((f, i) => i % step === 0 || i === tr.frames.length - 1);
+  return {
+    ...tr,
+    dt: tr.dt * step,
+    frames: frames.map(f => keep.map(j => Math.round(f[j]))),
+    riders: keep.map(j => {
+      const r = tr.riders[j];
+      return { ...r, gap: r.gap == null ? null : Math.round(r.gap * 10) / 10 };
+    }),
+    lanes: tr.lanes ? tr.lanes.filter(j => keep.includes(j)).map(j => keep.indexOf(j)) : undefined,
+  };
+}
+// Le parcours d'une étape, de quoi redessiner son profil (buildProfile) : une copie, sans les objets du moteur
+export function specLite(spec) {
+  return spec ? JSON.parse(JSON.stringify(spec)) : null;
+}
+// Dernière étape d'une grande course (ou d'une course gagnée par votre équipe) : la photo de l'arrivée pour la une
+// du lendemain (83-une.js)
+export function unePhotoKeep(sim) {
+  const rc = sim.rc;
+  if (!S || S.car || !rc || rc.worlds || rc.si !== rc.specs.length - 1) return;
+  const w = sim.finish && sim.finish[0];
+  if (!(bigRace(rc) || (w && w.player))) return;
+  const tr = stageReplay(sim);
+  rc._unePhoto = tr ? { tr: compactTrace(tr), spec: specLite(sim.spec) } : null;
+}
 // Fin d'étape : un de mes coureurs sur le podium, son arrivée rejoint le film de la saison (au plus 24 rejeux :
 // les victoires restent, les autres podiums laissent la place aux plus récents ; au plus 16).
 export function replayKeep(sim) {
@@ -172,20 +202,7 @@ export function replayKeep(sim) {
   const tr = stageReplay(sim);
   if (!tr || tr.riders.filter(r => !r.lo).length < 2) return; // une arrivée disputée, pas un coureur seul
   const rc = sim.rc;
-  // compact : au plus 120 images (le rejeu interpole entre elles), 10 coureurs plus les miens, au mètre près
-  const step = Math.max(1, Math.ceil(tr.frames.length / 120));
-  const keep = tr.riders.map((r, j) => j).filter(j => j < 10 || tr.riders[j].me);
-  const frames = tr.frames.filter((f, i) => i % step === 0 || i === tr.frames.length - 1);
-  const tc = {
-    ...tr,
-    dt: tr.dt * step,
-    frames: frames.map(f => keep.map(j => Math.round(f[j]))),
-    riders: keep.map(j => {
-      const r = tr.riders[j];
-      return { ...r, gap: r.gap == null ? null : Math.round(r.gap * 10) / 10 };
-    }),
-    lanes: tr.lanes ? tr.lanes.filter(j => keep.includes(j)).map(j => keep.indexOf(j)) : undefined,
-  };
+  const tc = compactTrace(tr);
   S.replays = S.replays || [];
   S.replays.push({
     s: S.season,
@@ -195,6 +212,7 @@ export function replayKeep(sim) {
     rk: k + 1,
     who: riderName(top[k].r),
     tr: tc,
+    spec: specLite(sim.spec), // (le parcours : pour revoir l'arrivée en 3D dans le film de la saison)
   });
   while (S.replays.length > 16) {
     const i = S.replays.findIndex(e => e.rk > 1);

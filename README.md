@@ -726,6 +726,18 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - La une du lendemain (83-une.js, Une.jsx) : après chaque grande course (grands tours, grandes classiques de
+    catégorie 1) et chaque victoire de votre équipe, un journal (L'Écho du Peloton, Vélo Matin, La Gazette des Cols,
+    Le Braquet) fait sa une : manchette, sur-titre, titre en capitales selon la course (sacre de votre coureur,
+    numéro en solitaire, sprint, surprise, grand tour gagné par un souffle…), photo de l'arrivée rejouée en 3D (image
+    fixe vue de la ligne), chapeau (comment la course s'est gagnée, le podium, votre meilleur coureur, la rivalité en
+    jeu, le tournant d'une classique ou les étapes gagnées par le vainqueur d'un grand tour), podium avec drapeaux,
+    autres titres du jour. Carte « la une de demain » dans le bilan de la course, onglet « Unes » des archives. Titres
+    variés par empreinte de la course (aucun tirage) ; 12 unes gardées, photos des 6 plus récentes.
+  - Le film de la saison en 3D (archives, onglet Film) : vos podiums de la saison enchaînés dans la vue 3D, chacun sur
+    le parcours de sa course (les arrivées gardées emportent maintenant leur parcours, ≈ 1,4 Ko). Le résumé de
+    l'étape et le film partagent le même lecteur de séquences (Reel3D) ; un parcours passé est rebâti sans tirage
+    (filmSim). Simulation inchangée (empreinte identique hors des nouvelles données : unes, parcours des rejeux).
   - Retransmission plein écran (bouton « 📺 Plein écran » de la course ; Tv.jsx) : téléphone à l'horizontale, la vue
     3D (ou 2D) sur tout l'écran, habillée comme à la télévision : course et kilomètres restants, écarts des groupes
     (vos coureurs en rose), dernière phrase du commentateur, profil de l'étape en bandeau avec la position des

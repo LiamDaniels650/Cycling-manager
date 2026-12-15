@@ -843,6 +843,7 @@ export function endStageSim(sim) {
       };
   }
   replayKeep(sim); // mes podiums : le rejeu de l'arrivée pour le film de la saison
+  unePhotoKeep(sim); // la photo de l'arrivée pour la une du lendemain (83-une.js)
   rc._brk = breakRecord(sim);
   rc._tac = tacticalNotes(sim); // bilan tactique (78-tactics-review.js)
   dsLearnStage(sim); // ce que les directeurs adverses ont vu de votre équipe (80-ds-learn.js)

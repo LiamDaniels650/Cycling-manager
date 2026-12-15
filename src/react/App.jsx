@@ -27,6 +27,7 @@ import {
 } from './screens/Office.jsx';
 import { Inbox } from './screens/Inbox.jsx';
 import { Stats } from './screens/Stats.jsx';
+import { UnePage } from './screens/Une.jsx';
 import { Press } from './screens/Press.jsx';
 import { Options, Start, TipCard, applyUiPrefs } from './screens/Options.jsx';
 import { TeamCard } from './screens/Bits.jsx';
@@ -398,6 +399,7 @@ function Modal() {
   else if (m.type === 'cmp') body = <Compare a={m.a} b={m.b} />;
   else if (m.type === 'nav') body = S && S.car ? <CarNav /> : <NavSheet />;
   else if (m.type === 'radio') body = <RadioPanel id={m.id} />;
+  else if (m.type === 'une') body = <UnePage u={(S.unes || [])[m.i]} />;
   else if (m.type === 'msg')
     body = (
       <>
@@ -438,7 +440,7 @@ function Modal() {
   // sur téléphone, fiches (coureur, équipe), consignes radio et menu montent du bas : un panneau qu'on tient au pouce,
   // avec une poignée (glisser vers le bas pour fermer) ; sur grand écran, fiche en panneau latéral, consignes en bas
   const sheet = m.type === 'radio' || m.type === 'nav';
-  const side = m.type === 'rider' || m.type === 'team' || m.type === 'cmp';
+  const side = m.type === 'rider' || m.type === 'team' || m.type === 'cmp' || m.type === 'une';
   const up = sheet || side;
   const drag = UI._sheetDrag || 0;
   const touch = {

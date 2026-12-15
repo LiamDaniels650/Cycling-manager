@@ -55,6 +55,7 @@ export function newsAfterRace(rc, gcl) {
     );
   }
   rivalDuel(rc, gcl);
+  uneMake(rc, gcl); // la une du lendemain (83-une.js)
 }
 // Blessure longue d'un coureur en vue d'une autre équipe.
 export function newsInjury(r, weeks) {

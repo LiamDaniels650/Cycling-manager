@@ -812,6 +812,18 @@ export function StageResult() {
       ) : null}
       {tab === 'resume' ? (
         <>
+          {rc.done && S.unes && S.unes[0] && S.unes[0].key === rc.key && S.unes[0].s === S.season ? (
+            <button
+              type="button"
+              onClick={() => ((UI.modal = { type: 'une', i: 0 }), renderModal())}
+              className="w-full rounded-xl bg-[#f3eee2] p-3 text-left font-serif text-[#1b1b1b] ring-1 ring-black/10"
+            >
+              <div className="text-[10px] uppercase tracking-widest text-[#555]">
+                📰 {S.unes[0].j} · la une de demain
+              </div>
+              <div className="mt-1 text-[20px] font-black uppercase leading-tight">{S.unes[0].title}</div>
+            </button>
+          ) : null}
           {L.sim && sky3dPref() ? (
             <StageSummary
               sim={L.sim}

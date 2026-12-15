@@ -1708,7 +1708,13 @@ export function summaryClips(sim) {
   return clips;
 }
 export function StageSummary({ sim, outro }) {
-  const clips = summaryClips(sim);
+  const clips = summaryClips(sim).map(c => ({ ...c, sim }));
+  return <Reel3D clips={clips} outro={outro} label="Résumé de l’étape en 3D" />;
+}
+// Lecteur de séquences 3D : chaque séquence (rejeu d'un moment ou d'une arrivée) se joue là où elle s'est passée, sur
+// le parcours de sa course (clip.sim : la course, ou un parcours rebâti par filmSim) ; titre, points d'avancement,
+// « Passer », conclusion. Sert au résumé de l'étape et au film de la saison.
+export function Reel3D({ clips, outro, label }) {
   const gl = useRef(null),
     ov = useRef(null);
   const [on, setOn] = useState(false);
@@ -1743,6 +1749,7 @@ export function StageSummary({ sim, outro }) {
       tr.frames.findIndex(f => Math.min(...f) <= FROM)
     );
     const last = tr.frames.length - 1;
+    const sim = clip.sim;
     const fin = clip.end === sim.dist;
     const st = {
       compact: true,
@@ -1788,7 +1795,7 @@ export function StageSummary({ sim, outro }) {
           ▶
         </span>
         <span>
-          <b className="block text-slate-50">Résumé de l’étape en 3D</b>
+          <b className="block text-slate-50">{label}</b>
           <span className="text-xs text-slate-400">
             {clips.length} séquence{clips.length > 1 ? 's' : ''} : {clips.map(c => c.title.split(' ')[0]).join(' ')}
           </span>
@@ -1798,7 +1805,7 @@ export function StageSummary({ sim, outro }) {
   return (
     <div className="relative overflow-hidden rounded-xl bg-slate-950 ring-1 ring-slate-800">
       <canvas ref={gl} className="block h-64 w-full sm:h-80" aria-hidden="true" />
-      <canvas ref={ov} className="absolute inset-0 h-full w-full" role="img" aria-label="Résumé de l'étape en 3D" />
+      <canvas ref={ov} className="absolute inset-0 h-full w-full" role="img" aria-label={label.replace('’', "'")} />
       {/* titre de la séquence (il s'efface après quelques secondes) */}
       {!end && clip ? (
         <div key={ci} className="pointer-events-none absolute inset-x-0 top-[4.25rem] flex justify-center">
@@ -1851,6 +1858,76 @@ export function StageSummary({ sim, outro }) {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// Le parcours d'une course passée, rebâti pour la vue 3D (film de la saison, une du journal) : son profil et ses côtes,
+// sans coureurs en course (les coureurs du rejeu sont dessinés d'après la trace). Rien n'est tiré au sort.
+const FILM_SIMS = new Map();
+export function filmSim(spec, key, name) {
+  if (!spec) return null;
+  const k = key + '|' + (spec.name || '') + '|' + spec.dist;
+  if (FILM_SIMS.has(k)) return FILM_SIMS.get(k);
+  const P = buildProfile(spec);
+  const sim = {
+    P,
+    dist: spec.dist,
+    spec,
+    rc: { key: 'film:' + k, si: 0, specs: [spec], name: name || '', gc: null },
+    runners: [],
+    groups: [],
+    favs: new Set(),
+    klimbs: (P.climbs || []).map(c => ({ ...c, order: [], done: true })),
+    t: 0,
+    stageRace: false,
+    skyEv: [],
+    log: [],
+    hls: [],
+    finish: [],
+    wx: spec.wx || 'sec',
+    pel: null,
+  };
+  FILM_SIMS.set(k, sim);
+  return sim;
+}
+// Image fixe en 3D : la dernière image d'une trace d'arrivée, vue depuis la ligne (photo de la une)
+export function Still3D({ sim, tr, className = 'h-48' }) {
+  const gl = useRef(null),
+    ov = useRef(null);
+  const [ok, setOk] = useState(true);
+  useEffect(() => {
+    const r = gl.current && createSky3D(gl.current, q3Eff(q3Pref()));
+    if (!r) {
+      setOk(false);
+      return undefined;
+    }
+    const last = tr.frames.length - 1;
+    // (un peu avant la ligne : le vainqueur, bras levés ou non, et ses poursuivants dans l'image)
+    const k = Math.max(0, last - Math.max(1, Math.round(2 / (tr.dt || 1))));
+    const st = { compact: true, sprint: { tr, k, shot: 'ligne', slow: true, end: sim.dist, name: '', kind: 'sprint' } };
+    let raf = 0,
+      n = 0;
+    const loop = () => {
+      try {
+        r.draw(sim, 'tete', st, ov.current);
+      } catch (e) {
+        // (une photo qui ne se dessine pas ne doit pas casser la page)
+      }
+      // (quelques images, le temps que le décor se bâtisse, puis l'image reste)
+      if (++n < 20) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      r.dispose();
+    };
+  }, [sim, tr]);
+  if (!ok) return null;
+  return (
+    <div className={'relative overflow-hidden bg-slate-900 ' + className}>
+      <canvas ref={gl} className="block h-full w-full" aria-hidden="true" />
+      <canvas ref={ov} className="pointer-events-none absolute inset-0 hidden h-full w-full" aria-hidden="true" />
     </div>
   );
 }

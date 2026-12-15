@@ -168,6 +168,21 @@ async def main():
                 await pg.wait_for_timeout(1500)
                 if not await cv.count():
                     bad.append("résumé de l'étape : la vue disparaît à la séquence suivante")
+        # la une du lendemain (une grande classique) : la carte du bilan ouvre le journal, photo 3D, hasard intact
+        await pg.evaluate("()=>{ const ci=S.cal.findIndex(c=>c.cat===1&&c.stagesSpec.length===1&&!c.worlds); prepRace(ci); confirmSel(); startStage(); stopTimer(); UI.sim.autoPause=false; UI.sim.autoDS=true; while(!UI.sim.done) simTick(UI.sim); finishStageUI(); }")
+        await pg.wait_for_timeout(600)
+        uc = pg.locator('text=la une de demain')
+        if not await uc.count():
+            bad.append('une : pas de carte dans le bilan après une grande classique')
+        else:
+            sd0 = await pg.evaluate('()=>_sd')
+            await uc.first.click()
+            await pg.wait_for_timeout(2000)
+            ph = pg.locator('article canvas').first
+            if not await ph.count() or spread(await ph.screenshot()) < 8:
+                bad.append('une : photo de l’arrivée vide')
+            if await pg.evaluate('()=>_sd') != sd0:
+                bad.append('une : l’ouvrir a fait avancer le hasard')
         errs += await pg.evaluate("()=>(UI.errors||[]).map(e=>e.where+' : '+e.msg)")
         for e in errs:
             bad.append(f'résumé : erreur {e}')
@@ -175,7 +190,7 @@ async def main():
         await b.close()
     for x in bad:
         print('✖', x)
-    print('✔ vue 3D : image dessinée, sprint rejoué, résumé de l’étape, retransmission plein écran, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
+    print('✔ vue 3D : image dessinée, sprint rejoué, résumé de l’étape, une du journal, retransmission plein écran, hasard intact, aucune erreur, retour à la 2D' if not bad else f'{len(bad)} problème(s)')
     sys.exit(1 if bad else 0)
 
 
