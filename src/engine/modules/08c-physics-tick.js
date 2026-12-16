@@ -17,6 +17,21 @@
 //   62-physio.js : crashInjKind, injSet
 //   63-racereal.js : cutRush
 
+// Un groupe d'attardés en montagne qui ne joue plus rien (gruppetto) : calculé une fois par pas pour tous les groupes
+function isGruppetto(sim, G) {
+  const t = sim.spec.type;
+  if (!sim.stageRace || (t !== 'montagne' && t !== 'sommet') || G.ahead || sim.dist - G.pos < 3) return false;
+  if (sim._grupT !== sim.t) {
+    sim._grupT = sim.t;
+    let fp = -1;
+    for (const H of sim.groups) if (H.riders.some(x => sim.favs.has(x.id) && !x.fin)) fp = Math.max(fp, H.pos);
+    sim._grupFavPos = fp;
+    const top = gcCached(sim.rc).arr.slice(0, 15);
+    sim._grupTop = new Set(top);
+  }
+  if (sim._grupFavPos < 0 || G.pos > sim._grupFavPos - R.grupKm) return false;
+  return !G.riders.some(x => sim.favs.has(x.id) || sim._grupTop.has(x.id));
+}
 // Physique : rythme de chaque groupe, vitesse, effort, énergie, lâchés.
 // Métabolisme d'un coureur (±15 %, tiré de son empreinte) : certains brûlent plus, mangent moins bien en course.
 export function foodMet(r) {
@@ -160,6 +175,15 @@ export function tickPhysics(sim) {
       const caps = [...capM.values()].sort((a, b) => a - b);
       L = Math.min(L, caps[Math.floor(caps.length * 0.5)] * R.sitUpPace);
     }
+    // gruppetto : en montagne, dans une course par étapes, un groupe sans favori ni homme du top 15 du général, à
+    // plus de R.grupKm derrière les favoris, ne chasse plus : il monte à l'économie, au rythme d'un coureur moyen du
+    // groupe (sinon les sprinteurs arrivaient à 13 min des meilleurs au lieu de 20 à 35) ; les délais (ci-dessous)
+    // le font accélérer s'il risque d'être éliminé
+    if (n >= 2 && G.burst <= 0 && isGruppetto(sim, G)) {
+      const caps = [...capM.values()].sort((a, b) => a - b);
+      L = Math.min(L, caps[Math.floor(caps.length * 0.5)] * R.grupPace);
+      G.grup = true;
+    } else G.grup = false;
     // délais : un groupe d'attardés qui finirait hors délais accélère (le gruppetto calcule)
     if (n >= 1 && G.burst <= 0 && cutRush(sim, G)) {
       L0 = L;
@@ -234,7 +258,16 @@ export function tickPhysics(sim) {
       }
     // effort individuel
     const ex = G.expo && sim.P.wind ? sim.P.wind : 0;
-    const d = Math.min(1, draftF(g, surf, n) + ex * 0.035);
+    // abri du groupe selon le vent dans l'axe (modèles MOPED, Trenchard) : il porte sur la part de l'air dans
+    // l'effort ; vent de face, cette part grandit et l'abri vaut plus (le peloton reste groupé), vent de dos elle
+    // diminue et il est plus dur de se cacher. Rapporté à la même vitesse sans vent : l'abri moyen calibré ne change
+    // pas, seuls les jours de vent (sur le plat et les faux plats)
+    let d0 = draftF(g, surf, n);
+    if (n >= 2 && g < 3 && G.cond && G.cond.vw && R.draftWindK) {
+      const k = aeroShare(G.speed, g, G.cond) / aeroShare(G.speed, g, { ...G.cond, vw: 0 });
+      d0 = 1 - (1 - d0) * clamp(1 + (k - 1) * R.draftWindK, 0.7, 1.3);
+    }
+    const d = Math.min(1, d0 + ex * 0.035);
     const nw = Math.max(1, ws.length);
     const big = n >= 12 && g < 3;
     // placement dans le groupe

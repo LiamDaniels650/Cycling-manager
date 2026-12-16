@@ -726,6 +726,25 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - Banc de mesures renforcé (tests/calibrate.js, docs/SOURCES.md) : favoris des classiques désignés avant la course,
+    comme dans les journaux (aptitude au parcours et forme connue, sans la forme du jour révélée en course ; l'ancienne
+    mesure reste pour information, favjour_*) ; âge médian des 20 meilleurs de la saison (25,5–29,5 ans) ; retard du
+    gruppetto en haute montagne des grands tours (12–45 min) ; part des grands tours où un homme du top 5 aux deux
+    tiers s'effondre (information : ≈ 23 % sur 60 saisons). Constats : les favoris dominent vraiment les flandriennes (≈ 90 %, réel 9/10 au
+    Tour des Flandres) et aucun réglage tactique des classiques n'y change rien (analyse de sensibilité) ; les
+    sprinteurs perdaient trop peu en montagne (13 min).
+  - Gruppetto (08c-physics-tick.js) : en montagne, dans une course par étapes, un groupe sans favori ni homme du top
+    15 du général, à plus de 1,5 km des favoris, ne chasse plus et monte à l'économie (R.grupPace) ; les délais le
+    font accélérer s'il risque l'élimination. Sprinteurs : 13 → 20 min de retard en haute montagne, aucun hors délais.
+  - Relais devant (satellite) : l'équipier grimpeur qu'une équipe de grand tour place dans l'échappée pour son leader
+    ne la prenait jamais (peu baroudeur, il renonçait vite) ni ne servait ; il insiste maintenant comme le chasseur du
+    maillot à pois (jonction au pied des montées), sur les arrivées au sommet aussi, pour un leader jusqu'à la 8e
+    place, et se relève dès que le groupe de son leader revient à moins de 2 min 30 (attaque ou non).
+  - Altitude : un coureur né en altitude (Colombie) perd un tiers de moins au-dessus de 1 500 m (R.altNative) ; le
+    reste existait (−7 % par 1 000 m, moitié moins après un stage en altitude, pour toutes les équipes).
+  - Abri selon le vent dans l'axe (MOPED, Trenchard ; aeroShare) : l'abri porte sur la part de l'air dans l'effort,
+    rapportée à la même vitesse sans vent. Vent de face de 4 m/s, les abrités fournissent 68 % de l'effort de tête ;
+    vent de dos, 74 % (70 % sans vent) : le peloton reste groupé face au vent, se sélectionne vent de dos.
   - La une du lendemain (83-une.js, Une.jsx) : après chaque grande course (grands tours, grandes classiques de
     catégorie 1) et chaque victoire de votre équipe, un journal (L'Écho du Peloton, Vélo Matin, La Gazette des Cols,
     Le Braquet) fait sa une : manchette, sur-titre, titre en capitales selon la course (sacre de votre coureur,

@@ -326,9 +326,9 @@ export function autoOrders(teamId, spec, rc) {
   // relais devant : en Grand Tour, une équipe dont le leader joue le podium place un équipier grimpeur dans
   // l'échappée d'une étape de montagne, pour l'aider plus loin si le leader attaque
   let sat = null;
-  if (stageRace && rc.specs.length > 15 && t === 'montagne' && leader && rc.si > 0) {
+  if (stageRace && rc.specs.length > 15 && (t === 'montagne' || t === 'sommet') && leader && rc.si > 0) {
     const gs = gcSituation(rc, leader.id);
-    if (gs.alive && gs.rank <= 5 && !breakers.length) {
+    if (gs.alive && gs.rank <= 8 && !breakers.length) {
       sat = others.filter(r => r.s.mon >= 72).sort((a, b) => b.s.mon - a.s.mon)[0] || null;
       if (sat) others = others.filter(r => r !== sat);
     }

@@ -38,8 +38,10 @@ export function capRaw(x, g, surf) {
   const dur = kjkg > 25 ? 1 - (kjkg - 25) * 0.0013 * clamp(1.9 - r.s.end / 50, 0.2, 1) : 1;
   if (x.wet && g <= -2.5) return ((r.s.des || 68) * 0.85 + r.s.pla * 0.15) * f * e * fat;
   const mor = r.trait === 'fragile' ? 0.97 + (0.06 * r.moral) / 100 : 1;
-  // altitude : environ -7 % par 1 000 m au-dessus de 1 500 m, moitié moins pour un coureur acclimaté (stage en altitude)
-  const altF = x.alt > 1500 ? 1 - ((x.alt - 1500) / 1000) * 0.07 * (r.altBoost > 0 ? 0.5 : 1) : 1;
+  // altitude : environ -7 % par 1 000 m au-dessus de 1 500 m, moitié moins pour un coureur acclimaté (stage en altitude),
+  // un tiers de moins pour un coureur né en altitude (Andes : R.altNative)
+  const altF =
+    x.alt > 1500 ? 1 - ((x.alt - 1500) / 1000) * 0.07 * (r.altBoost > 0 ? 0.5 : r.nat === 'COL' ? R.altNative : 1) : 1;
   // poids de forme : chaque kilo au-dessus du poids de course coûte en montée (≈ 1,3 % par kilo dans les fortes pentes)
   const kgX = r.kgOpt != null && g >= 3 ? r.kg - r.kgOpt : 0;
   const kgF = kgX > 0 ? 1 - kgX * R.kgClimb * clamp((g - 2) / 4, 0, 1) : 1;
@@ -75,6 +77,17 @@ function powerAt(v, g, crr, cda, rho, vw) {
     th = Math.atan(g / 100),
     va = ms + vw;
   return (PHY.m * 9.81 * (Math.sin(th) + crr * Math.cos(th)) * ms + 0.5 * rho * cda * va * Math.abs(va) * ms) / PHY.eta;
+}
+// Part de l'air dans l'effort d'un coureur seul à la vitesse v (km/h), sur la pente g, dans les conditions c
+// (densité de l'air, roulement, vent de face en m/s) : c'est sur cette part que porte l'abri d'un groupe.
+export function aeroShare(v, g, c) {
+  const ms = v / 3.6,
+    va = ms + (c.vw || 0);
+  const aero = Math.max(0, 0.5 * c.rho * PHY.cda * va * Math.abs(va) * ms);
+  const th = Math.atan(g / 100);
+  const rest = PHY.m * 9.81 * (Math.sin(th) + c.crr * Math.cos(th)) * ms;
+  const tot = aero + rest;
+  return tot > 1 ? clamp(aero / tot, 0, 1) : 1;
 }
 // Vitesse (km/h) obtenue avec une puissance P dans ces conditions (méthode de Newton).
 function speedFor(P, g, crr, cda, rho, vw) {

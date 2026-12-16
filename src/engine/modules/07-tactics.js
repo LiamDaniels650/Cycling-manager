@@ -395,13 +395,9 @@ export function dsBrain(sim, T) {
     if (x.sat && x.radio === 'wait' && ldr && x.g === ldr.g) x.radio = null; // rentré : il roule pour son leader
     if (!x.sat || x.radio === 'wait' || !ldr || ldr.fin || ldr.g === x.g) continue;
     const kmL = sim.dist - x.g.pos;
-    if (
-      ldr.g.pos < x.g.pos &&
-      ldr.g.pos > sim.pel.pos - 0.01 &&
-      gapSec(x.g, ldr.g) < 75 &&
-      kmL < 50 &&
-      ldr.g !== sim.pel
-    ) {
+    // (dès que le groupe de son leader, qu'il ait attaqué ou non, revient à moins de R.satWait : il se relève pour
+    // l'attendre puis mener pour lui, comme un équipier d'un grand tour placé devant pour cela)
+    if (ldr.g.pos < x.g.pos && x.g !== sim.pel && gapSec(x.g, ldr.g) < R.satWait && kmL < 70) {
       x.radio = 'wait';
       x.order = 'protect';
       log(sim, `🤖 DS : ${riderName(x.r)}, relève-toi, ${riderName(ldr.r)} arrive : tu roules pour lui !`, 'me');

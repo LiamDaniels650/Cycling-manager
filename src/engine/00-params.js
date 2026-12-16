@@ -123,6 +123,11 @@ const R = {
   splitCost: 4, // … ce que coûte de boucher le trou (points de réserve anaérobie)
   ttWetCrr: 0.0056, // chrono : roulement d'une chaussée mouillée (au-delà de 0,0055, descentes prudentes)
   ttDayP: 0.33, // chrono : part des journées où les conditions changent pendant que les coureurs se succèdent
+  grupKm: 1.5, // gruppetto : groupe d'attardés à plus de tant de km derrière les favoris, en montagne…
+  grupPace: 0.72, // … qui monte au rythme du coureur médian du groupe (part de sa capacité)
+  altNative: 0.65, // altitude : perte de puissance d'un coureur né en altitude (part de celle d'un coureur de plaine)
+  satWait: 150, // relais devant (satellite) : il attend son leader revenu à moins de tant de secondes
+  draftWindK: 1, // abri selon le vent dans l'axe : 1 = effet physique entier (part de l'air dans l'effort), 0 = sans
   hesitMin: 5, // … pendant tant de minutes de course
   chaseAhead: 2, // … une équipe en avance sur cet objectif (vitesse de reprise > 1,4 × nécessaire) lève le pied
   chaseBehind: 0.85, // … en retard (< 0,7 × nécessaire), elle accélère et engage un rouleur de plus

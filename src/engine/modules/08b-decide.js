@@ -114,7 +114,9 @@ export function decideRider(sim, x, ctx) {
     const front = sim.groups[0];
     // le chasseur du maillot de la montagne veut absolument être de l'échappée : il compte sur ses jambes de grimpeur
     // et part en contre tant que l'échappée n'a pas plus de deux minutes (au pied d'une montée, il fait la jonction)
-    const hunt = sim.stageRace && sim.rc.komHunt && sim.rc.komHunt[x.team.id] === x.id;
+    // (le relais placé devant pour son leader, « satellite », insiste de la même façon : sinon ce grimpeur, peu
+    // baroudeur, ne prenait jamais l'échappée et ne servait à rien)
+    const hunt = (sim.stageRace && sim.rc.komHunt && sim.rc.komHunt[x.team.id] === x.id) || !!x.sat;
     const est =
       front !== pel &&
       (sim.brkState === 'gone' || front.riders.length >= sim.brkTarget) &&

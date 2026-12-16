@@ -28,13 +28,16 @@ grandeur connu du milieu, sans chiffre publié retrouvé).
 | solo_flandres_1j | 50–85 % | sourcée (palmarès) | classiques à monts : Tour des Flandres gagné seul 7 fois sur 10 (2016-2025, 12 s à 1 min d'avance), Strade Bianche ≈ 9/10, E3 ≈ 7/10, Omloop ≈ 5/10 |
 | solo_ardennes_1j | 30–65 % | sourcée (palmarès) | Liège-Bastogne-Liège seul 6 fois sur 10 (2016-2025), Amstel ≈ 3/10 |
 | solo_paves_1j | 15–50 % | sourcée (palmarès) | Paris-Roubaix seul 4 fois sur 9 (2016-2025, sans 2020), Gand-Wevelgem surtout au sprint |
-| favori_flandres_1j, favori_paves_1j, favori_ardennes_1j | 60–95 %, 60–95 %, 50–90 % | sourcée (palmarès) | 2016-2025 : Tour des Flandres gagné par un favori 9 fois sur 10 (seul Bettiol 2019 en outsider), Paris-Roubaix 8 fois sur 9 (Hayman 2016, échappée matinale), Liège 8 fois sur 10 (Poels, Jungels en outsiders), Amstel ≈ 6/9. Le jeu désigne les 10 favoris d'après l'aptitude au final du parcours et la forme du jour |
+| favori_flandres_1j, favori_paves_1j, favori_ardennes_1j | 60–95 %, 60–95 %, 50–90 % | sourcée (palmarès) | 2016-2025 : Tour des Flandres gagné par un favori 9 fois sur 10 (seul Bettiol 2019 en outsider), Paris-Roubaix 8 fois sur 9 (Hayman 2016, échappée matinale), Liège 8 fois sur 10 (Poels, Jungels en outsiders), Amstel ≈ 6/9. Le jeu désigne les 10 favoris avant la course, comme les journaux : d'après l'aptitude au final du parcours et la forme connue (sans la forme du jour, révélée en course). Mesure d'information : favjour_* (favoris désignés avec la forme du jour) |
 | sprint_meilleur | 30–60 % | estimée | sprints massifs des Grands Tours 2023-2025 : le sprinteur dominant gagne 3 à 4 sprints sur 7 à 9 (Philipsen 2023, Girmay/Philipsen 2024, Milan/Merlier Giro 2024) |
 | GT_abandons / arrivées | | | voir plus haut |
 | GT_porteurs_maillot | 2–8 | sourcée (palmarès) | Tour 2019-2024 : 5 (2019), 5 (2020), 3 (2021), 4 (2022), 3 à 4 (2023-2024) porteurs du maillot jaune ; Giro et Vuelta en comptent souvent davantage (jusqu'à 6-7) |
 | GT_equipes_etapes | 7–15 | sourcée (palmarès), à l'échelle du jeu | Tour 2019-2024 : 10 à 14 équipes différentes gagnent au moins une étape (sur 22 équipes ; le jeu en aligne 18) |
 | ecart_max_echap_plat_min | 1,5–7 min | estimée | étapes de plaine des Grands Tours : l'échappée matinale plafonne le plus souvent entre 3 et 5 min, le peloton la tenant « en laisse » |
 | reprise_echap_plat_km | 2–20 km | estimée | reprise de l'échappée sur les étapes de sprint : le plus souvent entre 5 et 15 km de l'arrivée |
+| age_top20_saison | 25,5–29,5 ans | estimée (classements) | âge médian des 20 premiers du classement UCI individuel 2019-2025 : environ 26 à 28 ans (pic de carrière des coureurs complets) ; le jeu prend les 20 coureurs qui ont marqué le plus de points dans la saison |
+| GT_sprinteur_montagne_min | 12–45 min | estimée | retard du gruppetto (où roulent les sprinteurs) sur les étapes de haute montagne des Grands Tours : le plus souvent 15 à 40 min, dans les délais |
+| GT_effondrement_part | (information) | — | part des Grands Tours où un des 5 premiers du général aux deux tiers de la course finit hors du top 10 (abandon compris) : Tour 2019 (Pinot) et 2020 (Bernal) en sont des exemples ; trop peu de cas sourcés pour une fourchette |
 
 Sources principales : Frontier Economics, *The Tour de France: breaking down the breakaway* ; BikeRadar et
 Domestique (vitesses moyennes du Tour) ; Velo, Rouleur, FasCat (estimations de puissance) ; ProCyclingStats

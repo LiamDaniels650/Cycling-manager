@@ -1261,6 +1261,27 @@ check(
     'une : articles des noms de course'
   );
 }
+// ---- Physique : abri selon le vent dans l'axe ; altitude moins pénible pour un coureur né en altitude ----
+{
+  const c = { rho: 1.2, crr: PHY.crr, vw: 0 };
+  const face = aeroShare(45, 0, { ...c, vw: 3 }),
+    dos = aeroShare(45, 0, { ...c, vw: -3 }),
+    nul = aeroShare(45, 0, c);
+  check(
+    face > nul && dos < nul && aeroShare(20, 8, c) < 0.4,
+    'abri : la part de l’air grandit vent de face, diminue vent de dos et en montée'
+  );
+  newGame('Alt', 44);
+  const base = Object.values(S.riders).find(r => r.team != null && !r.altBoost);
+  const mk = nat => ({ r: { ...base, nat, altBoost: 0, s: base.s }, dayForm: 80, energy: 90, alt: 2500, st: {} });
+  const fr = capRaw(mk('FRA'), 7, 0),
+    co = capRaw(mk('COL'), 7, 0),
+    bas = capRaw({ ...mk('FRA'), alt: 800 }, 7, 0);
+  check(
+    co > fr && bas > co,
+    `altitude : à 2 500 m, un Colombien perd ${((1 - co / bas) * 100).toFixed(1)} %, un Français ${((1 - fr / bas) * 100).toFixed(1)} %`
+  );
+}
 {
   newGame('C', 35);
   check(typeof coalitionStart === 'function' && styleMul(S.teams[1], 'att') > 0, 'coalitions : en place');

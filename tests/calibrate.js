@@ -53,6 +53,8 @@ const REAL = {
   jours_course_p90: [60, 90],
   jours_course_max: [78, 95], // ProCyclingStats : 85 à 89 jours pour les plus chargés (2024, 2026)
   saison_victoires_n1: [10, 28],
+  age_top20_saison: [25.5, 29.5], // classement UCI 2019-2025 : âge médian des 20 premiers ≈ 26 à 28 ans
+  GT_sprinteur_montagne_min: [12, 45], // gruppetto des étapes de haute montagne : 15 à 40 min (délais compris)
   hors_delais: [0, 1],
   kom_vainqueur_top10_gc: [0.2, 0.55], // Grands Tours 2019-2025 : 5 sur 21 (Tour 4/7, Giro 1/7, Vuelta 0/7)
   // part des classiques gagnées en solitaire (au moins 5 s d'avance sur le 2e), 2016-2025 : docs/SOURCES.md
@@ -117,6 +119,16 @@ function debugFinish(sim, spec, res, brk) {
 
 function runRoadStage(rc, spec, cal) {
   const sim = newStageSim(rc);
+  // favoris d'avant-course, comme les désignent les journaux : les 10 meilleurs sur ce parcours d'après leur forme
+  // connue (r.forme), sans la forme du jour, qui n'est révélée qu'en course (sim.favs l'inclut)
+  const pre = courseScorer(sim.P);
+  const preFavs = new Set(
+    sim.runners
+      .map(x => [x.id, pre({ r: x.r, dayForm: x.r.forme })])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(a => a[0])
+  );
   let half = null,
     brk = 0,
     brkOnly = 0,
@@ -160,7 +172,7 @@ function runRoadStage(rc, spec, cal) {
       else if (brkSeen && !sim.finish.length) caughtKm = Math.round(spec.dist - P.pos);
     }
   }
-  return { sim, half, brk, brkOnly, caughtKm, ech };
+  return { sim, half, brk, brkOnly, caughtKm, ech, preFavs };
 }
 
 function measureStage(rc, spec, cal, out) {
@@ -203,8 +215,10 @@ function measureStage(rc, spec, cal, out) {
     }
     if (one === '1j' && (ty === 'flandres' || ty === 'ardennes' || ty === 'paves')) {
       add('solo_' + ty + '_1j', res[1].gap >= 5 ? 1 : 0);
-      // vainqueur parmi les 10 favoris d'avant-course (meilleurs sur le terrain du jour, forme comprise)
-      add('favori_' + ty + '_1j', out.sim.favs.has(res[0].id) ? 1 : 0);
+      // vainqueur parmi les 10 favoris d'avant-course (meilleurs sur ce parcours d'après leur forme connue, sans la
+      // forme du jour) ; pour information, la même mesure avec les favoris « du jour » (forme du jour comprise)
+      add('favori_' + ty + '_1j', out.preFavs.has(res[0].id) ? 1 : 0);
+      add('favjour_' + ty + '_1j', out.sim.favs.has(res[0].id) ? 1 : 0);
     }
     // sprint massif (20 coureurs ou plus dans le même temps) : le meilleur sprinteur présent gagne-t-il ?
     const bunch = res.filter(e => e.gap < 1);
@@ -214,6 +228,11 @@ function measureStage(rc, spec, cal, out) {
     }
     if (out.brkOnly && ty === 'plat') add('taille_echap_plat', out.brkOnly);
     if (out.brk && ty === 'montagne' && cal.cat === 0) add('taille_echap_montagne_GT', out.brk);
+    // grand tour, haute montagne : retard du meilleur sprinteur arrivé (le gruppetto), en minutes
+    if ((ty === 'montagne' || ty === 'sommet') && cal.cat === 0) {
+      const spr = res.filter(e => S.riders[e.id].arch === 'sprinteur').sort((a, b) => a.gap - b.gap)[0];
+      if (spr) add('GT_sprinteur_montagne_min', spr.gap / 60);
+    }
     if (DBG === ty) debugFinish(out.sim, spec, res, brk);
   }
 }
@@ -253,11 +272,14 @@ function runSeed(seed) {
     const leaders = new Set(),
       winTeams = new Set();
     let bonks = 0;
+    let top5at2_3 = null;
     while (!rc.done) {
       const spec = rc.specs[rc.si];
       Object.assign(rc.orders, autoOrders(0, spec, rc));
       const out = isITT(spec) || isTTT(spec) ? (runStageAuto(rc), {}) : runRoadStage(rc, spec, cal);
       measureStage(rc, spec, cal, out);
+      if (cal.cat === 0 && !top5at2_3 && rc.si >= Math.round((rc.specs.length * 2) / 3))
+        top5at2_3 = gcList(rc).slice(0, 5);
       if (out.sim) for (const x of out.sim.runners) bonks += x.bonks || 0;
       const st = rc.stageRes[rc.stageRes.length - 1];
       if (rc.specs.length > 1) {
@@ -268,6 +290,11 @@ function runSeed(seed) {
       totD += spec.dist;
     }
     if (rc.specs.length > 1) measureStageRace(rc, cal, startN, totD, totT);
+    // grand tour : parmi les 5 premiers du général aux deux tiers de la course, combien finissent hors du top 10
+    if (cal.cat === 0 && top5at2_3) {
+      const fin = gcList(rc);
+      add('GT_effondrement_part', top5at2_3.some(id => fin.indexOf(id) < 0 || fin.indexOf(id) >= 10) ? 1 : 0);
+    }
     if (cal.cat === 0) {
       add('GT_porteurs_maillot', leaders.size);
       add('GT_equipes_etapes', winTeams.size);
@@ -279,6 +306,14 @@ function runSeed(seed) {
     .map(r => r.stats.wins)
     .sort((a, b) => b - a);
   add('saison_victoires_n1', wins[0]);
+  // âge médian des 20 coureurs qui ont marqué le plus de points dans la saison
+  const top20 = Object.values(S.riders)
+    .filter(r => r.team !== null && !r.retired)
+    .sort((a, b) => (b.stats.pts || 0) - (a.stats.pts || 0))
+    .slice(0, 20)
+    .map(r => r.age)
+    .sort((a, b) => a - b);
+  add('age_top20_saison', (top20[9] + top20[10]) / 2);
   add('saison_victoires_n5', wins[4]);
   add('saison_vainqueurs_distincts', wins.filter(w => w > 0).length);
   const days = Object.values(S.riders)
@@ -327,6 +362,8 @@ async function runList(seeds) {
 // Valeur comparée au réel : la moyenne pour un taux (échappées, victoires en solitaire…), sinon la médiane.
 const isRate = k =>
   k.startsWith('echap_') ||
+  k.startsWith('favjour_') ||
+  k === 'GT_effondrement_part' ||
   k.startsWith('bordure_') ||
   k.startsWith('solo_') ||
   k.startsWith('favori_') ||
