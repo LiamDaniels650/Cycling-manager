@@ -303,7 +303,16 @@ export function replayOf(st) {
     // vitesse du premier (m/s entre deux images du rejeu → km/h)
     const jL = d.indexOf(Math.min(...d));
     const vL = i < endI ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / dt) * 3.6 : 0;
-    return { tr, km: d.map(v => RM.end - v / 1000), t: kk * dt, done: kk >= endI, name: RM.name, kind: RM.kind, v: vL };
+    return {
+      tr,
+      dm: d,
+      km: d.map(v => RM.end - v / 1000),
+      t: kk * dt,
+      done: kk >= endI,
+      name: RM.name,
+      kind: RM.kind,
+      v: vL,
+    };
   }
   return null;
 }
@@ -1638,17 +1647,29 @@ export function Sprint3D({ sim, tr, line }) {
       last = performance.now(),
       hold = 0,
       raf = 0;
+    // (après l'arrivée, deux ralentis des 90 derniers mètres sous d'autres angles : vue du ciel, dans la roue)
+    const again = Math.max(
+      start,
+      tr.frames.findIndex(f => Math.min(...f) <= 90)
+    );
+    let pass = 0;
     const loop = now => {
       // (l'heure donnée par le navigateur à l'image peut précéder la précédente mesure : jamais de temps négatif)
       const dts = clamp((now - last) / 1000, 0, 0.1);
       last = now;
       const lead = Math.min(...tr.frames[clamp(Math.floor(k), 0, end)]);
-      const slow = lead < 35;
-      k = Math.min(end, k + (dts * SPEED * (slow ? 0.2 : 1)) / dt);
+      const slow = pass > 0 || lead < 35;
+      k = Math.min(end, k + (dts * SPEED * (pass ? 0.4 : slow ? 0.2 : 1)) / dt);
       if (k >= end) hold += dts;
+      if (hold >= 1.2 && pass < 2 && again < end) {
+        pass++;
+        k = again;
+        hold = 0;
+      }
       st.sprint.k = k;
       st.sprint.slow = slow;
-      st.sprint.shot = slow ? 'ligne' : 'front';
+      st.sprint.pass = pass;
+      st.sprint.shot = pass === 1 ? 'dessus' : pass === 2 ? 'dos' : slow ? 'ligne' : 'front';
       try {
         r.draw(sim, 'tete', st, ov.current);
       } catch (e) {
@@ -1721,8 +1742,16 @@ export function Reel3D({ clips, outro, label }) {
   const [ci, setCi] = useState(0);
   const [ok, setOk] = useState(true);
   const [end, setEnd] = useState(false);
+  const [showT, setShowT] = useState(true);
   const clip = clips[ci];
   const r3 = useRef(null);
+  // (titre de chaque séquence : 3 s, puis il laisse voir l'action, l'arrivée surtout)
+  useEffect(() => {
+    if (!on) return undefined;
+    setShowT(true);
+    const h = setTimeout(() => setShowT(false), 3000);
+    return () => clearTimeout(h);
+  }, [on, ci]);
   // une seule vue 3D pour tout le résumé (recréer un contexte WebGL sur la même surface échoue souvent)
   useEffect(() => {
     if (!on) return undefined;
@@ -1807,7 +1836,7 @@ export function Reel3D({ clips, outro, label }) {
       <canvas ref={gl} className="block h-64 w-full sm:h-80" aria-hidden="true" />
       <canvas ref={ov} className="absolute inset-0 h-full w-full" role="img" aria-label={label.replace('’', "'")} />
       {/* titre de la séquence (il s'efface après quelques secondes) */}
-      {!end && clip ? (
+      {!end && clip && showT ? (
         <div key={ci} className="pointer-events-none absolute inset-x-0 top-[4.25rem] flex justify-center">
           <div className="animate-[toastIn_.35s_ease-out] rounded-lg bg-slate-950/75 px-3 py-1.5 text-center backdrop-blur">
             <div className="font-display text-base font-bold text-slate-50">{clip.title}</div>

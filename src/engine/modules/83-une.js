@@ -42,8 +42,8 @@ function gapTxt(sec) {
     s = Math.round(sec % 60);
   return s ? `${m} min ${String(s).padStart(2, '0')}` : `${m} minute${m > 1 ? 's' : ''}`;
 }
-// Une grande course : un grand tour (catégorie reine) ou une grande classique d'un jour (catégorie 1)
-export function bigRace(rc) {
+// Course qui fait la une (≠ bigRace de 73-mental.js, les grands rendez-vous) : un grand tour (catégorie reine) ou une grande classique d'un jour (catégorie 1)
+export function uneRace(rc) {
   return rc.cat === 0 || (rc.cat === 1 && rc.specs.length === 1);
 }
 export function uneMake(rc, gcl) {
@@ -51,7 +51,7 @@ export function uneMake(rc, gcl) {
   const w = S.riders[gcl[0]];
   if (!w) return;
   const mine = w.team === 0;
-  if (!(bigRace(rc) || mine)) return;
+  if (!(uneRace(rc) || mine)) return;
   const multi = rc.specs.length > 1;
   const T = teamById(w.team);
   const last = rc.stageRes[rc.stageRes.length - 1];

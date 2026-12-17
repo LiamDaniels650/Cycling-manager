@@ -726,6 +726,17 @@ node tools/replay.js signalement.json # rejoue l'étape d'un signalement du joue
     nom de l'équipe ; maillot jaune « LEADER ») lue par instance ; lunettes de soleil. Route mouillée (pluie, qualité
     moyenne ou haute) : chaussée brillante et en partie transparente, reflet du ciel et des coureurs retournés
     sous la chaussée ; gerbes d'eau derrière les roues.
+  - 3D plus vivante. Coureurs : danseuse, sprint en balancement, lâchés qui peinent (buste bas, cadence lourde),
+    vainqueur bras levés sur la ligne ; dossards numérotés par équipe (11 à 19, 21 à 29…) dans le dos. Montagne :
+    sommets enneigés à l'horizon (neige plus basse par temps froid), sapins à deux étages, foule qui déborde sur la
+    route près des sommets et s'écarte au passage des coureurs, fumigènes colorés dans les derniers hectomètres.
+    Lumière : halo doux autour du soleil, voile de lumière face au soleil en qualité haute, brume dans les vallées,
+    poussière derrière les coureurs sur les pavés secs. Réalisation : plan « dans le peloton » (moto au milieu d'un
+    gros peloton, aussi au choix du bouton Plan), plan depuis le sommet d'un grand col sur les derniers lacets, et deux
+    ralentis de l'arrivée après le sprint (vue du ciel, dans la roue). Film de l'étape : le titre de la séquence
+    s'efface après 3 s.
+  - Correction : la une du journal définissait une fonction au même nom qu'une autre (grands rendez-vous, mental),
+    qui la remplaçait ; la fraîcheur avant les grandes courses retrouve son calcul d'origine.
   - Banc de mesures renforcé (tests/calibrate.js, docs/SOURCES.md) : favoris des classiques désignés avant la course,
     comme dans les journaux (aptitude au parcours et forme connue, sans la forme du jour révélée en course ; l'ancienne
     mesure reste pour information, favjour_*) ; âge médian des 20 meilleurs de la saison (25,5–29,5 ans) ; retard du

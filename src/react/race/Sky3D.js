@@ -271,6 +271,14 @@ function riderGeos(lod = 2) {
   // lunettes de soleil, sous le casque
   const glasses = new BoxGeometry(0.05, 0.045, 0.21);
   glasses.translate(SHO[0] + 0.21, SHO[1] + 0.14, 0);
+  // dossard : au bas du dos, à plat sur le maillot (le texte se lit de derrière)
+  const bib = new PlaneGeometry(0.15, 0.1);
+  {
+    const ax = new Vector3(SHO[0] - HIP[0] - 0.02, SHO[1] - HIP[1] - 0.04, 0).normalize();
+    const nrm = new Vector3(-ax.y, ax.x, 0);
+    const o = new Vector3(HIP[0] + 0.02, HIP[1] + 0.04, 0).addScaledVector(ax, 0.3).addScaledVector(nrm, 0.153);
+    bib.applyMatrix4(new Matrix4().makeBasis(new Vector3(0, 0, 1), ax, nrm).setPosition(o));
+  }
   const shadow = new CircleGeometry(0.5, 14);
   shadow.rotateX(-Math.PI / 2);
   shadow.scale(1.9, 1, 0.75);
@@ -291,6 +299,7 @@ function riderGeos(lod = 2) {
     shin: limb(0.055, 0.04),
     shoe,
     glasses,
+    bib,
     shadow,
     ring,
   };
@@ -389,6 +398,69 @@ function jerseyMat() {
   };
   m.customProgramCacheKey = () => 'maillot';
   return m;
+}
+// Planche des dossards : 200 numéros (20 × 10 cases), lue par instance comme les maillots (attribut aBib)
+const BIB = { cv: null, tex: null };
+const BIB_C = 20,
+  BIB_R = 10;
+function bibTex() {
+  if (BIB.tex) return BIB.tex;
+  const W = 64,
+    H = 40;
+  const cv = document.createElement('canvas');
+  cv.width = BIB_C * W;
+  cv.height = BIB_R * H;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#f8fafc';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#111827';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `800 ${H * 0.72}px "Barlow Semi Condensed", sans-serif`;
+  for (let i = 0; i < BIB_C * BIB_R; i++) {
+    const cx = (i % BIB_C) * W,
+      cy = Math.floor(i / BIB_C) * H;
+    c.strokeStyle = '#cbd5e1';
+    c.strokeRect(cx + 1.5, cy + 1.5, W - 3, H - 3);
+    c.fillText(String(i + 1), cx + W / 2, cy + H / 2 + 1);
+  }
+  BIB.cv = cv;
+  BIB.tex = new CanvasTexture(cv);
+  BIB.tex.colorSpace = SRGBColorSpace;
+  BIB.tex.anisotropy = 4;
+  return BIB.tex;
+}
+function bibMat() {
+  const m = new MeshLambertMaterial({ map: bibTex() });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aBib;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv * vec2(${(1 / BIB_C).toFixed(4)}, ${(1 / BIB_R).toFixed(4)}) + aBib;\n#endif`
+      );
+  };
+  m.customProgramCacheKey = () => 'dossard';
+  return m;
+}
+// Numéro de dossard : par équipe et ordre de sélection (11 à 19, 21 à 29…), comme sur une course ; ailleurs (film de
+// la saison), tiré du numéro du coureur
+// (table des numéros gardée hors de la course : la course fait partie de la sauvegarde)
+const BIBS = new WeakMap();
+function bibNum(sim, x) {
+  if (!x || x.id == null || x.id < 0) return 1;
+  const rc = sim.rc;
+  if (rc && rc.sel) {
+    let m = BIBS.get(rc);
+    if (!m) {
+      m = new Map();
+      S.teams.forEach((T, ti) => (rc.sel[T.id] || []).forEach((id, k) => m.set(id, (ti + 1) * 10 + k + 1)));
+      BIBS.set(rc, m);
+    }
+    const b = m.get(x.id);
+    if (b) return Math.min(200, b);
+  }
+  return (x.id % 199) + 1;
 }
 function kitOf(team, yel) {
   const key = (team && (team.short || team.name)) || '?';
@@ -556,6 +628,7 @@ export const SHOTS = [
   ['moto', '🏍️ Moto'],
   ['cote', '🎥 Bord de route'],
   ['large', '🚁 Plan large'],
+  ['peloton', '🏍️ Dans le peloton'],
 ];
 // Le réalisateur : un plan dure 7 à 14 s ; la moto sur une attaque, la caméra fixe au sommet d'un col, la moto
 // devant le groupe dans le dernier kilomètre ; sinon une alternance (hélico, bord de route, plan large, moto ;
@@ -569,6 +642,7 @@ function pickShot(sim, st, G0, fKm, rep, now, gr) {
   if (att && st.shot !== 'moto') st.shotUntil = 0;
   if (st.shot && now < st.shotUntil && st.shotG === G0) return st.shot;
   const top = (sim.klimbs || []).find(cl => cl.end - fKm > 0.04 && cl.end - fKm < 0.4);
+  const top2 = (sim.klimbs || []).find(cl => cl.end - fKm > 0.45 && cl.end - fKm < 0.9 && ['HC', '1', '2'].includes(cl.cat));
   const toFin = sim.dist - fKm;
   let pick,
     dur = 9000;
@@ -579,16 +653,28 @@ function pickShot(sim, st, G0, fKm, rep, now, gr) {
     pick = 'fixe';
     dur = 15000;
     st.fixKm = top.end;
+  } else if (top2 && st.somKm !== top2.end) {
+    // (avant la caméra fixe : le plan d'en haut, depuis le sommet, sur les derniers lacets)
+    pick = 'sommet';
+    dur = 8000;
+    st.somKm = top2.end;
   } else if (toFin < 3) {
     // (final : l'hélicoptère pour voir les trains se placer, la moto pour voir les sprinteurs de face)
     pick = st.shot === 'helico' ? 'moto' : 'helico';
     dur = pick === 'moto' ? 7000 : 11000;
   } else {
     // (surtout l'hélicoptère, qui montre tout le groupe ; de temps en temps un plan rapproché, court)
-    const seq = Math.abs(gr) >= 0.05 ? ['helico', 'helico', 'moto'] : ['helico', 'large', 'helico', 'cote'];
+    // (au cœur d'un gros peloton, la moto se glisse parfois entre les coureurs)
+    const big = G0.riders && G0.riders.length >= 20;
+    const seq =
+      Math.abs(gr) >= 0.05
+        ? ['helico', 'helico', 'moto']
+        : big
+          ? ['helico', 'large', 'helico', 'peloton', 'helico', 'cote']
+          : ['helico', 'large', 'helico', 'cote'];
     st.shotN = (st.shotN || 0) + 1;
     pick = seq[(st.shotN - 1) % seq.length];
-    dur = pick === 'helico' ? 20000 : pick === 'large' ? 10000 : 6000;
+    dur = pick === 'helico' ? 20000 : pick === 'large' ? 10000 : pick === 'peloton' ? 7000 : 6000;
   }
   st.shot = pick;
   st.shotUntil = now + dur;
@@ -625,6 +711,7 @@ function sprintRep(st, sim) {
   const v = i < end ? ((tr.frames[i][jL] - tr.frames[i + 1][jL]) / (tr.dt || 1)) * 3.6 : 0;
   return {
     tr: S0.tr2,
+    dm: d, // (mètres jusqu'à la fin du rejeu : la ligne, pour un sprint)
     km: d.map(x => (S0.end || sim.dist) - x / 1000),
     t: k * (tr.dt || 1),
     done: k >= end,
@@ -636,6 +723,21 @@ function sprintRep(st, sim) {
 }
 
 // ---------- la vue ----------
+// Dégradé rond, blanc au centre et transparent au bord (halo du soleil, brume, fumée, poussière)
+function softTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 64, 64);
+  const tx = new CanvasTexture(c);
+  tx.colorSpace = SRGBColorSpace;
+  return tx;
+}
 // Niveaux de qualité : finesse de l'image (pixels, lissage des bords), détail des coureurs, densité du décor,
 // cadence. « basse » pour les appareils modestes (30 images/s), « haute » pour un ordinateur.
 export const QUAL = {
@@ -736,12 +838,32 @@ export function createSky3D(canvas, quality = 'haute') {
     new CircleGeometry(70, 28),
     new MeshBasicMaterial({ color: '#fff6dc', fog: false, depthWrite: false, toneMapped: false })
   );
+  // (halo : dégradé doux autour du soleil ; en qualité haute, un voile plus large quand on filme face au soleil)
+  const SOFT = softTex();
   const sunHalo = new Mesh(
-    new CircleGeometry(260, 28),
-    new MeshBasicMaterial({ color: '#fff0c8', fog: false, depthWrite: false, transparent: true, opacity: 0.22 })
+    new PlaneGeometry(900, 900),
+    new MeshBasicMaterial({ map: SOFT, color: '#fff0c8', fog: false, depthWrite: false, transparent: true, opacity: 0.5 })
   );
-  sunDisc.renderOrder = sunHalo.renderOrder = -9;
-  scene.add(sunHalo, sunDisc);
+  const sunGlare = new Mesh(
+    new PlaneGeometry(3400, 3400),
+    new MeshBasicMaterial({ map: SOFT, color: '#fff3d6', fog: false, depthWrite: false, transparent: true, opacity: 0 })
+  );
+  sunGlare.visible = QL.name === 'haute';
+  sunDisc.renderOrder = sunHalo.renderOrder = sunGlare.renderOrder = -9;
+  scene.add(sunGlare, sunHalo, sunDisc);
+  // brume de vallée (montagne) : nappes horizontales sous la route, qui ne se voient qu'au-dessus du fond des vallées
+  const mist = new Group();
+  const mistM = new MeshBasicMaterial({ map: SOFT, color: '#ffffff', depthWrite: false, transparent: true, opacity: 0.3 });
+  for (let q = 0; q < 6; q++) {
+    const pl = new Mesh(new PlaneGeometry(1, 1), mistM);
+    pl.rotation.x = -Math.PI / 2;
+    const h = dsHash('brume' + q);
+    pl.userData = { a: (q / 6) * Math.PI * 2, r: 250 + (h % 400), s: 700 + ((h >>> 4) % 600), dy: 40 + q * 14 };
+    mist.add(pl);
+  }
+  mist.visible = false;
+  mist.renderOrder = 1;
+  scene.add(mist);
   const clouds = new Group();
   scene.add(clouds);
   const cloudM = new MeshLambertMaterial({ color: '#ffffff', flatShading: true, fog: false, emissive: '#6b7480' });
@@ -776,6 +898,42 @@ export function createSky3D(canvas, quality = 'haute') {
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
+  }
+  // fumée et poussière : bouffées face à la caméra (texture douce), couleur et opacité propres à chacune
+  const PUFF_N = 160;
+  const puffs = (() => {
+    const g = new PlaneGeometry(1, 1);
+    const aA = new InstancedBufferAttribute(new Float32Array(PUFF_N), 1);
+    g.setAttribute('aA', aA);
+    const m = new MeshBasicMaterial({ map: SOFT, transparent: true, depthWrite: false });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aA;\nvarying float vA;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vA;')
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= vA;');
+    };
+    m.customProgramCacheKey = () => 'bouffee';
+    const im = new InstancedMesh(g, m, PUFF_N);
+    im.instanceColor = new InstancedBufferAttribute(new Float32Array(PUFF_N * 3), 3);
+    im.frustumCulled = false;
+    im.count = 0;
+    im.renderOrder = 2;
+    scene.add(im);
+    return { im, aA, n: 0 };
+  })();
+  const DUST = new Color('#b9a47e');
+  function puff(x, y, z, sz, col, a) {
+    if (puffs.n >= PUFF_N || a <= 0.01) return;
+    const i = puffs.n++;
+    dummy.position.set(x, y, z);
+    dummy.quaternion.copy(camera.quaternion);
+    dummy.scale.set(sz, sz, sz);
+    dummy.updateMatrix();
+    puffs.im.setMatrixAt(i, dummy.matrix);
+    puffs.im.setColorAt(i, col);
+    puffs.aA.array[i] = a;
   }
   // pluie : traits qui tombent autour de la caméra
   const rain = (() => {
@@ -828,11 +986,16 @@ export function createSky3D(canvas, quality = 'haute') {
     shin: mk(geos.shin, mat('#d9a882'), CAP * 2),
     shoe: mk(geos.shoe, mat('#f1f3f5'), CAP * 2),
     glasses: mk(geos.glasses, mat('#101418')),
+    bib: mk(geos.bib, bibMat()),
   };
   I.shadow.renderOrder = 1;
   I.ring.renderOrder = 2;
   const aTile = new InstancedBufferAttribute(new Float32Array(CAP * 2), 2);
   geos.torso.setAttribute('aTile', aTile);
+  const aBib = new InstancedBufferAttribute(new Float32Array(CAP * 2), 2);
+  geos.bib.setAttribute('aBib', aBib);
+  // (dossards : à partir de la qualité moyenne, on ne les distingue pas de loin)
+  I.bib.visible = QL.lod >= 1;
   // reflets sur route mouillée : les mêmes coureurs, retournés sous la chaussée (créés à la première pluie)
   const MIRROR = ['wheels', 'frame', 'torso', 'shorts', 'head', 'helmet', 'arm', 'fore', 'thigh', 'shin'];
   let MI = null;
@@ -1024,7 +1187,7 @@ export function createSky3D(canvas, quality = 'haute') {
   // locale (O) n'est adoptée qu'au remplacement.
   function* chunkGen(sim, c) {
     const world = new Group();
-    const res = { world, rotors: [], flags: null, fans: null };
+    const res = { world, rotors: [], flags: null, fans: null, smokes: null };
     const R3 = T.R3;
     const k0 = Math.max(0, c - CH_BACK),
       k1 = Math.min(sim.dist + 0.4, c + CH_FWD);
@@ -1154,24 +1317,35 @@ export function createSky3D(canvas, quality = 'haute') {
     // montagnes à l'horizon (étapes de montagne) : couleur déjà mêlée au ciel, hors brouillard
     if (T.mount > 0.25 && QL.horizon) {
       const mg = [];
+      // (perspective aérienne : les sommets lointains prennent la couleur de l'horizon ; neige sur les plus hauts,
+      // moins haut quand il fait froid, seulement les géants par la canicule)
+      const skyC = new Color(T.atm ? T.atm.sky : '#cfe0ec');
+      const rock = new Color('#7f97a8').lerp(skyC, 0.45),
+        snowC = new Color('#f4f7fa').lerp(skyC, 0.22);
+      const snowH = T.wx === 'chaleur' ? 1050 : T.wx === 'froid' ? 560 : 720;
       for (let q = 0; q < 26; q++) {
         const hq = dsHash(T.key + 'mt' + q + Math.floor(c / 4));
         const ang = (q / 26) * Math.PI * 2 + ((hq % 100) / 100) * 0.2;
         const r = 2200 + (hq % 1400);
         const hgt = (400 + ((hq >>> 7) % 900)) * (0.6 + T.mount * 0.6);
-        const g = new ConeGeometry(500 + ((hq >>> 3) % 500), hgt, 5 + (hq % 3), 1);
+        const g = new ConeGeometry(500 + ((hq >>> 3) % 500), hgt, 5 + (hq % 3), 4);
+        const pos = g.attributes.position,
+          ca = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) {
+          const rel = pos.getY(i) / hgt + 0.5;
+          const sn = hgt > snowH ? sstep(0.5, 0.75, rel) * clamp((hgt - snowH) / 250, 0.35, 1) : 0;
+          tmpC.copy(rock).lerp(snowC, sn);
+          ca.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+        }
+        g.setAttribute('color', new BufferAttribute(ca, 3));
         g.rotateY((hq % 360) * 0.0174);
         g.translate(Math.cos(ang) * r, hgt / 2 - 120, Math.sin(ang) * r);
         mg.push(g);
       }
       const mm = new Mesh(
         mergeGeometries(mg),
-        // (perspective aérienne : les sommets lointains prennent la couleur de l'horizon)
         new MeshLambertMaterial({
-          color: tmpC
-            .set('#7f97a8')
-            .lerp(new Color(T.atm ? T.atm.sky : '#cfe0ec'), 0.45)
-            .getStyle(),
+          vertexColors: true,
           flatShading: true,
           fog: false,
           emissive: '#3c4b57',
@@ -1353,7 +1527,8 @@ export function createSky3D(canvas, quality = 'haute') {
     // ---- arbres, maisons, public ----
     const trees = [],
       houses = [],
-      fans = [];
+      fans = [],
+      smokes = [];
     for (let a = 0; a < kms.length; a += 2) {
       const km = kms[a];
       const yAbs = R3.y[Math.round((km * 1000) / DS)] || 0;
@@ -1389,16 +1564,35 @@ export function createSky3D(canvas, quality = 'haute') {
       for (let q = 0; q < Math.floor(dens + ((dsHash('f' + km) % 10) / 10 < dens % 1 ? 1 : 0)); q++) {
         const hq = dsHash(T.key + 'fan' + Math.round(km * 1000) + q);
         const side = hq & 1 ? 1 : -1;
-        fans.push([
-          km + ((hq >>> 4) % 10) / 1000,
-          side * (halfW(km) + (toEnd < 1 ? 1.8 : 0.9) + ((hq >>> 8) % 25) / 10),
-          hq,
-        ]);
+        const dOut = side * (halfW(km) + (toEnd < 1 ? 1.8 : 0.9) + ((hq >>> 8) % 25) / 10);
+        // (près du sommet d'un col, un spectateur sur trois déborde sur la route et s'écarte au passage des coureurs)
+        if (nearTop > 0.35 && toEnd > 1 && hq % 3 === 0)
+          fans.push([
+            km + ((hq >>> 4) % 10) / 1000,
+            side * halfW(km) * (0.3 + ((hq >>> 8) % 45) / 100),
+            hq,
+            side * (halfW(km) + 0.35 + ((hq >>> 12) % 8) / 10),
+          ]);
+        else fans.push([km + ((hq >>> 4) % 10) / 1000, dOut, hq]);
+      }
+      // fumigènes colorés dans les derniers hectomètres d'un col
+      if (nearTop > 0.45 && toEnd > 1 && QL.flags) {
+        const hk = dsHash(T.key + 'smk' + Math.round(km * 1000));
+        if (hk % 10 === 0) smokes.push([km, (hk & 2 ? 1 : -1) * (halfW(km) + 1.5 + ((hk >>> 4) % 3)), hk]);
       }
     }
     if (trees.length) {
-      const cone = new ConeGeometry(1, 1, 6, 1);
+      // (en montagne, des sapins à deux étages ; ailleurs, un cône)
+      const fir = T.mount > 0.3;
+      let cone = new ConeGeometry(1, 1, 6, 1);
       cone.translate(0, 0.62, 0);
+      if (fir) {
+        const c1 = new ConeGeometry(1, 0.62, 7, 1);
+        c1.translate(0, 0.55, 0);
+        const c2 = new ConeGeometry(0.68, 0.55, 7, 1);
+        c2.translate(0, 0.98, 0);
+        cone = mergeGeometries([c1.toNonIndexed(), c2.toNonIndexed()]);
+      }
       const trunk = new CylinderGeometry(0.12, 0.15, 0.3, 5);
       trunk.translate(0, 0.15, 0);
       const tcol = (g, c2) => {
@@ -1409,7 +1603,7 @@ export function createSky3D(canvas, quality = 'haute') {
         g.setAttribute('color', new BufferAttribute(a, 3));
         return g;
       };
-      const tg2 = mergeGeometries([tcol(cone, '#ffffff'), tcol(trunk, '#6b4f35')]);
+      const tg2 = mergeGeometries([tcol(cone, '#ffffff'), tcol(fir ? trunk.toNonIndexed() : trunk, '#6b4f35')]);
       const im = new InstancedMesh(
         tg2,
         new MeshLambertMaterial({ vertexColors: true, flatShading: true }),
@@ -1421,7 +1615,7 @@ export function createSky3D(canvas, quality = 'haute') {
         const s = 5 + ((hs >>> 3) % 60) / 10;
         dummy.position.set(p[0], p[1], p[2]);
         dummy.rotation.set(0, (hs % 628) / 100, 0);
-        dummy.scale.set(s * 0.32, s * (T.mount > 0.3 ? 1.5 : 1.1), s * 0.32);
+        dummy.scale.set(s * 0.32, s * (fir ? 1.35 : 1.1), s * 0.32);
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
         tmpC
@@ -1513,11 +1707,11 @@ export function createSky3D(canvas, quality = 'haute') {
         im.setColorAt(i, tmpC.set(FC[(hs >>> 3) % FC.length]));
       });
       world.add(im, head);
-      res.fans = { im, head, list: fans };
+      res.fans = { im, head, list: fans, cur: Float32Array.from(fans, f => f[1]) };
     }
     // drapeaux : un spectateur sur quatre en agite un (couleurs vives)
     if (fans.length && QL.flags) {
-      const fl = fans.filter(f => f[2] % 4 === 0);
+      const fl = fans.filter(f => f[2] % 4 === 0 && f[3] == null);
       if (fl.length) {
         const fgeo = new PlaneGeometry(0.9, 0.6);
         fgeo.translate(0.45, 1.95, 0);
@@ -1539,6 +1733,7 @@ export function createSky3D(canvas, quality = 'haute') {
         res.flags = { im, list };
       }
     }
+    if (smokes.length) res.smokes = smokes;
     yield;
     // noms peints sur la route dans les cols (les favoris, « ALLEZ »), tous les 20 à 40 m
     {
@@ -1762,6 +1957,7 @@ export function createSky3D(canvas, quality = 'haute') {
     T.ch = res.ch;
     T.fans = res.fans;
     T.flags = res.flags;
+    T.smokes = res.smokes;
     T.rotors = res.rotors;
   }
   function buildNow(sim, c) {
@@ -1887,6 +2083,12 @@ export function createSky3D(canvas, quality = 'haute') {
       const kind = G === H0 && G !== pelG ? 'tete' : G === pelG ? 'pel' : G.pos > pelG.pos ? 'chasse' : 'retard';
       if (front) groups.push({ front, wid, n, kind, mine: xs.some(y => y.player), G, focus: G === G0 });
     }
+    // (rejeu d'une arrivée : le vainqueur, premier sur la ligne à la dernière image de la trace)
+    let jWin = -1;
+    if (rep && rep.dm && (rep.kind === 'sprint' || rep.kind === 'seul' || rep.kind === 'bosse')) {
+      const lastF = rep.tr.frames[rep.tr.frames.length - 1];
+      jWin = lastF.indexOf(Math.min(...lastF));
+    }
     if (rep) {
       const ids = new Map(sim.runners.map(x => [x.id, x]));
       rep.tr.riders.forEach((r, j) => {
@@ -1898,7 +2100,7 @@ export function createSky3D(canvas, quality = 'haute') {
           _n: r.n,
         };
         const p = at3(R3, rep.km[j], rep.lat ? rep.lat[j] : ((j % 3) - 1) * 0.9);
-        placed.push([x, p, null, false, r]);
+        placed.push([x, p, null, false, r, j]);
       });
     }
     const play = (SPEEDS[UI.speed] || 0) > 0;
@@ -1945,7 +2147,7 @@ export function createSky3D(canvas, quality = 'haute') {
       }
       return out.set((A.x + B.x) / 2 + px * off, (A.y + B.y) / 2 + py * off, (A.z + B.z) / 2);
     };
-    for (const [x, p, G, yel] of placed) {
+    for (const [x, p, G, yel, rr, rj] of placed) {
       if (nr >= CAP) break;
       const px = p.x - T.ox,
         py = p.y - T.oy + 0.06,
@@ -1957,37 +2159,72 @@ export function createSky3D(canvas, quality = 'haute') {
       const I0 = x.I || 0;
       const att = G && G.attacker === x && G.burst > 0;
       const climbStand = p.gr >= 0.075 && dsHash('st' + x.id + Math.floor(t / 7)) % 4 === 0;
-      const danceT = att || (p.gr >= 0.055 && I0 >= 0.88) || climbStand || (toFin(kmX) < 0.3 && I0 >= 0.9) ? 1 : 0;
+      // rejeu d'arrivée : mètres jusqu'à la ligne ; le vainqueur lève les bras dans les derniers mètres
+      const dLine = rep && rj != null && rep.dm ? rep.dm[rj] : null;
+      const saluteT = rj != null && rj === jWin && dLine != null && dLine < 6 ? 1 : 0;
+      // sprint : dans les 300 derniers mètres d'un sprint (direct ou rejeu), le vélo balance fort, buste plongé
+      const sprintT =
+        !saluteT &&
+        ((dLine != null && rep.kind === 'sprint' && dLine < 300) || (G && toFin(kmX) < 0.3 && I0 >= 0.9 && sp > 45))
+          ? 1
+          : 0;
+      // à bout de forces : réserves vides, ou lâché qui s'accroche dans le rouge ; tête basse, épaules qui roulent
+      const sufferT = G && (x.energy < 12 || (G.dropped && I0 >= 0.97)) ? 1 : 0;
+      const danceT =
+        !saluteT && (att || (p.gr >= 0.055 && I0 >= 0.88) || climbStand || (toFin(kmX) < 0.3 && I0 >= 0.9) || sprintT)
+          ? 1
+          : 0;
       const tuckT = p.gr <= -0.035 && sp > 48 ? 1 : 0;
       let rs = RS.get(x.id);
-      if (!rs) RS.set(x.id, (rs = { d: danceT, k: tuckT, ph: x.id * 1.7, seen: 0 }));
+      if (!rs) RS.set(x.id, (rs = { d: danceT, k: tuckT, s: 0, w: 0, v: 0, ph: x.id * 1.7, seen: 0 }));
       rs.d += (danceT - rs.d) * Math.min(1, dt * 4);
       rs.k += (tuckT - rs.k) * Math.min(1, dt * 3);
+      rs.s += (sprintT - rs.s) * Math.min(1, dt * 5);
+      rs.w += (sufferT - rs.w) * Math.min(1, dt * 2);
+      rs.v += (saluteT - rs.v) * Math.min(1, dt * 6);
       rs.seen = nowT;
       // cadence : ≈ 90 tours/min, un peu moins en montée, en danseuse plus lente ; roue libre recroquevillé
-      const rpm = clamp(84 + (sp - 38) * 0.35, 70, 105) * (1 - rs.d * 0.18) * (1 - rs.k);
+      const rpm =
+        clamp(84 + (sp - 38) * 0.35, 70, 105) *
+        (1 - rs.d * 0.18 + rs.s * 0.3) *
+        (1 - rs.k) *
+        (1 - 0.15 * rs.w) *
+        (1 - rs.v);
       if (play) rs.ph += (rpm / 60) * Math.PI * 2 * dt;
       // inclinaison dans les virages (rayon de la route, vitesse) et balancement du vélo en danseuse
       const ha = at3(R3, kmX - 0.004),
         hb = at3(R3, kmX + 0.004);
       const curv = Math.atan2(Math.sin(hb.h - ha.h), Math.cos(hb.h - ha.h)) / 8;
       const v = sp / 3.6;
-      const lean = clamp((v * v * curv) / 9.81, -0.45, 0.45) + Math.sin(rs.ph) * 0.13 * rs.d;
+      const lean =
+        clamp((v * v * curv) / 9.81, -0.45, 0.45) +
+        Math.sin(rs.ph) * (0.13 * rs.d + 0.16 * rs.s) +
+        Math.sin(rs.ph * 0.5) * 0.06 * rs.w;
       SCR.e.set(lean, -p.h, Math.atan(p.gr));
       M.compose(SCR.a.set(px, py, pz), Q.setFromEuler(SCR.e), SCR.s.set(1, 1, 1));
       I.wheels.setMatrixAt(nr, M);
       I.frame.setMatrixAt(nr, M);
       // buste : pivote autour de la hanche ; en danseuse la hanche avance et monte, recroquevillé elle descend
-      const hx = HIP[0] + 0.17 * rs.d + 0.04 * rs.k,
-        hy = HIP[1] + 0.1 * rs.d - 0.06 * rs.k;
-      const rot = 0.22 * rs.d - 0.22 * rs.k + Math.sin(rs.ph * 2) * 0.015;
+      const hx = HIP[0] + 0.17 * rs.d + 0.04 * rs.k + 0.05 * rs.s - 0.04 * rs.v,
+        hy = HIP[1] + 0.1 * rs.d - 0.06 * rs.k - 0.04 * rs.s + 0.05 * rs.v;
+      const rot =
+        0.22 * rs.d -
+        0.22 * rs.k -
+        0.14 * rs.s -
+        0.12 * rs.w +
+        0.32 * rs.v +
+        Math.sin(rs.ph * 2) * (0.015 + 0.03 * rs.w);
       SCR.bm.makeTranslation(-HIP[0], -HIP[1], 0);
       SCR.m.makeRotationZ(rot);
       SCR.bm.premultiply(SCR.m);
       SCR.m.makeTranslation(hx, hy, 0);
       SCR.bm.premultiply(SCR.m);
       const Mb = SCR.m.copy(M).multiply(SCR.bm);
-      for (const k of ['torso', 'accent', 'shorts', 'head', 'helmet', 'glasses']) I[k].setMatrixAt(nr, Mb);
+      for (const k of ['torso', 'accent', 'shorts', 'head', 'helmet', 'glasses', 'bib']) I[k].setMatrixAt(nr, Mb);
+      {
+        const b = bibNum(sim, rr && x.id < 0 ? { id: rr.id } : x) - 1;
+        aBib.setXY(nr, (b % BIB_C) / BIB_C, 1 - (Math.floor(b / BIB_C) + 1) / BIB_R);
+      }
       const kit = kitOf(x.team, yel);
       I.torso.setColorAt(nr, WHITE);
       aTile.setXY(nr, kit.tile[0], kit.tile[1]);
@@ -2025,11 +2262,15 @@ export function createSky3D(canvas, quality = 'haute') {
         I.thigh.setColorAt(k2, kit.shorts);
         L.makeTranslation(foot.x + 0.04, foot.y - 0.02, foot.z);
         I.shoe.setMatrixAt(k2, L.premultiply(M));
-        // bras : de l'épaule aux cocottes, coude plié vers le bas
+        // bras : de l'épaule aux cocottes, coude plié vers le bas ; le vainqueur les lève au-dessus de la tête
         const sh = SCR.a.set(shoV.x, shoV.y, 0.17 * z);
-        const hand = SCR.b.set(HAND[0], HAND[1], 0.21 * z);
-        const elbow = joint(sh, hand, 0.31, -0.2, -1, V2);
-        elbow.z = 0.2 * z;
+        const hand = SCR.b.set(
+          HAND[0] + (shoV.x + 0.02 - HAND[0]) * rs.v,
+          HAND[1] + (shoV.y + 0.56 - HAND[1]) * rs.v,
+          (0.21 + 0.1 * rs.v) * z
+        );
+        const elbow = joint(sh, hand, 0.31, -0.2 + 0.4 * rs.v, -1 + 1.6 * rs.v, V2);
+        elbow.z = (0.2 + 0.12 * rs.v) * z;
         limb(I.arm, k2, sh, elbow);
         limb(I.fore, k2, elbow, hand);
         I.arm.setColorAt(k2, kit.main);
@@ -2050,6 +2291,7 @@ export function createSky3D(canvas, quality = 'haute') {
     // (états des coureurs qui ne sont plus à l'image : oubliés)
     if (RS.size > 400) for (const [id, r] of RS) if (nowT - r.seen > 5000) RS.delete(id);
     aTile.needsUpdate = true;
+    aBib.needsUpdate = true;
     spray.count = T.wx === 'pluie' ? nr : 0;
     spray.instanceMatrix.needsUpdate = true;
     // reflets : chaque matrice retournée autour de la route (plan horizontal sous la roue)
@@ -2070,7 +2312,7 @@ export function createSky3D(canvas, quality = 'haute') {
         mi[k].instanceMatrix.needsUpdate = true;
       }
     }
-    for (const k of ['wheels', 'frame', 'torso', 'accent', 'shorts', 'head', 'helmet', 'shadow', 'glasses']) {
+    for (const k of ['wheels', 'frame', 'torso', 'accent', 'shorts', 'head', 'helmet', 'shadow', 'glasses', 'bib']) {
       I[k].count = nr;
       I[k].instanceMatrix.needsUpdate = true;
       if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
@@ -2083,23 +2325,87 @@ export function createSky3D(canvas, quality = 'haute') {
     I.ring.count = nRing;
     I.ring.instanceMatrix.needsUpdate = true;
     I.ring.instanceColor.needsUpdate = true;
-    // public qui s'agite quand la course passe
-    if (T.fans && play) {
-      const near = placed.length ? placed[0][1] : null;
-      if (near) {
-        T.fans.list.forEach(([km, d, hs], i) => {
-          if (Math.abs(km - fKm) > 0.15) return;
-          const q = at3(R3, km, d);
-          dummy.position.set(q.x - T.ox, q.y - T.oy + Math.abs(Math.sin(t * 9 + hs)) * 0.25, q.z - T.oz);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
-          dummy.updateMatrix();
-          T.fans.im.setMatrixAt(i, dummy.matrix);
-          T.fans.head.setMatrixAt(i, dummy.matrix);
-        });
-        T.fans.im.instanceMatrix.needsUpdate = true;
-        T.fans.head.instanceMatrix.needsUpdate = true;
+    // public qui s'agite quand la course passe ; au sommet des cols, ceux qui débordent sur la route s'écartent
+    // devant les coureurs puis reviennent derrière eux
+    if (T.fans) {
+      const F = T.fans;
+      const spans = ext.map(e => [e.rear - 0.03, e.front + 0.07]);
+      if (rep) spans.push([Math.min(...rep.km) - 0.03, Math.max(...rep.km) + 0.07]);
+      const kf = 1 - Math.exp(-dt * 5);
+      let dirty = false;
+      F.list.forEach(([km, d, hs, dS], i) => {
+        if (Math.abs(km - fKm) > 0.3) return;
+        if (dS != null) {
+          const busy = spans.some(([a, b]) => km > a && km < b);
+          const tgt = busy ? dS : d;
+          // (au premier passage ou au saut de rejeu, ils sont déjà rangés)
+          F.cur[i] = dt ? F.cur[i] + (tgt - F.cur[i]) * kf : tgt;
+        } else if (!play || Math.abs(km - fKm) > 0.15) return;
+        const q = at3(R3, km, F.cur[i]);
+        const hop = play && Math.abs(km - fKm) < 0.15 ? Math.abs(Math.sin(t * 9 + hs)) * 0.25 : 0;
+        dummy.position.set(q.x - T.ox, q.y - T.oy + hop, q.z - T.oz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 0.9 + (hs % 30) / 100, 1);
+        dummy.updateMatrix();
+        F.im.setMatrixAt(i, dummy.matrix);
+        F.head.setMatrixAt(i, dummy.matrix);
+        dirty = true;
+      });
+      if (dirty) {
+        F.im.instanceMatrix.needsUpdate = true;
+        F.head.instanceMatrix.needsUpdate = true;
       }
+    }
+    // fumigènes (sommets de cols) et poussière des pavés par temps sec : bouffées qui montent, grossissent, s'effacent
+    puffs.n = 0;
+    if (T.smokes) {
+      const SMK = ['#ff3b30', '#ffcc00', '#34c759', '#ff2d92', '#2f80ff', '#ff8a00'];
+      const near = T.smokes.filter(([km]) => Math.abs(km - fKm) < 0.4).slice(0, 12);
+      for (const [km, d, hk] of near) {
+        const q = at3(R3, km, d);
+        const col = tmpC.set(SMK[(hk >>> 6) % SMK.length]);
+        const dir = ((hk >>> 9) % 628) / 100;
+        for (let j = 0; j < 11; j++) {
+          const ph = (t * 0.28 + j / 11 + (hk % 100) / 100) % 1;
+          puff(
+            q.x - T.ox + Math.cos(dir) * ph * 7,
+            q.y - T.oy + 1 + ph * 7 + Math.sqrt(ph) * 2,
+            q.z - T.oz + Math.sin(dir) * ph * 7,
+            1.2 + ph * 7,
+            col,
+            (1 - ph * ph) * 0.85 * Math.min(1, ph * 10 + 0.3)
+          );
+        }
+      }
+    }
+    if (!rep && T.wx !== 'pluie' && sim.P.surf) {
+      const dust = DUST;
+      const nw = k => (sim.P.narrow && sim.P.narrow[clamp(Math.floor(k / STEP), 0, sim.P.n - 1)] ? 2.4 : 4);
+      for (const e of ext) {
+        if (!sim.P.surf[clamp(Math.floor(e.rear / STEP), 0, sim.P.n - 1)]) continue;
+        const nP = Math.min(40, 12 + e.n * 2);
+        for (let j = 0; j < nP; j++) {
+          const hj = dsHash('dust' + j);
+          const ph = (t * 0.55 + j / nP) % 1;
+          const u = (hj % 100) / 100;
+          const km = e.rear + (e.front - e.rear) * u - ph * 0.045;
+          const q = at3(R3, km, (((hj >>> 7) % 100) / 100 - 0.5) * 2 * nw(km));
+          puff(
+            q.x - T.ox,
+            q.y - T.oy + 0.4 + ph * 3,
+            q.z - T.oz,
+            1.8 + ph * 6.5,
+            dust,
+            (1 - ph) * 0.55 * Math.min(1, ph * 6 + 0.2)
+          );
+        }
+      }
+    }
+    puffs.im.count = puffs.n;
+    if (puffs.n) {
+      puffs.im.instanceMatrix.needsUpdate = true;
+      puffs.im.instanceColor.needsUpdate = true;
+      puffs.aA.needsUpdate = true;
     }
     // ---- voitures des directeurs sportifs et motos ----
     placeVehicles(sim, ext);
@@ -2201,6 +2507,36 @@ export function createSky3D(canvas, quality = 'haute') {
       const D = Math.max(8, (sim.dist + 0.06 - fKm) * 1000);
       fov = clamp((2 * Math.atan(5 / D) * 180) / Math.PI, 2.5, 34);
       ease = 1;
+    } else if (shot === 'peloton') {
+      // moto au bord de la route, au milieu du groupe, à hauteur de selle : les coureurs tout autour
+      const mid = g0e ? g0e.rear + (g0e.front - g0e.rear) * 0.45 : fKm - 0.01;
+      cpos = onRoad(mid, S * (T.wRoad - 0.3), 2.3);
+      const q = at3(R3, mid + 0.05, -S * 0.8);
+      look = [q.x, q.y + 0.9, q.z];
+      fov = 46;
+      ease = 0.35;
+    } else if (shot === 'sommet') {
+      // depuis le sommet, en hauteur : la route qui monte vers la caméra et le groupe dans les lacets
+      const top = (sim.klimbs || []).find(cl => cl.end === st.somKm);
+      const kT = top ? top.end : fKm + 0.6;
+      cpos = onRoad(kT + 0.03, S * 20, 38);
+      look = [tgt.x, tgt.y + 1, tgt.z];
+      fov = 30;
+      ease = 1;
+    } else if (shot === 'dessus') {
+      // ralenti : en surplomb des derniers mètres, avant l'arche (qui cacherait la ligne), les coureurs passent dessous
+      cpos = onRoad(sim.dist - 0.022, S * 2, 16);
+      const q = at3(R3, Math.min(fKm, sim.dist) - 0.006);
+      look = [q.x, q.y, q.z];
+      fov = 46;
+      ease = 1;
+    } else if (shot === 'dos') {
+      // ralenti : derrière le vainqueur, au ras de la route, la ligne en face
+      cpos = onRoad(fKm - 0.016, S * 1.6, 1.6);
+      const q = at3(R3, fKm + 0.04);
+      look = [q.x, q.y + 1.1, q.z];
+      fov = 40;
+      ease = 1;
     } else if (shot === 'ligne') {
       // sprint : caméra de la ligne d'arrivée, de côté, au ras du sol
       // (juste après la ligne, au-dessus des barrières et à côté du poteau de l'arche)
@@ -2257,6 +2593,29 @@ export function createSky3D(canvas, quality = 'haute') {
       sunDisc.lookAt(cp0);
       sunHalo.lookAt(cp0);
       sunDisc.visible = sunHalo.visible = T.wx !== 'pluie';
+      sunHalo.material.color.copy(SKYC.sun);
+      if (QL.name === 'haute') {
+        // (voile de lumière quand la caméra regarde vers le soleil, plus fort le soir)
+        camera.getWorldDirection(V1);
+        const face = Math.pow(Math.max(0, V1.dot(T.sunDir)), 6);
+        sunGlare.position.copy(V2.copy(T.sunDir).multiplyScalar(3950).add(cp0));
+        sunGlare.lookAt(cp0);
+        sunGlare.material.color.copy(SKYC.sun);
+        sunGlare.material.opacity = T.wx === 'pluie' ? 0 : (0.12 + gold * 0.22) * (0.35 + face * 0.65);
+      }
+      // brume de vallée : en montagne, plus dense par temps froid ou humide, presque rien par la canicule
+      mist.visible = T.mount > 0.3 && QL.horizon;
+      if (mist.visible) {
+        mistM.color.copy(SKYC.hor).lerp(tmpC.set('#ffffff'), 0.35);
+        mistM.opacity = { pluie: 0.42, froid: 0.38, chaleur: 0.1 }[T.wx] ?? 0.26;
+        const ly = look[1] - T.oy;
+        mist.children.forEach(pl => {
+          const u = pl.userData;
+          const a = u.a + t * 0.006;
+          pl.position.set(look[0] - T.ox + Math.cos(a) * u.r, ly - u.dy, look[2] - T.oz + Math.sin(a) * u.r);
+          pl.scale.set(u.s, u.s * 0.7, 1);
+        });
+      }
       sunDisc.material.color.copy(SKYC.sun);
       // nuages : dérivent lentement autour de la caméra ; sous la pluie, plus bas et gris
       const wet = T.wx === 'pluie';
@@ -2383,8 +2742,12 @@ export function createSky3D(canvas, quality = 'haute') {
       fixe: '📷 CAMÉRA FIXE',
       front: "📷 LIGNE D'ARRIVÉE",
       ligne: '⏱️ RALENTI',
+      dessus: '⏱️ RALENTI · VUE DU CIEL',
+      dos: '⏱️ RALENTI · DANS LA ROUE',
+      peloton: '🏍️ DANS LE PELOTON',
+      sommet: '📷 SOMMET DU COL',
     };
-    const tg = st.sprint && st.sprint.slow ? '⏱️ RALENTI' : TAG[shot];
+    const tg = st.sprint && st.sprint.slow && !st.sprint.pass ? '⏱️ RALENTI' : TAG[shot];
     if (tg) {
       c.font = '700 11px "Barlow Semi Condensed", sans-serif';
       const tw = c.measureText(tg).width + 14;
@@ -2404,6 +2767,8 @@ export function createSky3D(canvas, quality = 'haute') {
       stepMs: T.stepMs,
       rotors: (T.rotors || []).length,
       flags: T.flags ? T.flags.list.length : 0,
+      smokes: T.smokes ? T.smokes.length : 0,
+      puffs: puffs.n,
       quality: QL.name,
     }),
 

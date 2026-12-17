@@ -185,7 +185,7 @@ export function unePhotoKeep(sim) {
   const rc = sim.rc;
   if (!S || S.car || !rc || rc.worlds || rc.si !== rc.specs.length - 1) return;
   const w = sim.finish && sim.finish[0];
-  if (!(bigRace(rc) || (w && w.player))) return;
+  if (!(uneRace(rc) || (w && w.player))) return;
   const tr = stageReplay(sim);
   rc._unePhoto = tr ? { tr: compactTrace(tr), spec: specLite(sim.spec) } : null;
 }
